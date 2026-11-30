@@ -108,7 +108,7 @@ export default function AboutPage() {
       const el = document.getElementById('milestones');
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const pinTop = 72;
+      const pinTop = 120;
       const scrollableDistance = el.offsetHeight - (window.innerHeight - pinTop);
       if (scrollableDistance <= 0) return;
 
@@ -521,10 +521,10 @@ export default function AboutPage() {
           className="relative w-full bg-[#060709] overflow-x-clip"
           style={{ minHeight: `${Math.max(1, milestoneYears.length) * 85}vh` }}
         >
-          <div className="sticky top-[72px] h-[calc(100vh-72px)] min-h-[540px] w-full flex items-center py-4 sm:py-6">
+          <div className="sticky top-[120px] h-[calc(100vh-128px)] min-h-[420px] w-full flex items-center py-2 sm:py-4">
             <div className="relative z-10 w-full max-w-[1320px] mx-auto px-4 sm:px-8">
               {/* Top Bordered Header Strip: // The Story of HUTARK + Diagonal Hatch */}
-              <div className="flex items-center border border-white/10 bg-[#080a0e] px-4 py-2.5">
+              <div className="flex items-center border border-white/10 bg-[#080a0e] px-4 py-2">
                 <div className="flex items-center gap-3 pr-5 flex-shrink-0">
                   <span className="text-white/25 text-xs font-mono tracking-widest select-none">
                     //
@@ -543,7 +543,7 @@ export default function AboutPage() {
               </div>
 
               {/* Full-Bleed Visual Stage */}
-              <div className="relative w-full h-[min(620px,calc(100vh-170px))] min-h-[430px] overflow-hidden bg-[#060709] border-x border-b border-white/10">
+              <div className="relative w-full h-[min(580px,calc(100vh-200px))] min-h-[360px] overflow-hidden bg-[#060709] border-x border-b border-white/10">
                 {/* Animated Full-Bleed Background Media */}
                 <AnimatePresence mode="wait">
                   <motion.div
@@ -579,16 +579,14 @@ export default function AboutPage() {
                 </AnimatePresence>
 
                 {/* Floating Top-Right Milestone Callout Card */}
-                <div className="absolute top-5 right-5 sm:top-9 sm:right-9 z-20 w-[calc(100%-2.5rem)] sm:w-[370px] max-w-[390px]">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={`card-${selectedYear}`}
-                      initial={{ opacity: 0, y: 14 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                      className="bg-[#060709]/85 backdrop-blur-md border border-white/10 rounded-[4px] overflow-hidden shadow-2xl"
-                    >
+                <div className="absolute top-4 right-4 sm:top-7 sm:right-7 z-30 w-[calc(100%-2rem)] sm:w-[370px] max-w-[390px]">
+                  <motion.div
+                    key={`card-${selectedYear}`}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    className="bg-[#060709]/85 backdrop-blur-md border border-white/10 rounded-[4px] overflow-hidden shadow-2xl"
+                  >
                       <div className="p-5 sm:p-6 space-y-3.5 max-h-[260px] overflow-y-auto no-scrollbar">
                         {activeYearEvents.map((ev, idx) => (
                           <div
@@ -619,8 +617,7 @@ export default function AboutPage() {
                             'repeating-linear-gradient(-45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 2px, transparent 2px, transparent 10px)',
                         }}
                       />
-                    </motion.div>
-                  </AnimatePresence>
+                  </motion.div>
                 </div>
 
                 {/* Bottom Horizontal Year Timeline Bar */}
