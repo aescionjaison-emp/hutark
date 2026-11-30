@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ProductData } from '../../types';
+import { PRODUCTS } from '../../data/products';
 import { getProductData } from '../../services/productStore';
 
 import ProductCinematicHero from './ProductCinematicHero';
@@ -39,6 +40,22 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
     };
   }, [product.id]);
 
+  // Collect all versions belonging to the same product series
+  const seriesVersions = useMemo(() => {
+    const list = Object.values(PRODUCTS)
+      .filter((p) => p.series === currentProduct.series)
+      .map((p) => getProductData(p.id) || p);
+    return list.length > 0 ? list : [currentProduct];
+  }, [currentProduct]);
+
+  const handleSelectVersion = (version: ProductData) => {
+    const latest = getProductData(version.id) || version;
+    setCurrentProduct(latest);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `/products/${latest.id}`);
+    }
+  };
+
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
     if (el) {
@@ -48,9 +65,12 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
 
   return (
     <div className="bg-white text-[#333333] min-h-screen">
-      {/* SECTION 01: CINEMATIC HERO (.A3Ultra_One — includes Watch Video modal & Specs/Manual trigger) */}
+      {/* SECTION 01: PRODUCT CONFIGURATOR HERO (Gallery, Versions, Contact Sales & Brochures) */}
       <ProductCinematicHero
         product={currentProduct}
+        seriesVersions={seriesVersions}
+        onSelectVersion={handleSelectVersion}
+        onContactSalesClick={() => scrollToSection('product-enquiry-section')}
         onSpecsClick={() => scrollToSection('specifications-section')}
       />
 
