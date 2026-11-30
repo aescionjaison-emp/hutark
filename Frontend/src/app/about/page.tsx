@@ -521,7 +521,7 @@ export default function AboutPage() {
           className="relative w-full bg-[#060709] overflow-x-clip"
           style={{ minHeight: `${Math.max(1, milestoneYears.length) * 85}vh` }}
         >
-          <div className="sticky top-[72px] min-h-[calc(100vh-72px)] w-full flex items-center py-8 sm:py-12">
+          <div className="sticky top-[72px] h-[calc(100vh-72px)] min-h-[540px] w-full flex items-center py-4 sm:py-6">
             <div className="relative z-10 w-full max-w-[1320px] mx-auto px-4 sm:px-8">
               {/* Top Bordered Header Strip: // The Story of HUTARK + Diagonal Hatch */}
               <div className="flex items-center border border-white/10 bg-[#080a0e] px-4 py-2.5">
@@ -543,7 +543,7 @@ export default function AboutPage() {
               </div>
 
               {/* Full-Bleed Visual Stage */}
-              <div className="relative w-full h-[480px] sm:h-[560px] lg:h-[620px] overflow-hidden bg-[#060709] border-x border-b border-white/10">
+              <div className="relative w-full h-[min(620px,calc(100vh-170px))] min-h-[430px] overflow-hidden bg-[#060709] border-x border-b border-white/10">
                 {/* Animated Full-Bleed Background Media */}
                 <AnimatePresence mode="wait">
                   <motion.div
