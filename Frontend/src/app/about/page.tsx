@@ -578,16 +578,18 @@ export default function AboutPage() {
                   </motion.div>
                 </AnimatePresence>
 
-                {/* Floating Top-Right Milestone Callout Card */}
-                <div className="absolute top-4 right-4 sm:top-7 sm:right-7 z-30 w-[calc(100%-2rem)] sm:w-[370px] max-w-[390px]">
-                  <motion.div
-                    key={`card-${selectedYear}`}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                    className="bg-[#060709]/85 backdrop-blur-md border border-white/10 rounded-[4px] overflow-hidden shadow-2xl"
-                  >
-                      <div className="p-5 sm:p-6 space-y-3.5 max-h-[260px] overflow-y-auto no-scrollbar">
+                {/* Bottom Overlay: Details Card Above Years + Horizontal Year Timeline Bar */}
+                <div className="absolute bottom-0 inset-x-0 z-20 px-4 sm:px-12 pb-6 pt-20 bg-gradient-to-t from-[#060709] via-[#060709]/85 to-transparent">
+                  {/* Milestone Details Card (Bottom part of image, directly above years) */}
+                  <div className="mb-5 flex justify-end">
+                    <motion.div
+                      key={`card-${selectedYear}`}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                      className="w-full sm:w-[420px] max-w-[460px] bg-[#060709]/85 backdrop-blur-md border border-white/10 rounded-[4px] overflow-hidden shadow-2xl"
+                    >
+                      <div className="p-4 sm:p-5 space-y-3 max-h-[190px] overflow-y-auto no-scrollbar">
                         {activeYearEvents.map((ev, idx) => (
                           <div
                             key={`${selectedYear}-ev-${idx}`}
@@ -611,17 +613,15 @@ export default function AboutPage() {
 
                       {/* Signature Diagonal Hatch Footer Strip */}
                       <div
-                        className="h-5 border-t border-white/[0.06]"
+                        className="h-4 border-t border-white/[0.06]"
                         style={{
                           backgroundImage:
                             'repeating-linear-gradient(-45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 2px, transparent 2px, transparent 10px)',
                         }}
                       />
-                  </motion.div>
-                </div>
+                    </motion.div>
+                  </div>
 
-                {/* Bottom Horizontal Year Timeline Bar */}
-                <div className="absolute bottom-0 inset-x-0 z-20 px-4 sm:px-12 pb-6 pt-16 bg-gradient-to-t from-[#060709] via-[#060709]/80 to-transparent">
                   <div className="grid gap-3 sm:gap-6 items-end" style={{ gridTemplateColumns: `repeat(${milestoneYears.length}, minmax(0, 1fr))` }}>
                     {milestoneYears.map((yr) => {
                       const isActive = yr === selectedYear;
