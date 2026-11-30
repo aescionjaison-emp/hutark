@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Compass,
   Send,
@@ -19,6 +19,14 @@ import {
 import { siteContentStore, FullSiteContent } from '../../services/siteContentStore';
 
 const VALUE_ICONS = [Sparkles, Rocket, Users, Box, GraduationCap];
+
+const MILESTONE_FALLBACK_IMAGES = [
+  '/uploads/images/20261029/208c523904a5188395bf9b50f0c94334.jpg',
+  '/uploads/images/20261029/33d570751012965d2455b2f1c9a6d43d.jpg',
+  '/uploads/images/20261029/55303dc4864d9d5c35f52263a4dd2e46.jpg',
+  '/uploads/images/20261030/3b46c5afb682b2c6798d153344ad4cc3.jpg',
+  '/uploads/images/20261029/8abd115118551853b3212bf47db783a0.jpg',
+];
 
 export default function AboutPage() {
   const [aboutData, setAboutData] = useState<FullSiteContent['about']>(
@@ -63,11 +71,11 @@ export default function AboutPage() {
     [aboutData.awards]
   );
 
-  // Group milestones chronologically by year descending
+  // Group milestones chronologically by year ascending (left-to-right timeline)
   const milestoneYears = useMemo(() => {
     const yearSet = new Set<string>();
     visibleMilestones.forEach((m) => yearSet.add(m.year));
-    return Array.from(yearSet).sort((a, b) => Number(b) - Number(a));
+    return Array.from(yearSet).sort((a, b) => Number(a) - Number(b));
   }, [visibleMilestones]);
 
   const [selectedYear, setSelectedYear] = useState<string>(milestoneYears[0] || '2026');
@@ -505,134 +513,168 @@ export default function AboutPage() {
       )}
 
       {/* =========================================================================
-          05. MILESTONES (.aboutFour — Sticky-Pinned Scroll-Driven Star-Axis Timeline)
+          05. MILESTONES (AEVA-Matched Editorial Stage + Floating Card + Timeline Bar)
           ========================================================================= */}
       {visibility.milestones && milestoneYears.length > 0 && (
         <section
           id="milestones"
-          className="relative w-full bg-[#060d18] overflow-x-clip"
+          className="relative w-full bg-[#060709] overflow-x-clip"
           style={{ minHeight: `${Math.max(1, milestoneYears.length) * 85}vh` }}
         >
-          <div className="sticky top-[72px] min-h-[calc(100vh-72px)] w-full flex items-center py-12 sm:py-16">
-            {/* Subtle Mountain Horizon Glow */}
-            <div
-              className="absolute inset-x-0 bottom-0 h-56 pointer-events-none opacity-40"
-              style={{
-                background:
-                  'linear-gradient(180deg, transparent 0%, rgba(16,38,70,0.45) 70%, #050a14 100%)',
-              }}
-            />
-
-            <div className="relative z-10 w-full max-w-[1400px] mx-auto px-6 sm:px-12 flex">
-            {/* Left Vertical Rail Label */}
-            <div className="hidden md:flex flex-col items-center mr-12 lg:mr-16 pt-1 select-none">
-              <div className="w-[1px] h-14 bg-white/15 mb-4" />
-              <span
-                className="text-[11px] font-semibold tracking-[0.28em] text-[#1890ff] uppercase"
-                style={{ writingMode: 'vertical-rl' }}
-              >
-                MILESTONES
-              </span>
-              <div className="w-[1px] flex-1 bg-white/10 mt-4" />
-            </div>
-
-            <div className="flex-1">
-              <div className="inline-block mb-12">
-                <h2 className="text-[clamp(28px,2.3vw,44px)] font-bold text-white leading-tight">
-                  {aboutData.milestonesHeading || 'Milestones'}
-                </h2>
-                <div className="h-[5px] w-3/4 bg-[#0066cc] mt-1.5" />
+          <div className="sticky top-[72px] min-h-[calc(100vh-72px)] w-full flex items-center py-8 sm:py-12">
+            <div className="relative z-10 w-full max-w-[1320px] mx-auto px-4 sm:px-8">
+              {/* Top Bordered Header Strip: // The Story of HUTARK + Diagonal Hatch */}
+              <div className="flex items-center border border-white/10 bg-[#080a0e] px-4 py-2.5">
+                <div className="flex items-center gap-3 pr-5 flex-shrink-0">
+                  <span className="text-white/25 text-xs font-mono tracking-widest select-none">
+                    //
+                  </span>
+                  <h2 className="text-xs sm:text-sm font-medium tracking-wide text-white">
+                    {aboutData.milestonesHeading || 'The Story of HUTARK'}
+                  </h2>
+                </div>
+                <div
+                  className="flex-1 h-4"
+                  style={{
+                    backgroundImage:
+                      'repeating-linear-gradient(-45deg, rgba(255,255,255,0.09) 0px, rgba(255,255,255,0.09) 2px, transparent 2px, transparent 10px)',
+                  }}
+                />
               </div>
 
-              {/* Split Year Watermark (Left) + Dotted Event List (Right) */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start min-h-[340px]">
-                {/* Left: Oversized Translucent Year + Prev/Next Buttons */}
-                <div className="lg:col-span-5 flex flex-col justify-between space-y-8">
-                  <div className="text-[clamp(72px,9vw,160px)] font-bold leading-none text-white/[0.14] select-none tracking-tight">
-                    {selectedYear}
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <button
-                      type="button"
-                      onClick={() => handleYearStep(-1)}
-                      aria-label="Newer Year"
-                      className="w-10 h-10 rounded-full border border-white/25 hover:border-white text-white/75 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleYearStep(1)}
-                      aria-label="Older Year"
-                      className="w-10 h-10 rounded-full border border-white/25 hover:border-white text-white/75 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Right: Vertical Dotted Line + Milestones */}
-                <div className="lg:col-span-7 relative pl-8 border-l border-dashed border-white/25 space-y-7">
-                  {activeYearEvents.map((ev, idx) => (
-                    <motion.div
-                      key={`${selectedYear}-${idx}`}
-                      initial={{ opacity: 0, x: 12 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.35, delay: idx * 0.06 }}
-                      className="relative"
-                    >
-                      <span className="absolute -left-[37px] top-1.5 w-2 h-2 rounded-full bg-white" />
-                      <div className="flex items-baseline gap-4">
-                        <span className="text-sm font-semibold text-white/50 tabular-nums min-w-[24px]">
-                          {ev.month || String(idx + 1)}
-                        </span>
-                        <div className="space-y-1">
-                          <h3 className="text-[16px] sm:text-[17px] font-medium text-white">
-                            {ev.title}
-                          </h3>
-                          <p className="text-[14px] text-white/65 leading-relaxed">{ev.desc}</p>
-                        </div>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Bottom Horizontal Star-Node Year Axis */}
-              <div className="mt-16 pt-6 border-t border-white/15 flex items-center justify-around sm:justify-end sm:gap-20">
-                {milestoneYears.map((yr) => {
-                  const isActive = yr === selectedYear;
-                  return (
-                    <button
-                      key={yr}
-                      type="button"
-                      onClick={() => {
-                        setSelectedYear(yr);
-                        setAutoCycleReset((c) => c + 1);
+              {/* Full-Bleed Visual Stage */}
+              <div className="relative w-full h-[480px] sm:h-[560px] lg:h-[620px] overflow-hidden bg-[#060709] border-x border-b border-white/10">
+                {/* Animated Full-Bleed Background Media */}
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={`bg-${selectedYear}`}
+                    initial={{ opacity: 0, scale: 1.04 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.99 }}
+                    transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0"
+                  >
+                    <Image
+                      src={
+                        (activeYearEvents[0] as { img?: string } | undefined)?.img ||
+                        MILESTONE_FALLBACK_IMAGES[
+                          Math.max(0, milestoneYears.indexOf(selectedYear)) %
+                            MILESTONE_FALLBACK_IMAGES.length
+                        ]
+                      }
+                      alt={`HUTARK Milestone ${selectedYear}`}
+                      fill
+                      sizes="(max-width: 1320px) 100vw, 1320px"
+                      className="object-cover object-center"
+                    />
+                    {/* Dark Cinematic Vignette */}
+                    <div
+                      className="absolute inset-0 pointer-events-none"
+                      style={{
+                        background:
+                          'linear-gradient(180deg, rgba(6,7,9,0.32) 0%, rgba(6,7,9,0.14) 45%, rgba(6,7,9,0.92) 100%)',
                       }}
-                      className="relative flex flex-col items-center -mt-9 group cursor-pointer"
+                    />
+                  </motion.div>
+                </AnimatePresence>
+
+                {/* Floating Top-Right Milestone Callout Card */}
+                <div className="absolute top-5 right-5 sm:top-9 sm:right-9 z-20 w-[calc(100%-2.5rem)] sm:w-[370px] max-w-[390px]">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={`card-${selectedYear}`}
+                      initial={{ opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                      className="bg-[#060709]/85 backdrop-blur-md border border-white/10 rounded-[4px] overflow-hidden shadow-2xl"
                     >
-                      <span
-                        className={`text-lg transition-transform ${
-                          isActive
-                            ? 'text-white scale-125'
-                            : 'text-white/40 group-hover:text-white/80'
-                        }`}
-                      >
-                        ✦
-                      </span>
-                      <span
-                        className={`mt-2 text-sm sm:text-base font-medium transition-colors ${
-                          isActive ? 'text-white' : 'text-white/40 group-hover:text-white/75'
-                        }`}
-                      >
-                        {yr}
-                      </span>
-                    </button>
-                  );
-                })}
+                      <div className="p-5 sm:p-6 space-y-3.5 max-h-[260px] overflow-y-auto no-scrollbar">
+                        {activeYearEvents.map((ev, idx) => (
+                          <div
+                            key={`${selectedYear}-ev-${idx}`}
+                            className={idx > 0 ? 'pt-3 border-t border-white/10' : ''}
+                          >
+                            <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-white/50 mb-1">
+                              <span>{selectedYear}</span>
+                              {ev.month && <span>· {ev.month}</span>}
+                            </div>
+                            <p className="text-sm sm:text-[15px] font-medium text-white leading-snug">
+                              {ev.title}
+                            </p>
+                            {ev.desc && (
+                              <p className="mt-1 text-xs sm:text-[13px] text-white/75 leading-relaxed">
+                                {ev.desc}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Signature Diagonal Hatch Footer Strip */}
+                      <div
+                        className="h-5 border-t border-white/[0.06]"
+                        style={{
+                          backgroundImage:
+                            'repeating-linear-gradient(-45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 2px, transparent 2px, transparent 10px)',
+                        }}
+                      />
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+
+                {/* Bottom Horizontal Year Timeline Bar */}
+                <div className="absolute bottom-0 inset-x-0 z-20 px-4 sm:px-12 pb-6 pt-16 bg-gradient-to-t from-[#060709] via-[#060709]/80 to-transparent">
+                  <div className="grid gap-3 sm:gap-6 items-end" style={{ gridTemplateColumns: `repeat(${milestoneYears.length}, minmax(0, 1fr))` }}>
+                    {milestoneYears.map((yr) => {
+                      const isActive = yr === selectedYear;
+                      const firstEv = visibleMilestones.find((m) => m.year === yr);
+                      return (
+                        <button
+                          key={yr}
+                          type="button"
+                          onClick={() => {
+                            setSelectedYear(yr);
+                            setAutoCycleReset((c) => c + 1);
+                          }}
+                          className="group flex flex-col items-center text-center cursor-pointer focus:outline-none"
+                        >
+                          <div className="flex items-baseline gap-1.5">
+                            <span
+                              className={`transition-all duration-300 tracking-wide ${
+                                isActive
+                                  ? 'text-white font-semibold text-base sm:text-lg'
+                                  : 'text-white/45 group-hover:text-white/75 font-normal text-sm sm:text-base'
+                              }`}
+                            >
+                              {yr}
+                            </span>
+                            {firstEv?.month && (
+                              <span
+                                className={`hidden sm:inline text-[11px] font-medium transition-colors ${
+                                  isActive ? 'text-white/80' : 'text-white/35'
+                                }`}
+                              >
+                                {firstEv.month}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="relative w-full h-[2px] bg-white/15 mt-2.5 overflow-hidden">
+                            {isActive && (
+                              <motion.div
+                                layoutId="aeva-milestone-underline"
+                                className="absolute inset-0 bg-white shadow-[0_0_10px_rgba(255,255,255,0.65)]"
+                                transition={{ type: 'spring', stiffness: 340, damping: 32 }}
+                              />
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-            </div>
             </div>
           </div>
         </section>
