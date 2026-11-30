@@ -580,45 +580,39 @@ export default function AboutPage() {
 
                 {/* Bottom Overlay: Details Card Above Years + Horizontal Year Timeline Bar */}
                 <div className="absolute bottom-0 inset-x-0 z-20 px-4 sm:px-12 pb-6 pt-20 bg-gradient-to-t from-[#060709] via-[#060709]/85 to-transparent">
-                  {/* Milestone Details Card (Bottom part of image, directly above years) */}
-                  <div className="mb-5 flex justify-end">
+                  {/* Milestone Details (Center-bottom of image, transparent background, directly above years) */}
+                  <div className="mb-6 flex justify-center">
                     <motion.div
                       key={`card-${selectedYear}`}
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                      className="w-full sm:w-[420px] max-w-[460px] bg-[#060709]/85 backdrop-blur-md border border-white/10 rounded-[4px] overflow-hidden shadow-2xl"
+                      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                      className="w-full max-w-2xl bg-transparent text-center px-3"
+                      style={{
+                        fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif",
+                      }}
                     >
-                      <div className="p-4 sm:p-5 space-y-3 max-h-[190px] overflow-y-auto no-scrollbar">
+                      <div className="space-y-3 max-h-[200px] overflow-y-auto no-scrollbar">
                         {activeYearEvents.map((ev, idx) => (
                           <div
                             key={`${selectedYear}-ev-${idx}`}
-                            className={idx > 0 ? 'pt-3 border-t border-white/10' : ''}
+                            className={idx > 0 ? 'pt-3 border-t border-white/15' : ''}
                           >
-                            <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-white/50 mb-1">
+                            <div className="inline-flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#60a5fa] mb-1.5 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
                               <span>{selectedYear}</span>
                               {ev.month && <span>· {ev.month}</span>}
                             </div>
-                            <p className="text-sm sm:text-[15px] font-medium text-white leading-snug">
+                            <h3 className="text-lg sm:text-2xl font-semibold tracking-tight text-white leading-snug drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
                               {ev.title}
-                            </p>
+                            </h3>
                             {ev.desc && (
-                              <p className="mt-1 text-xs sm:text-[13px] text-white/75 leading-relaxed">
+                              <p className="mt-1.5 text-xs sm:text-[15px] font-light text-white/85 leading-relaxed drop-shadow-[0_1px_10px_rgba(0,0,0,0.95)]">
                                 {ev.desc}
                               </p>
                             )}
                           </div>
                         ))}
                       </div>
-
-                      {/* Signature Diagonal Hatch Footer Strip */}
-                      <div
-                        className="h-4 border-t border-white/[0.06]"
-                        style={{
-                          backgroundImage:
-                            'repeating-linear-gradient(-45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 2px, transparent 2px, transparent 10px)',
-                        }}
-                      />
                     </motion.div>
                   </div>
 
