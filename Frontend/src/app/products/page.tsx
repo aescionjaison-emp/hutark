@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { 
   ArrowRight, 
   Search, 
@@ -41,6 +42,27 @@ const SERIES_FILTERS = [
   { id: 'C Series', label: 'HUTARK C Series (Industrial Facility)', count: 1 },
   { id: 'hands', label: 'AGILINK Dexterous Hands', count: 4 }
 ];
+
+function SeriesQuerySync({ onSelectSeries }: { onSelectSeries: (seriesId: string) => void }) {
+  const searchParams = useSearchParams();
+  const seriesParam = searchParams.get('series');
+
+  useEffect(() => {
+    if (!seriesParam) {
+      onSelectSeries('all');
+      return;
+    }
+    const normalized = seriesParam.trim().toLowerCase();
+    const matched = SERIES_FILTERS.find(
+      (f) => f.id.toLowerCase() === normalized || f.label.toLowerCase().includes(normalized)
+    );
+    if (matched) {
+      onSelectSeries(matched.id);
+    }
+  }, [seriesParam, onSelectSeries]);
+
+  return null;
+}
 
 export default function ProductsPage() {
   const [content, setContent] = useState<ProductsPageContent>(() => {
@@ -89,6 +111,9 @@ export default function ProductsPage() {
 
   return (
     <div className="bg-[#f8f9fc] text-[#333333] pt-20 min-h-screen">
+      <Suspense fallback={null}>
+        <SeriesQuerySync onSelectSeries={setActiveTab} />
+      </Suspense>
       {/* =========================================================================
           HERO BANNER (CLEAN WHITE / ENTERPRISE SHOWCASE)
           ========================================================================= */}

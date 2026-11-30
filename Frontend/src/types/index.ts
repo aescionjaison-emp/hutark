@@ -152,4 +152,6 @@ export interface NavProductItem {
 export interface NavColumn {
   heading: string;
   items: NavProductItem[];
+  viewAllHref?: string;
+  viewAllLabel?: string;
 }

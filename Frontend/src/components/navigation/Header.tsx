@@ -273,6 +273,16 @@ export default function Header() {
                       </li>
                     ))}
                   </ul>
+                  {col.viewAllHref && (
+                    <Link
+                      href={col.viewAllHref}
+                      onClick={() => setActiveMenu(null)}
+                      className="group/btn mt-3 inline-flex w-full items-center justify-between rounded-lg bg-blue-50/90 px-3 py-2 text-[11px] font-bold text-brand-blue transition-all hover:bg-blue-100 hover:text-blue-700 border border-blue-100"
+                    >
+                      <span>{col.viewAllLabel || 'View Full Series'}</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-0.5" />
+                    </Link>
+                  )}
                 </div>
               ))}
             </div>
@@ -374,6 +384,16 @@ export default function Header() {
                           </li>
                         ))}
                       </ul>
+                      {col.viewAllHref && (
+                        <Link
+                          href={col.viewAllHref}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="ml-2 mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-brand-blue hover:text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg"
+                        >
+                          <span>{col.viewAllLabel || 'View Full Series'}</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </Link>
+                      )}
                     </div>
                   ))}
                 </div>

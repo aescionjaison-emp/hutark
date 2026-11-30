@@ -3,6 +3,8 @@ import { NavColumn } from '../types';
 export const TECHNOLOGY_MENU: NavColumn[] = [
   {
     heading: "HUTARK A Series",
+    viewAllHref: "/products?series=A%20Series",
+    viewAllLabel: "View Full A Series",
     items: [
       { title: "HUTARK A3 Ultra", href: "/products/A3Ultra", img: "/uploads/images/20261019/d000d7c155d324f34dde6ae2d90e04b8.png" },
       { title: "HUTARK A3", href: "/products/A3", img: "/uploads/images/20260429/a657e46f829152dbed8c7cd370ef8054.png" },
@@ -12,6 +14,8 @@ export const TECHNOLOGY_MENU: NavColumn[] = [
   },
   {
     heading: "HUTARK X Series",
+    viewAllHref: "/products?series=X%20Series",
+    viewAllLabel: "View Full X Series",
     items: [
       { title: "HUTARK X2", href: "/products/X2", img: "/uploads/images/20250924/bcdaf302f10439090f551e9906ef7285.png" },
       { title: "HUTARK X1", href: "/products/X1", img: "/uploads/images/20250115/93ff145215289a6030b2e08d06815827.png" },
@@ -19,6 +23,8 @@ export const TECHNOLOGY_MENU: NavColumn[] = [
   },
   {
     heading: "HUTARK G Series",
+    viewAllHref: "/products?series=G%20Series",
+    viewAllLabel: "View Full G Series",
     items: [
       { title: "HUTARK G2", href: "/products/G2", img: "/uploads/images/20251031/afa47f3a6d43c28b95a1534ed8310ad7.png" },
       { title: "HUTARK G1 Max", href: "/products/G1_MAX", img: "/uploads/images/20240911/f3a327b21c97a466b04d58503326cfad.png" },
@@ -34,6 +40,8 @@ export const TECHNOLOGY_MENU: NavColumn[] = [
   },
   {
     heading: "HUTARK D Series",
+    viewAllHref: "/products?series=D%20Series",
+    viewAllLabel: "View Full D Series",
     items: [
       { title: "D1 Pro/Edu", href: "/products/D1_Pro", img: "/uploads/images/20250924/e044a723bc5ab5aa5b3a8e0a09bd51e0.png" },
       { title: "D1 Ultra", href: "/products/D1Ultra", img: "/uploads/images/20250924/833452d6caa40f2728dae867dcdcfc2a.png" },
@@ -43,6 +51,8 @@ export const TECHNOLOGY_MENU: NavColumn[] = [
   },
   {
     heading: "AGILINK Dexterous Hands",
+    viewAllHref: "/products?series=hands",
+    viewAllLabel: "View Full Hands Series",
     items: [
       { title: "OmniHand Ultra-T", href: "https://www.agilink-ai.com/omni-hand3-ultra-t.html", img: "/uploads/images/20261029/a8f6153c54f1851135bef57ff7a62e92.png" },
       { title: "OmniHand Ultra", href: "https://www.agilink-ai.com/ultra-m.html", img: "/uploads/images/20261029/ab417d4fd3a44c0f004c2bdf554ff9d1.png" },
@@ -52,6 +62,8 @@ export const TECHNOLOGY_MENU: NavColumn[] = [
   },
   {
     heading: "HUTARK C Series",
+    viewAllHref: "/products?series=C%20Series",
+    viewAllLabel: "View Full C Series",
     items: [
       { title: "HUTARK C5 Cleaning", href: "/products/C5", img: "/uploads/images/20251023/d59c5681d6db5d368849ac13334e98e9.png" },
     ]
