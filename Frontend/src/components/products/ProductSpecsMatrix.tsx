@@ -93,44 +93,62 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
         </motion.h3>
       </div>
 
-      {/* 1. PRODUCT PARTS SPECIFICATION BENTO GRID (Above Packing List & Anatomy Diagram) */}
+      {/* 1. PRODUCT PARTS SPECIFICATION BENTO GRID (Minimal AGIBOT Card Style) */}
       {hardwareModules.length > 0 && (
         <div className="max-w-[1280px] w-[90%] mx-auto mb-16">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-            {hardwareModules.map((mod, idx) => (
-              <motion.div
-                key={`${product.id}-part-${idx}`}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.45, delay: Math.min(idx * 0.05, 0.25) }}
-                className="group relative bg-[#f5f6f8] hover:bg-[#eef1f5] rounded-2xl border border-gray-200/70 p-6 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-5 overflow-hidden transition-colors"
-              >
-                <div className="flex-1 min-w-0 space-y-2 text-left">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0062c5]">
-                    {mod.subtitle}
-                  </div>
-                  <h4 className="text-lg sm:text-xl font-semibold text-[#1a1a1a] leading-snug">
-                    {mod.title}
-                  </h4>
-                  <p className="text-xs sm:text-sm text-[#555555] leading-relaxed">
-                    {mod.desc}
-                  </p>
-                </div>
+            {hardwareModules.map((mod, idx) => {
+              const bullets = [
+                mod.subtitle,
+                ...(mod.desc
+                  ? mod.desc
+                      .split(/[.;]+/)
+                      .map((s) => s.trim())
+                      .filter(Boolean)
+                  : []),
+              ]
+                .filter(Boolean)
+                .slice(0, 3);
 
-                {mod.img && (
-                  <div className="relative w-36 h-36 sm:w-40 sm:h-40 flex-shrink-0 rounded-xl bg-white border border-gray-200/60 overflow-hidden p-2">
-                    <Image
-                      src={mod.img}
-                      alt={mod.title}
-                      fill
-                      sizes="(max-width: 640px) 144px, 160px"
-                      className="object-contain p-1.5 group-hover:scale-105 transition-transform duration-300"
-                    />
+              return (
+                <motion.div
+                  key={`${product.id}-part-${idx}`}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.45, delay: Math.min(idx * 0.05, 0.25) }}
+                  className="group relative bg-[#f2f3f5] rounded-2xl min-h-[250px] sm:min-h-[280px] p-6 sm:p-8 flex items-start justify-between overflow-hidden"
+                >
+                  {/* Left: Clean Heading + Short Bullet Points */}
+                  <div className="relative z-10 w-[56%] sm:w-[54%] pr-2 space-y-3 text-left">
+                    <h4 className="text-lg sm:text-[22px] font-semibold text-[#111111] leading-[1.25] tracking-tight">
+                      {mod.title}
+                    </h4>
+                    <ul className="space-y-1.5 text-xs sm:text-[13px] text-[#666666] leading-relaxed">
+                      {bullets.map((line, bIdx) => (
+                        <li key={bIdx} className="flex items-start gap-1.5">
+                          <span className="mt-1.5 w-1 h-1 rounded-full bg-[#888888] flex-shrink-0" />
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                )}
-              </motion.div>
-            ))}
+
+                  {/* Right: Seamless Borderless Part Visual */}
+                  {mod.img && (
+                    <div className="relative w-[46%] h-[210px] sm:h-[245px] self-end -mr-3 -mb-4 sm:-mr-4 sm:-mb-5 flex-shrink-0 pointer-events-none">
+                      <Image
+                        src={mod.img}
+                        alt={mod.title}
+                        fill
+                        sizes="(max-width: 768px) 42vw, 24vw"
+                        className="object-contain object-bottom mix-blend-multiply group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+                  )}
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       )}
