@@ -88,11 +88,11 @@ export default function ProductsPage() {
   // Filter products by tab and search
   const filteredProducts = useMemo(() => {
     return allProducts.filter((product) => {
-      // Tab matching
+      // Tab matching (match full series string e.g. "a series" so "A" doesn't match "HUTARK")
       const matchesTab =
         activeTab === 'all' ||
         activeTab === 'hands' ||
-        product.series.toLowerCase().includes(activeTab.toLowerCase().split(' ')[0]);
+        product.series.toLowerCase().includes(activeTab.toLowerCase());
 
       // Search matching
       const q = searchQuery.toLowerCase().trim();
@@ -199,7 +199,13 @@ export default function ProductsPage() {
             {/* Status Count */}
             <div className="flex items-center space-x-3">
               <span className="text-xs text-gray-500 font-medium">
-                Showing <strong className="text-gray-900 font-bold">{filteredProducts.length}</strong> models
+                Showing{' '}
+                <strong className="text-gray-900 font-bold">
+                  {activeTab === 'hands'
+                    ? content.handsList?.length || 4
+                    : filteredProducts.length}
+                </strong>{' '}
+                models
               </span>
             </div>
           </div>
