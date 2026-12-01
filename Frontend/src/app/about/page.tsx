@@ -142,6 +142,8 @@ export default function AboutPage() {
     if (visibility.missionVision) items.push({ id: 'mission-vision', label: 'Mission & Vision' });
     if (visibility.values) items.push({ id: 'our-values', label: aboutData.valuesHeading || 'Our Values' });
     if (visibility.milestones) items.push({ id: 'milestones', label: aboutData.milestonesHeading || 'Milestones' });
+    items.push({ id: 'our-team', label: 'Our Team' });
+    items.push({ id: 'leadership', label: 'Leadership' });
     if (visibility.awards) items.push({ id: 'awards', label: aboutData.awardsHeading || 'Awards & Honors' });
     return items;
   }, [visibility, aboutData]);
@@ -670,6 +672,147 @@ export default function AboutPage() {
           </div>
         </section>
       )}
+
+      {/* =========================================================================
+          05B. OUR TEAM & SINGLE-CEO LEADERSHIP (AEVA Editorial Showcase)
+          ========================================================================= */}
+      <section
+        id="our-team"
+        className="relative w-full bg-[#060709] py-20 sm:py-24 border-t border-white/10"
+      >
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
+          <div className="text-xs sm:text-sm font-medium text-white/60 mb-3">
+            Our Team
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end mb-10">
+            <h2
+              className="lg:col-span-6 text-3xl sm:text-4xl lg:text-[46px] font-semibold tracking-tight text-white leading-[1.08]"
+              style={{
+                fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif",
+              }}
+            >
+              Crafted by Experts
+              <br />
+              for the Future
+            </h2>
+
+            <p className="lg:col-span-6 text-sm sm:text-[15px] text-white/70 leading-relaxed max-w-xl lg:ml-auto">
+              We&apos;re a fast-growing team of robotics engineers, physical AI researchers, and industry leaders, all driven by the same goal: creating intelligent machines that set the robotics bar higher every time. HUTARK brings together deep expertise and relentless energy.
+            </p>
+          </div>
+
+          <div className="relative w-full aspect-[16/8] sm:aspect-[16/7] overflow-hidden rounded-[4px] border border-white/10 bg-[#0b0e14]">
+            <Image
+              src={
+                (aboutData as { teamImg?: string }).teamImg ||
+                '/uploads/images/20261029/208c523904a5188395bf9b50f0c94334.jpg'
+              }
+              alt="HUTARK Robotics Team"
+              fill
+              sizes="(max-width: 1320px) 100vw, 1320px"
+              className="object-cover object-center"
+            />
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(6,7,9,0.2) 0%, rgba(6,7,9,0.08) 50%, rgba(6,7,9,0.75) 100%)',
+              }}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="leadership"
+        className="relative w-full bg-[#060709] pb-24"
+      >
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
+          {/* Top Bordered Header Strip: // Leadership + Diagonal Hatch */}
+          <div className="flex items-center border border-white/10 bg-[#080a0e] px-4 py-2.5 mb-8">
+            <div className="flex items-center gap-3 pr-5 flex-shrink-0">
+              <span className="text-white/25 text-xs font-mono tracking-widest select-none">
+                //
+              </span>
+              <h2 className="text-xs sm:text-sm font-medium tracking-wide text-white">
+                Leadership
+              </h2>
+            </div>
+            <div
+              className="flex-1 h-4"
+              style={{
+                backgroundImage:
+                  'repeating-linear-gradient(-45deg, rgba(255,255,255,0.09) 0px, rgba(255,255,255,0.09) 2px, transparent 2px, transparent 10px)',
+              }}
+            />
+          </div>
+
+          {/* Sole CEO + Executive Leadership Grid */}
+          {(() => {
+            const soleCeo = aboutData.ceo
+              ? {
+                  name: aboutData.ceo.name,
+                  role: aboutData.ceo.role || 'Chief Executive Officer',
+                  img: aboutData.ceo.img || '/uploads/team/peng_zhihui.svg',
+                }
+              : null;
+
+            const nonCeoLeaders = (aboutData.leadership || []).filter((leader) => {
+              const roleLower = (leader.role || '').toLowerCase();
+              return (
+                !roleLower.includes('ceo') &&
+                !roleLower.includes('chief executive officer')
+              );
+            });
+
+            const leaders = soleCeo ? [soleCeo, ...nonCeoLeaders] : nonCeoLeaders;
+
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                {leaders.map((person, idx) => (
+                  <motion.div
+                    key={`${person.name}-${idx}`}
+                    initial={{ opacity: 0, y: 18 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.45, delay: Math.min(idx * 0.06, 0.25) }}
+                    className="group flex flex-col"
+                  >
+                    <div
+                      className="relative aspect-square w-full overflow-hidden bg-gradient-to-b from-[#1a2430] to-[#0c1016]"
+                      style={{
+                        clipPath:
+                          'polygon(0 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%)',
+                      }}
+                    >
+                      <Image
+                        src={person.img || '/uploads/team/peng_zhihui.svg'}
+                        alt={person.name}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px"
+                        className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+
+                    <h3
+                      className="mt-4 text-xl sm:text-2xl font-medium text-white tracking-tight"
+                      style={{
+                        fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif",
+                      }}
+                    >
+                      {person.name}
+                    </h3>
+                    <p className="mt-1 text-xs sm:text-sm text-white/60">
+                      {person.role}
+                    </p>
+                  </motion.div>
+                ))}
+              </div>
+            );
+          })()}
+        </div>
+      </section>
 
       {/* =========================================================================
           06. AWARDS & HONORS (CONDITIONAL — HIDDEN WHEN UNPUBLISHED / EMPTY)
