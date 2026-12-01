@@ -748,69 +748,46 @@ export default function AboutPage() {
             />
           </div>
 
-          {/* Sole CEO + Executive Leadership Grid */}
-          {(() => {
-            const soleCeo = aboutData.ceo
-              ? {
-                  name: aboutData.ceo.name,
-                  role: aboutData.ceo.role || 'Chief Executive Officer',
-                  img: aboutData.ceo.img || '/uploads/team/peng_zhihui.svg',
-                }
-              : null;
+          {/* Single CEO & Leader Card */}
+          {aboutData.ceo && (
+            <div className="max-w-[420px]">
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.45 }}
+                className="group flex flex-col"
+              >
+                <div
+                  className="relative aspect-square w-full overflow-hidden bg-gradient-to-b from-[#1a2430] to-[#0c1016]"
+                  style={{
+                    clipPath:
+                      'polygon(0 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%)',
+                  }}
+                >
+                  <Image
+                    src={aboutData.ceo.img || '/uploads/team/peng_zhihui.svg'}
+                    alt={aboutData.ceo.name}
+                    fill
+                    sizes="(max-width: 640px) 100vw, 420px"
+                    className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                  />
+                </div>
 
-            const nonCeoLeaders = (aboutData.leadership || []).filter((leader) => {
-              const roleLower = (leader.role || '').toLowerCase();
-              return (
-                !roleLower.includes('ceo') &&
-                !roleLower.includes('chief executive officer')
-              );
-            });
-
-            const leaders = soleCeo ? [soleCeo, ...nonCeoLeaders] : nonCeoLeaders;
-
-            return (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-                {leaders.map((person, idx) => (
-                  <motion.div
-                    key={`${person.name}-${idx}`}
-                    initial={{ opacity: 0, y: 18 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{ duration: 0.45, delay: Math.min(idx * 0.06, 0.25) }}
-                    className="group flex flex-col"
-                  >
-                    <div
-                      className="relative aspect-square w-full overflow-hidden bg-gradient-to-b from-[#1a2430] to-[#0c1016]"
-                      style={{
-                        clipPath:
-                          'polygon(0 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%)',
-                      }}
-                    >
-                      <Image
-                        src={person.img || '/uploads/team/peng_zhihui.svg'}
-                        alt={person.name}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px"
-                        className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                      />
-                    </div>
-
-                    <h3
-                      className="mt-4 text-xl sm:text-2xl font-medium text-white tracking-tight"
-                      style={{
-                        fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif",
-                      }}
-                    >
-                      {person.name}
-                    </h3>
-                    <p className="mt-1 text-xs sm:text-sm text-white/60">
-                      {person.role}
-                    </p>
-                  </motion.div>
-                ))}
-              </div>
-            );
-          })()}
+                <h3
+                  className="mt-4 text-xl sm:text-2xl font-medium text-white tracking-tight"
+                  style={{
+                    fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif",
+                  }}
+                >
+                  {aboutData.ceo.name}
+                </h3>
+                <p className="mt-1 text-xs sm:text-sm text-white/60">
+                  {aboutData.ceo.role || 'Chief Executive Officer'}
+                </p>
+              </motion.div>
+            </div>
+          )}
         </div>
       </section>
 
