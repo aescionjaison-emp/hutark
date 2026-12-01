@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Mail, Phone, MapPin, Send, CheckCircle2, Building, Globe2, Briefcase } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, CheckCircle2, Building, Globe2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { inquiryStore } from '../../services/inquiryStore';
 
@@ -324,10 +324,6 @@ export default function ContactPage() {
 
               {/* Job Inquiry / Careers Card */}
               <div className="bg-gradient-to-br from-gray-900 to-[#111827] text-white p-8 rounded-3xl shadow-lg space-y-3">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-400">
-                  <Briefcase className="w-4 h-4" />
-                  <span>Careers at HUTARK</span>
-                </div>
                 <h4 className="text-xl font-bold">Enquire for a Job</h4>
                 <p className="text-xs text-gray-300 leading-relaxed font-light">
                   Looking to build the future of robotics, AI, and engineering with us? Browse our open positions or reach out to our hiring team directly.
