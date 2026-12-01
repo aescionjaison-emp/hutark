@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
+import { Box, Cpu, BatteryCharging, Gamepad2, BookOpen, Cable } from 'lucide-react';
 import { ProductData } from '../../types';
 
 interface ProductSpecsMatrixProps {
@@ -57,6 +58,21 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
   }, [allSpecs, activeCategory]);
 
   const diagramImg = product.matchingListImg || product.heroImg;
+  const hardwareModules = product.hardwareModules || [];
+  const packingItems = useMemo(() => {
+    if (product.matchingListChips && product.matchingListChips.length > 0) {
+      return product.matchingListChips;
+    }
+    return [
+      { label: 'Robot Mainframe', value: product.name },
+      { label: 'Compute & Core', value: 'Onboard AI Module' },
+      { label: 'Charging Station', value: 'Fast-Charge Dock' },
+      { label: 'Remote Controller', value: 'Wireless Handheld' },
+      { label: 'Documentation', value: 'Quick Start & Safety' },
+      { label: 'Power & Cables', value: 'Industrial Harness' },
+    ];
+  }, [product.matchingListChips, product.name]);
+  const packingIcons = [Box, Cpu, BatteryCharging, Gamepad2, BookOpen, Cable];
 
   return (
     <section
@@ -77,7 +93,79 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
         </motion.h3>
       </div>
 
-      {/* Wide Product Anatomy / Dimensional Visual (Reference: .A3Ultra_Five-img) */}
+      {/* 1. PRODUCT PARTS SPECIFICATION BENTO GRID (Above Packing List & Anatomy Diagram) */}
+      {hardwareModules.length > 0 && (
+        <div className="max-w-[1280px] w-[90%] mx-auto mb-16">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+            {hardwareModules.map((mod, idx) => (
+              <motion.div
+                key={`${product.id}-part-${idx}`}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.45, delay: Math.min(idx * 0.05, 0.25) }}
+                className="group relative bg-[#f5f6f8] hover:bg-[#eef1f5] rounded-2xl border border-gray-200/70 p-6 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-5 overflow-hidden transition-colors"
+              >
+                <div className="flex-1 min-w-0 space-y-2 text-left">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0062c5]">
+                    {mod.subtitle}
+                  </div>
+                  <h4 className="text-lg sm:text-xl font-semibold text-[#1a1a1a] leading-snug">
+                    {mod.title}
+                  </h4>
+                  <p className="text-xs sm:text-sm text-[#555555] leading-relaxed">
+                    {mod.desc}
+                  </p>
+                </div>
+
+                {mod.img && (
+                  <div className="relative w-36 h-36 sm:w-40 sm:h-40 flex-shrink-0 rounded-xl bg-white border border-gray-200/60 overflow-hidden p-2">
+                    <Image
+                      src={mod.img}
+                      alt={mod.title}
+                      fill
+                      sizes="(max-width: 640px) 144px, 160px"
+                      className="object-contain p-1.5 group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                )}
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 2. PACKING LIST / SYSTEM COMPONENTS BAR (Above Anatomy Diagram) */}
+      <div className="max-w-[1280px] w-[90%] mx-auto mb-14">
+        <h4 className="text-center text-lg sm:text-xl font-medium text-[#1a1a1a] mb-6">
+          Packing List
+        </h4>
+        <div className="bg-[#f5f6f8] rounded-2xl border border-gray-200/70 px-4 py-6 sm:px-8">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
+            {packingItems.slice(0, 6).map((item, idx) => {
+              const Icon = packingIcons[idx % packingIcons.length];
+              return (
+                <div
+                  key={`${product.id}-pack-${idx}`}
+                  className="flex flex-col items-center text-center space-y-2"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-white border border-gray-200/80 flex items-center justify-center text-[#1a1a1a] shadow-xs">
+                    <Icon className="w-5 h-5 stroke-[1.75]" />
+                  </div>
+                  <div className="text-xs font-semibold text-[#1a1a1a] leading-tight">
+                    {item.label}
+                  </div>
+                  <div className="text-[11px] text-[#666666] leading-tight">
+                    {item.value}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Wide Product Anatomy / Dimensional Visual (Second Screenshot) */}
       {diagramImg && (
         <motion.div
           initial={{ opacity: 0 }}
