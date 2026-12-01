@@ -82,7 +82,6 @@ export default function ProductsPage() {
 
   const [activeTab, setActiveTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
 
   const allProducts = useMemo(() => Object.values(PRODUCTS), []);
 
@@ -197,33 +196,11 @@ export default function ProductsPage() {
               )}
             </div>
 
-            {/* View Mode Toggle & Status Count */}
+            {/* Status Count */}
             <div className="flex items-center space-x-3">
               <span className="text-xs text-gray-500 font-medium">
                 Showing <strong className="text-gray-900 font-bold">{filteredProducts.length}</strong> models
               </span>
-              <div className="bg-gray-100 p-1 rounded-xl flex items-center space-x-1 border border-gray-200/80">
-                <button
-                  onClick={() => setViewMode('grid')}
-                  title="Card View"
-                  className={`p-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-all ${
-                    viewMode === 'grid' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
-                  }`}
-                >
-                  <LayoutGrid className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Cards</span>
-                </button>
-                <button
-                  onClick={() => setViewMode('table')}
-                  title="Comparison Matrix View"
-                  className={`p-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-all ${
-                    viewMode === 'table' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
-                  }`}
-                >
-                  <Table className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Compare</span>
-                </button>
-              </div>
             </div>
           </div>
 
@@ -256,7 +233,7 @@ export default function ProductsPage() {
       {/* =========================================================================
           PRODUCTS SHOWCASE: CARD GRID VIEW
           ========================================================================= */}
-      {viewMode === 'grid' && activeTab !== 'hands' && (
+      {activeTab !== 'hands' && (
         <section className="py-12 sm:py-16">
           <div className="site-container">
             {filteredProducts.length === 0 ? (
@@ -476,98 +453,6 @@ export default function ProductsPage() {
                   </div>
                 </div>
               ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* =========================================================================
-          TECHNICAL SPEC MATRIX / SIDE-BY-SIDE COMPARISON TABLE VIEW
-          ========================================================================= */}
-      {(viewMode === 'table' || activeTab === 'all') && (
-        <section className="py-16">
-          <div className="site-container space-y-8">
-            <div className="max-w-3xl space-y-2">
-              <span className="text-xs font-bold text-[#0062c5] uppercase tracking-wider block">
-                {content.tableSubheading || 'Technical Architecture Comparison'}
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-                {content.tableHeading || 'Fleet Engineering Specifications Matrix'}
-              </h2>
-              <p className="text-xs sm:text-sm text-gray-600 font-light">
-                {content.tableDesc || 'Side-by-side engineering specifications across all active HUTARK robot models for research, manufacturing, and commercial procurement.'}
-              </p>
-            </div>
-
-            <div className="bg-white rounded-3xl border border-gray-200/90 shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#f8f9fc] border-b border-gray-200 text-gray-700 uppercase font-bold text-[10px] tracking-wider">
-                    <tr>
-                      <th className="py-4 px-6 min-w-[200px]">Model &amp; Series</th>
-                      <th className="py-4 px-4 min-w-[120px]">Form Factor</th>
-                      <th className="py-4 px-4 min-w-[100px]">DoF Articulation</th>
-                      <th className="py-4 px-4 min-w-[120px]">Max Velocity</th>
-                      <th className="py-4 px-4 min-w-[120px]">Arm / Payload</th>
-                      <th className="py-4 px-4 min-w-[120px]">Continuous Runtime</th>
-                      <th className="py-4 px-4 min-w-[180px]">Primary Sensors</th>
-                      <th className="py-4 px-4 min-w-[140px]">Foundation AI</th>
-                      <th className="py-4 px-6 text-right min-w-[120px]">Direct Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {allProducts.map((p) => {
-                      const dof = p.specs?.find(s => s.label.toLowerCase().includes('dof') || s.label.toLowerCase().includes('degree'))?.value || '44 DoF';
-                      const speed = p.specs?.find(s => s.label.toLowerCase().includes('speed') || s.label.toLowerCase().includes('velocity'))?.value || '3.8 m/s';
-                      const payload = p.specs?.find(s => s.label.toLowerCase().includes('payload') || s.label.toLowerCase().includes('arm'))?.value || '12.0 kg';
-                      const runtime = p.specs?.find(s => s.label.toLowerCase().includes('runtime') || s.label.toLowerCase().includes('battery'))?.value || '4.5 Hours';
-                      const sensors = p.specs?.find(s => s.label.toLowerCase().includes('sensor') || s.label.toLowerCase().includes('vision'))?.value || '3D LiDAR + RGB-D';
-                      const compute = p.specs?.find(s => s.label.toLowerCase().includes('compute') || s.label.toLowerCase().includes('model'))?.value || 'GO-3 Foundation AI';
-
-                      return (
-                        <tr key={p.id} className="hover:bg-blue-50/40 transition-colors">
-                          <td className="py-4 px-6">
-                            <div className="flex items-center space-x-3">
-                              <div className="relative w-10 h-10 bg-gray-50 rounded-xl overflow-hidden flex-shrink-0 border border-gray-100">
-                                <Image
-                                  src={p.heroImg}
-                                  alt={p.name}
-                                  fill
-                                  className="object-contain p-1"
-                                />
-                              </div>
-                              <div>
-                                <Link href={`/products/${p.id}`} className="font-bold text-gray-900 hover:text-[#0062c5] transition-colors block">
-                                  {p.name}
-                                </Link>
-                                <span className="text-[10px] text-gray-500 font-medium block">{p.series}</span>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="py-4 px-4 text-gray-700 font-medium">
-                            {p.series.includes('A Series') ? 'Bipedal Humanoid' : p.series.includes('X Series') ? 'Wheeled-Bipedal' : p.series.includes('D Series') ? 'Quadruped Robot' : p.series.includes('C Series') ? 'Autonomous Service' : 'Commercial Humanoid'}
-                          </td>
-                          <td className="py-4 px-4 text-gray-900 font-bold">{dof}</td>
-                          <td className="py-4 px-4 text-gray-700">{speed}</td>
-                          <td className="py-4 px-4 text-gray-700">{payload}</td>
-                          <td className="py-4 px-4 text-gray-700">{runtime}</td>
-                          <td className="py-4 px-4 text-gray-600 truncate max-w-[180px]">{sensors}</td>
-                          <td className="py-4 px-4 text-[#0062c5] font-semibold">{compute}</td>
-                          <td className="py-4 px-6 text-right">
-                            <Link
-                              href={`/products/${p.id}`}
-                              className="inline-flex items-center space-x-1 text-xs font-bold text-[#0062c5] hover:text-blue-800 transition-colors"
-                            >
-                              <span>Explore</span>
-                              <ChevronRight className="w-3.5 h-3.5" />
-                            </Link>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
             </div>
           </div>
         </section>
