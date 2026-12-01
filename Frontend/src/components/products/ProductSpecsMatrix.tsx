@@ -3,7 +3,6 @@
 import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { Box, Cpu, BatteryCharging, Gamepad2, BookOpen, Cable } from 'lucide-react';
 import { ProductData } from '../../types';
 
 interface ProductSpecsMatrixProps {
@@ -144,20 +143,6 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
         product.heroImg,
     }));
   }, [product]);
-  const packingItems = useMemo(() => {
-    if (product.matchingListChips && product.matchingListChips.length > 0) {
-      return product.matchingListChips;
-    }
-    return [
-      { label: 'Robot Mainframe', value: product.name },
-      { label: 'Compute & Core', value: 'Onboard AI Module' },
-      { label: 'Charging Station', value: 'Fast-Charge Dock' },
-      { label: 'Remote Controller', value: 'Wireless Handheld' },
-      { label: 'Documentation', value: 'Quick Start & Safety' },
-      { label: 'Power & Cables', value: 'Industrial Harness' },
-    ];
-  }, [product.matchingListChips, product.name]);
-  const packingIcons = [Box, Cpu, BatteryCharging, Gamepad2, BookOpen, Cable];
 
   return (
     <section
@@ -250,37 +235,7 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
         </div>
       )}
 
-      {/* 2. PACKING LIST / SYSTEM COMPONENTS BAR (Above Anatomy Diagram) */}
-      <div className="max-w-[1280px] w-[90%] mx-auto mb-14">
-        <h4 className="text-center text-lg sm:text-xl font-medium text-[#1a1a1a] mb-6">
-          Packing List
-        </h4>
-        <div className="bg-[#f5f6f8] rounded-2xl border border-gray-200/70 px-4 py-6 sm:px-8">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
-            {packingItems.slice(0, 6).map((item, idx) => {
-              const Icon = packingIcons[idx % packingIcons.length];
-              return (
-                <div
-                  key={`${product.id}-pack-${idx}`}
-                  className="flex flex-col items-center text-center space-y-2"
-                >
-                  <div className="w-11 h-11 rounded-xl bg-white border border-gray-200/80 flex items-center justify-center text-[#1a1a1a] shadow-xs">
-                    <Icon className="w-5 h-5 stroke-[1.75]" />
-                  </div>
-                  <div className="text-xs font-semibold text-[#1a1a1a] leading-tight">
-                    {item.label}
-                  </div>
-                  <div className="text-[11px] text-[#666666] leading-tight">
-                    {item.value}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Wide Product Anatomy / Dimensional Visual (Second Screenshot) */}
+      {/* 2. Wide Product Anatomy / Dimensional Visual (Second Screenshot) */}
       {diagramImg && (
         <motion.div
           initial={{ opacity: 0 }}
