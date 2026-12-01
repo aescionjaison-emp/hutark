@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Mail, Phone, MapPin, Send, CheckCircle2, Building, Globe2 } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, CheckCircle2, Building, Globe2, Briefcase } from 'lucide-react';
 import { api } from '../../services/api';
 import { inquiryStore } from '../../services/inquiryStore';
 
@@ -320,6 +320,32 @@ export default function ContactPage() {
                 >
                   Book Demo Session
                 </a>
+              </div>
+
+              {/* Job Inquiry / Careers Card */}
+              <div className="bg-gradient-to-br from-gray-900 to-[#111827] text-white p-8 rounded-3xl shadow-lg space-y-3">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-400">
+                  <Briefcase className="w-4 h-4" />
+                  <span>Careers at HUTARK</span>
+                </div>
+                <h4 className="text-xl font-bold">Enquire for a Job</h4>
+                <p className="text-xs text-gray-300 leading-relaxed font-light">
+                  Looking to build the future of robotics, AI, and engineering with us? Browse our open positions or reach out to our hiring team directly.
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <Link
+                    href="/about#careers"
+                    className="inline-block bg-white text-gray-900 font-bold text-xs px-5 py-2.5 rounded-full shadow hover:bg-gray-100 transition-colors"
+                  >
+                    View Open Roles
+                  </Link>
+                  <a
+                    href="mailto:careers@hutark.com"
+                    className="inline-block bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold text-xs px-5 py-2.5 rounded-full transition-colors"
+                  >
+                    careers@hutark.com
+                  </a>
+                </div>
               </div>
             </div>
           </div>
