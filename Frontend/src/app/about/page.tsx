@@ -835,63 +835,52 @@ export default function AboutPage() {
                     fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif",
                   }}
                 >
-                  Build the Future of Physical AI
+                  Join Our Team
                 </h3>
-                <p className="mt-2 text-sm text-white/65 max-w-2xl">
-                  Join our engineering, foundation model, and robotics deployment teams worldwide.
+                <p className="mt-2 text-sm text-white/65 max-w-xl">
+                  Simple, meaningful roles across AI, robotics hardware, and software.
                 </p>
               </div>
               <span className="text-xs font-medium text-white/50">
-                {aboutData.openRoles.length} Open Positions
+                {aboutData.openRoles.length} Open Roles
               </span>
             </div>
 
-            <div className="space-y-4">
+            <div className="divide-y divide-white/10 border-y border-white/10">
               {aboutData.openRoles.map((role) => {
                 const isOpen = expandedRoleId === role.id;
                 return (
-                  <div
-                    key={role.id}
-                    className="border border-white/10 bg-[#0a0d13] hover:border-white/20 rounded-[4px] transition-colors overflow-hidden"
-                  >
+                  <div key={role.id} className="transition-colors">
                     <button
                       type="button"
                       onClick={() => setExpandedRoleId(isOpen ? null : role.id)}
-                      className="w-full p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left cursor-pointer"
+                      className="w-full py-5 sm:py-6 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left hover:bg-white/[0.02] transition-colors cursor-pointer"
                     >
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-[#60a5fa]">
-                          <span>{role.department}</span>
-                          <span className="text-white/25">·</span>
-                          <span className="text-white/60 inline-flex items-center gap-1">
-                            <MapPin className="w-3 h-3" />
-                            {role.location}
-                          </span>
-                          <span className="text-white/25">·</span>
-                          <span className="text-white/60 inline-flex items-center gap-1">
-                            <Briefcase className="w-3 h-3" />
-                            {role.type} ({role.experience})
-                          </span>
-                        </div>
+                      <div className="space-y-1.5">
                         <h4
-                          className="text-lg sm:text-xl font-semibold text-white"
+                          className="text-lg sm:text-xl font-medium text-white"
                           style={{
                             fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif",
                           }}
                         >
                           {role.title}
                         </h4>
-                        <p className="text-xs sm:text-sm text-white/65 leading-relaxed max-w-3xl">
+                        <p className="text-xs sm:text-sm text-white/65 max-w-2xl">
                           {role.summary}
                         </p>
+                        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-white/45">
+                          <span className="text-[#60a5fa] font-medium">{role.department}</span>
+                          <span>·</span>
+                          <span>{role.location}</span>
+                          <span>·</span>
+                          <span>{role.type}</span>
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-3 flex-shrink-0">
-                        <span className="text-xs font-medium text-white/70">
-                          {isOpen ? 'Hide Details' : 'View Details'}
-                        </span>
+                      <div className="flex items-center gap-2 flex-shrink-0 text-xs font-medium text-white/70">
+                        <span>{isOpen ? 'Less' : 'Details'}</span>
                         <ChevronDown
-                          className={`w-4 h-4 text-white/70 transition-transform ${
+                          className={`w-4 h-4 text-white/60 transition-transform ${
                             isOpen ? 'rotate-180' : ''
                           }`}
                         />

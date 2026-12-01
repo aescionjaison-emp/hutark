@@ -521,116 +521,116 @@ export const DEFAULT_SITE_CONTENT: FullSiteContent = {
     openRoles: [
       {
         id: "role-ai-policy",
-        title: "Senior Embodied AI Policy Researcher (Sim2Real)",
-        department: "Physical AI & Deep Learning",
-        location: "Shanghai R&D Campus / Hybrid",
+        title: "Senior AI Robotics Researcher",
+        department: "AI & Software",
+        location: "Shanghai / Hybrid",
         type: "Full-Time",
         experience: "5+ Years",
-        summary: "Lead reinforcement learning and imitation learning policy development for dexterous dual-arm manipulation using the GO-3 foundation model architecture.",
+        summary: "Teach our robots to see, learn, and complete everyday tasks safely.",
         responsibilities: [
-          "Train large-scale vision-language-action (VLA) foundation policies on multi-modal robotic telemetry datasets.",
-          "Develop domain-randomization and Sim2Real transfer pipelines using Isaac Sim / MuJoCo testbeds.",
-          "Collaborate with hardware teams to optimize low-latency neural inference on embedded edge accelerators."
+          "Train AI models that help robots handle objects smoothly.",
+          "Test new robot skills in simulation before running them on hardware.",
+          "Work with hardware engineers to make AI models run fast on the robot."
         ],
         requirements: [
-          "Ph.D. or Master's in Computer Science, Robotics, or Machine Learning with top-tier conference publications (NeurIPS, ICRA, IROS, RSS).",
-          "Proficiency in PyTorch, JAX, reinforcement learning algorithms (PPO, SAC, Diffusion Policy), and real-time inference.",
-          "Demonstrated track record of deploying policies onto physical robotic arms or bipedal platforms."
+          "Master's or Ph.D. in Computer Science, Robotics, or AI.",
+          "Strong experience with PyTorch and robot learning.",
+          "Hands-on experience deploying models onto real robots."
         ]
       },
       {
         id: "role-actuator-mech",
-        title: "Principal Actuator & Dynamic Systems Engineer",
-        department: "Robotics Hardware & Actuators",
-        location: "Shanghai R&D Campus",
+        title: "Lead Mechanical & Actuator Engineer",
+        department: "Hardware",
+        location: "Shanghai",
         type: "Full-Time",
-        experience: "7+ Years",
-        summary: "Architect next-generation high-torque-density planar harmonic reducers and cycloidal planetary drives with integrated optical absolute encoders.",
+        experience: "5+ Years",
+        summary: "Design compact, high-power joints and precision robot limbs.",
         responsibilities: [
-          "Design ultra-compact, high-overload modular rotary actuators exceeding 380 N·m torque density.",
-          "Perform multi-physics FEA stress, thermal dissipation, and dynamic vibration simulations.",
-          "Work with precision tooling partners for sub-micron machining tolerances and accelerated lifetime fatigue validation."
+          "Design lightweight, high-torque joints for humanoid robots.",
+          "Run strength, heat, and durability tests on mechanical parts.",
+          "Partner with manufacturing teams for mass production."
         ],
         requirements: [
-          "Degree in Mechanical Engineering or Mechatronics with extensive experience in precision gearhead design.",
-          "Deep expertise in gear design standards (AGMA, DIN), bearing selection, and high-efficiency PMSM motor integration.",
-          "Proficiency in CAD (SolidWorks/Creo/NX) and FEA simulation packages (ANSYS/Abaqus)."
+          "Degree in Mechanical Engineering or Mechatronics.",
+          "Experience designing motors, gears, or precision actuators.",
+          "Proficiency in SolidWorks, Creo, or NX."
         ]
       },
       {
         id: "role-kernel-os",
-        title: "Embedded Real-Time OS Kernel Architect (Link-U OS)",
-        department: "Embedded Systems & Link-U OS",
-        location: "Beijing AI Lab",
+        title: "Embedded Systems Engineer",
+        department: "Software & OS",
+        location: "Beijing",
         type: "Full-Time",
-        experience: "5+ Years",
-        summary: "Architect microsecond-deterministic microkernel abstractions and CAN-FD / EtherCAT bus drivers coordinating 32+ multi-DoF joint nodes.",
+        experience: "3+ Years",
+        summary: "Build fast, reliable real-time software that controls robot movement.",
         responsibilities: [
-          "Design core scheduling, IPC, and shared-memory communication mechanisms for Link-U OS hard real-time kernel.",
-          "Implement determinism benchmarks ensuring jitter < 5 microseconds across multi-core ARM/RISC-V architectures.",
-          "Integrate hardware security modules (HSM) and encrypted over-the-air (OTA) bootloaders."
+          "Develop core real-time software for Link-U OS.",
+          "Keep communication fast and stable across all robot joints.",
+          "Support secure over-the-air software updates."
         ],
         requirements: [
-          "BS/MS in Computer Science, Computer Engineering, or Electrical Engineering.",
-          "Expert knowledge of real-time operating systems (RTOS: FreeRTOS, Zephyr, QNX, PREEMPT_RT Linux).",
-          "Mastery of modern C, C++, and Rust with low-level register manipulation, memory-mapped I/O, and driver architecture."
+          "Degree in Computer Science or Electrical Engineering.",
+          "Strong C/C++ skills and real-time OS experience.",
+          "Experience with embedded hardware and motor buses."
         ]
       },
       {
         id: "role-fleet-solutions",
-        title: "Robotics Fleet Solutions Architect",
-        department: "Solutions & Enterprise Deployment",
-        location: "Munich, Germany / Hybrid",
+        title: "Robotics Deployment Engineer",
+        department: "Customer Solutions",
+        location: "Munich / Hybrid",
         type: "Full-Time",
-        experience: "4+ Years",
-        summary: "Lead customer engineering, factory integration, and autonomous fleet deployment for Tier-1 automotive and smart warehouse automation accounts in Europe.",
+        experience: "3+ Years",
+        summary: "Help factories and warehouses set up and run HUTARK robot fleets.",
         responsibilities: [
-          "Architect end-to-end integration between HUTARK Fleet Management System and enterprise MES/WMS platforms.",
-          "Conduct on-site operational feasibility assessments, cycle-time optimizations, and robotic workcell design.",
-          "Deliver tier-1 enterprise technical support and train customer robotics maintenance teams."
+          "Connect HUTARK robots with customer factory systems.",
+          "Set up robot workflows on-site and optimize daily performance.",
+          "Train and support customer engineering teams."
         ],
         requirements: [
-          "Bachelor's or Master's in Robotics, Industrial Automation, or Systems Engineering.",
-          "Strong background in industrial protocols (OPC UA, MQTT, ROS2, REST APIs) and automated material handling.",
-          "Fluent English; German language proficiency is a strong advantage. Willingness to travel across European industrial sites."
+          "Degree in Robotics, Automation, or Systems Engineering.",
+          "Experience with ROS2, industrial APIs, or warehouse automation.",
+          "Fluent in English and willing to travel to customer sites."
         ]
       },
       {
         id: "role-vision-slam",
-        title: "Computer Vision & Spatial SLAM Engineer",
-        department: "Physical AI & Deep Learning",
-        location: "Shanghai R&D Campus",
+        title: "Computer Vision Engineer",
+        department: "AI & Perception",
+        location: "Shanghai",
         type: "Full-Time",
         experience: "3+ Years",
-        summary: "Develop high-speed 6-DoF visual-inertial odometry, dense 3D semantic mapping, and dynamic obstacle avoidance algorithms for bipedal navigation.",
+        summary: "Help robots understand 3D spaces, avoid obstacles, and navigate smoothly.",
         responsibilities: [
-          "Develop real-time VIO/LiDAR-inertial state estimation systems robust to rapid head motion and dynamic illumination changes.",
-          "Implement multi-camera depth estimation, 3D Gaussian splatting representations, and semantic occupancy grids.",
-          "Benchmark navigation reliability on complex multi-floor industrial facilities and cluttered environments."
+          "Build fast 3D mapping and obstacle detection using cameras and LiDAR.",
+          "Improve robot navigation in busy indoor spaces.",
+          "Optimize vision pipelines for real-time speed."
         ],
         requirements: [
-          "Master's or Ph.D. in Computer Science, Robotics, or Electrical Engineering.",
-          "Proficiency in C++, CUDA, OpenCV, Ceres Solver, GTSAM, and point-cloud processing (PCL).",
-          "Hands-on experience with hardware sensor synchronization (ToF, Stereo, IMU, Solid-State LiDAR)."
+          "Master's or Ph.D. in Computer Vision or Robotics.",
+          "Strong C++, CUDA, and OpenCV skills.",
+          "Experience working with cameras, IMUs, or LiDAR sensors."
         ]
       },
       {
         id: "role-safety-lead",
-        title: "Human-Robot Safety & Standards Compliance Lead",
-        department: "Robotics Hardware & Actuators",
-        location: "Shanghai R&D Campus / Hybrid",
+        title: "Robot Safety Engineer",
+        department: "Safety & Quality",
+        location: "Shanghai / Hybrid",
         type: "Full-Time",
-        experience: "5+ Years",
-        summary: "Oversee ISO 13482 and ISO 10218 safety certification, impact force limiting, and functional safety architecture across our entire humanoid lineup.",
+        experience: "4+ Years",
+        summary: "Ensure every robot meets global safety standards around people.",
         responsibilities: [
-          "Lead hazard identification and risk assessment (HIRA) per ISO 12100 and ISO 13482 standards.",
-          "Design hardware-in-the-loop (HIL) safety interlocks, emergency stop architectures, and torque monitoring watchdogs.",
-          "Liaise with international testing authorities (TÜV, CE, UL) for global commercial type-approvals."
+          "Lead safety testing and risk reviews for all robot models.",
+          "Design emergency-stop and safe-force control checks.",
+          "Work with global certification partners (CE, UL, TÜV)."
         ],
         requirements: [
-          "Degree in Electrical Engineering, Mechatronics, or Safety Engineering.",
-          "Certified Functional Safety Expert (CFSE/TÜV) or equivalent with experience in machinery safety directives.",
-          "Deep understanding of dual-channel safety PLCs, ISO 13849 (PLd/PLe), and IEC 61508."
+          "Degree in Electrical, Mechatronics, or Safety Engineering.",
+          "Knowledge of robotics safety standards (ISO 13482 / ISO 10218).",
+          "Experience testing industrial or collaborative robots."
         ]
       }
     ]
