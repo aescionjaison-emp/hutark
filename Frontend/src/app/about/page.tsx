@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Compass,
@@ -15,6 +16,9 @@ import {
   Box,
   GraduationCap,
   Sparkles,
+  MapPin,
+  Briefcase,
+  ArrowRight,
 } from 'lucide-react';
 import { siteContentStore, FullSiteContent } from '../../services/siteContentStore';
 
@@ -34,6 +38,7 @@ export default function AboutPage() {
   );
   const [activeValueIndex, setActiveValueIndex] = useState(0);
   const [activeNavId, setActiveNavId] = useState('who-we-are');
+  const [expandedRoleId, setExpandedRoleId] = useState<string | null>(null);
 
   useEffect(() => {
     setAboutData(siteContentStore.getSiteContent().about);
@@ -144,6 +149,9 @@ export default function AboutPage() {
     if (visibility.milestones) items.push({ id: 'milestones', label: aboutData.milestonesHeading || 'Milestones' });
     items.push({ id: 'our-team', label: 'Our Team' });
     items.push({ id: 'leadership', label: 'Leadership' });
+    if (aboutData.openRoles && aboutData.openRoles.length > 0) {
+      items.push({ id: 'careers', label: 'Opening Roles' });
+    }
     if (visibility.awards) items.push({ id: 'awards', label: aboutData.awardsHeading || 'Awards & Honors' });
     return items;
   }, [visibility, aboutData]);
@@ -790,6 +798,158 @@ export default function AboutPage() {
           )}
         </div>
       </section>
+
+      {/* =========================================================================
+          05C. OPENING ROLES / CAREERS
+          ========================================================================= */}
+      {aboutData.openRoles && aboutData.openRoles.length > 0 && (
+        <section
+          id="careers"
+          className="relative w-full bg-[#060709] pb-24"
+        >
+          <div id="Careers" className="max-w-[1320px] mx-auto px-4 sm:px-8">
+            {/* Top Bordered Header Strip: // Opening Roles + Diagonal Hatch */}
+            <div className="flex items-center border border-white/10 bg-[#080a0e] px-4 py-2.5 mb-8">
+              <div className="flex items-center gap-3 pr-5 flex-shrink-0">
+                <span className="text-white/25 text-xs font-mono tracking-widest select-none">
+                  //
+                </span>
+                <h2 className="text-xs sm:text-sm font-medium tracking-wide text-white">
+                  Opening Roles
+                </h2>
+              </div>
+              <div
+                className="flex-1 h-4"
+                style={{
+                  backgroundImage:
+                    'repeating-linear-gradient(-45deg, rgba(255,255,255,0.09) 0px, rgba(255,255,255,0.09) 2px, transparent 2px, transparent 10px)',
+                }}
+              />
+            </div>
+
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+              <div>
+                <h3
+                  className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-white"
+                  style={{
+                    fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif",
+                  }}
+                >
+                  Build the Future of Physical AI
+                </h3>
+                <p className="mt-2 text-sm text-white/65 max-w-2xl">
+                  Join our engineering, foundation model, and robotics deployment teams worldwide.
+                </p>
+              </div>
+              <span className="text-xs font-medium text-white/50">
+                {aboutData.openRoles.length} Open Positions
+              </span>
+            </div>
+
+            <div className="space-y-4">
+              {aboutData.openRoles.map((role) => {
+                const isOpen = expandedRoleId === role.id;
+                return (
+                  <div
+                    key={role.id}
+                    className="border border-white/10 bg-[#0a0d13] hover:border-white/20 rounded-[4px] transition-colors overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExpandedRoleId(isOpen ? null : role.id)}
+                      className="w-full p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left cursor-pointer"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-[#60a5fa]">
+                          <span>{role.department}</span>
+                          <span className="text-white/25">·</span>
+                          <span className="text-white/60 inline-flex items-center gap-1">
+                            <MapPin className="w-3 h-3" />
+                            {role.location}
+                          </span>
+                          <span className="text-white/25">·</span>
+                          <span className="text-white/60 inline-flex items-center gap-1">
+                            <Briefcase className="w-3 h-3" />
+                            {role.type} ({role.experience})
+                          </span>
+                        </div>
+                        <h4
+                          className="text-lg sm:text-xl font-semibold text-white"
+                          style={{
+                            fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif",
+                          }}
+                        >
+                          {role.title}
+                        </h4>
+                        <p className="text-xs sm:text-sm text-white/65 leading-relaxed max-w-3xl">
+                          {role.summary}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-3 flex-shrink-0">
+                        <span className="text-xs font-medium text-white/70">
+                          {isOpen ? 'Hide Details' : 'View Details'}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-white/70 transition-transform ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </div>
+                    </button>
+
+                    {isOpen && (
+                      <div className="px-5 pb-6 sm:px-6 pt-4 border-t border-white/10 bg-[#07090d] grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {role.responsibilities && role.responsibilities.length > 0 && (
+                          <div>
+                            <h5 className="text-xs font-semibold uppercase tracking-wider text-white/80 mb-3">
+                              Key Responsibilities
+                            </h5>
+                            <ul className="space-y-2 text-xs sm:text-sm text-white/65 leading-relaxed">
+                              {role.responsibilities.map((item, rIdx) => (
+                                <li key={rIdx} className="flex items-start gap-2">
+                                  <span className="mt-2 w-1 h-1 rounded-full bg-[#60a5fa] flex-shrink-0" />
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {role.requirements && role.requirements.length > 0 && (
+                          <div>
+                            <h5 className="text-xs font-semibold uppercase tracking-wider text-white/80 mb-3">
+                              Qualifications
+                            </h5>
+                            <ul className="space-y-2 text-xs sm:text-sm text-white/65 leading-relaxed">
+                              {role.requirements.map((item, qIdx) => (
+                                <li key={qIdx} className="flex items-start gap-2">
+                                  <span className="mt-2 w-1 h-1 rounded-full bg-white/50 flex-shrink-0" />
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        <div className="md:col-span-2 pt-2 flex justify-end">
+                          <Link
+                            href="/contact"
+                            className="inline-flex items-center gap-2 rounded-full bg-white text-[#060709] hover:bg-white/90 text-xs sm:text-sm font-semibold px-6 py-2.5 transition-colors"
+                          >
+                            <span>Apply for this Role</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* =========================================================================
           06. AWARDS & HONORS (CONDITIONAL — HIDDEN WHEN UNPUBLISHED / EMPTY)
