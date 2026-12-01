@@ -8,7 +8,6 @@ import { getProductData } from '../../services/productStore';
 import ProductCinematicHero from './ProductCinematicHero';
 import ProductIntroSection from './ProductIntroSection';
 import ProductFeatureSlider from './ProductFeatureSlider';
-import ProductScenariosCarousel from './ProductScenariosCarousel';
 import ProductSpecsMatrix from './ProductSpecsMatrix';
 import ProductRobotPurchaseSection from './ProductRobotPurchaseSection'; // PROTECTED BUY ME COMPONENT
 import ProductEnquiryForm from './ProductEnquiryForm';
@@ -80,10 +79,7 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
       {/* SECTION 03: CENTERED PEEKING CAPABILITY CAROUSEL (.A3Ultra_Three) */}
       <ProductFeatureSlider product={currentProduct} />
 
-      {/* SECTION 04: CENTERED PEEKING APPLICATION SCENARIOS (.A3Ultra_Four) */}
-      <ProductScenariosCarousel product={currentProduct} />
-
-      {/* SECTION 05: PRODUCT SPECIFICATIONS (.A3Ultra_Five) */}
+      {/* SECTION 04: PRODUCT SPECIFICATIONS (.A3Ultra_Five) */}
       <ProductSpecsMatrix product={currentProduct} />
 
       {/* SECTION 06: PROTECTED BUY ME SECTION (STRICTLY UNCHANGED, IMMEDIATELY BEFORE CONTACT US) */}
