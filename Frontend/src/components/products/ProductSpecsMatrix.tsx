@@ -152,36 +152,43 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.45, delay: Math.min(idx * 0.05, 0.25) }}
-                  className="group relative bg-[#f2f3f5] rounded-2xl min-h-[260px] sm:min-h-[300px] p-6 sm:p-8 flex items-start overflow-hidden"
+                  className="group relative bg-[#f3f4f6] rounded-2xl min-h-[270px] sm:min-h-[300px] p-6 sm:p-8 flex items-start overflow-hidden"
                 >
-                  {/* Full-Card Background Image */}
-                  {mod.img && (
-                    <div className="absolute inset-0 pointer-events-none">
-                      <Image
-                        src={mod.img}
-                        alt={mod.title}
-                        fill
-                        sizes="(max-width: 768px) 100vw, 48vw"
-                        className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-r from-[#f2f3f5]/90 via-[#f2f3f5]/45 to-transparent" />
-                    </div>
-                  )}
-
-                  {/* Transparent Floating Details Above Image */}
-                  <div className="relative z-10 w-[68%] sm:w-[58%] space-y-3 text-left bg-transparent">
+                  {/* Left Side: Clean Heading + Bullet Points */}
+                  <div className="relative z-10 w-[56%] sm:w-[54%] pr-2 space-y-3 text-left">
                     <h4 className="text-lg sm:text-[22px] font-semibold text-[#111111] leading-[1.25] tracking-tight">
                       {mod.title}
                     </h4>
-                    <ul className="space-y-1.5 text-xs sm:text-[13px] text-[#333333] leading-relaxed">
+                    <ul className="space-y-1.5 text-xs sm:text-[13px] text-[#666666] leading-relaxed">
                       {bullets.map((line, bIdx) => (
                         <li key={bIdx} className="flex items-start gap-1.5">
-                          <span className="mt-1.5 w-1 h-1 rounded-full bg-[#555555] flex-shrink-0" />
+                          <span className="mt-1.5 w-1 h-1 rounded-full bg-[#888888] flex-shrink-0" />
                           <span>{line}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
+
+                  {/* Right Side: Full-Height Robot Part Visual Anchored to Right Edge */}
+                  {mod.img && (
+                    <div
+                      className="absolute right-0 top-3 bottom-0 w-[50%] sm:w-[48%] pointer-events-none"
+                      style={{
+                        WebkitMaskImage:
+                          'linear-gradient(to right, transparent 0%, black 22%, black 100%)',
+                        maskImage:
+                          'linear-gradient(to right, transparent 0%, black 22%, black 100%)',
+                      }}
+                    >
+                      <Image
+                        src={mod.img}
+                        alt={mod.title}
+                        fill
+                        sizes="(max-width: 768px) 48vw, 24vw"
+                        className="object-contain object-bottom-right mix-blend-multiply group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+                  )}
                 </motion.div>
               );
             })}
