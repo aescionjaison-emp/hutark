@@ -63,15 +63,26 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
       return product.hardwareModules;
     }
 
-    const fallbackImgs = [
-      product.manipulationImg,
-      product.interactionImg,
-      product.cinematicImg,
-      ...(product.gallery || []),
+    // Prioritize clean PNG cutouts so mix-blend-multiply matches the reference studio cards
+    const pngImgs = [
       product.heroImg,
+      ...(product.gallery || []).filter((u) => u.toLowerCase().endsWith('.png')),
+      product.cinematicImg && product.cinematicImg.toLowerCase().endsWith('.png')
+        ? product.cinematicImg
+        : undefined,
+      product.heroBannerBg && product.heroBannerBg.toLowerCase().endsWith('.png')
+        ? product.heroBannerBg
+        : undefined,
     ].filter((src): src is string => Boolean(src && src.trim() !== ''));
 
-    if (product.features && product.features.length > 0) {
+    const fallbackImgs =
+      pngImgs.length > 0
+        ? pngImgs
+        : [product.heroImg, product.cinematicImg, product.manipulationImg].filter(
+            (src): src is string => Boolean(src && src.trim() !== '')
+          );
+
+    if (product.features && product.features.length >= 4) {
       return product.features.slice(0, 6).map((feat, idx) => ({
         title: feat.title,
         subtitle: product.specs?.[idx]
@@ -85,10 +96,49 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
       }));
     }
 
-    return (product.specs || []).slice(0, 4).map((sp, idx) => ({
-      title: sp.label,
-      subtitle: sp.value,
-      desc: `${product.name} ${sp.label} engineered for ${product.series} reliability.`,
+    // Combine specs + specRows + cinematicMetrics + manipulationFeatures to guarantee 4 rich cards for every product
+    const combinedSpecs: Array<{ title: string; subtitle: string; desc: string }> = [];
+
+    (product.specs || []).forEach((sp) => {
+      combinedSpecs.push({
+        title: `${sp.label}`,
+        subtitle: sp.value,
+        desc: `${product.name} ${sp.label.toLowerCase()} engineered for ${product.series} commercial reliability.`,
+      });
+    });
+
+    (product.specRows || []).forEach((sr) => {
+      if (
+        !combinedSpecs.some(
+          (c) => c.title.toLowerCase() === sr.item.toLowerCase()
+        )
+      ) {
+        combinedSpecs.push({
+          title: sr.item,
+          subtitle: sr.value,
+          desc: `${sr.category} specification for continuous autonomous operation.`,
+        });
+      }
+    });
+
+    (product.cinematicMetrics || []).forEach((cm) => {
+      combinedSpecs.push({
+        title: cm.label,
+        subtitle: cm.value,
+        desc: `${product.cinematicSubheading || product.series} performance benchmark.`,
+      });
+    });
+
+    (product.manipulationFeatures || []).forEach((mf, idx) => {
+      combinedSpecs.push({
+        title: product.manipulationSubtitle || `Precision Architecture ${idx + 1}`,
+        subtitle: mf,
+        desc: product.manipulationDesc || product.overview,
+      });
+    });
+
+    return combinedSpecs.slice(0, 4).map((item, idx) => ({
+      ...item,
       img:
         fallbackImgs[idx % Math.max(1, fallbackImgs.length)] ||
         product.heroImg,
@@ -185,7 +235,11 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
                         alt={mod.title}
                         fill
                         sizes="(max-width: 768px) 48vw, 24vw"
-                        className="object-contain object-bottom-right mix-blend-multiply group-hover:scale-105 transition-transform duration-500"
+                        className={
+                          mod.img.toLowerCase().endsWith('.png')
+                            ? 'object-contain object-bottom-right mix-blend-multiply group-hover:scale-105 transition-transform duration-500'
+                            : 'object-cover object-center group-hover:scale-105 transition-transform duration-500'
+                        }
                       />
                     </div>
                   )}
