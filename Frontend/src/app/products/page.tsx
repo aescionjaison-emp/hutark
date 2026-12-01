@@ -259,120 +259,40 @@ export default function ProductsPage() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {filteredProducts.map((product) => {
-                  // Key metric extractions
-                  const dofSpec = product.specs?.find(s => s.label.toLowerCase().includes('degree') || s.label.toLowerCase().includes('dof'))?.value || '44 DoF';
-                  const speedSpec = product.specs?.find(s => s.label.toLowerCase().includes('speed') || s.label.toLowerCase().includes('walking') || s.label.toLowerCase().includes('velocity'))?.value || '3.8 m/s';
-                  const payloadSpec = product.specs?.find(s => s.label.toLowerCase().includes('payload') || s.label.toLowerCase().includes('arm') || s.label.toLowerCase().includes('load'))?.value || '12.0 kg';
-                  const runtimeSpec = product.specs?.find(s => s.label.toLowerCase().includes('runtime') || s.label.toLowerCase().includes('battery') || s.label.toLowerCase().includes('operation'))?.value || '4.5 Hours';
-
-                  return (
-                    <div
-                      key={product.id}
-                      className="group flex flex-col bg-white rounded-3xl overflow-hidden border border-gray-200/90 hover:border-blue-300 hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
-                    >
-                      {/* Product Image Frame */}
-                      <div className="relative h-72 w-full bg-gradient-to-b from-[#f8f9fc] to-white flex items-center justify-center p-6 overflow-hidden border-b border-gray-100">
-                        <Image
-                          src={product.heroImg}
-                          alt={product.name}
-                          fill
-                          className="object-contain p-4 group-hover:scale-105 transition-transform duration-500"
-                        />
-                        {/* Series & Model Badge */}
-                        <div className="absolute top-4 left-4 flex flex-col gap-1.5">
-                          <span className="text-[11px] font-bold text-gray-700 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full shadow-sm border border-gray-200/80">
-                            {product.series}
-                          </span>
-                        </div>
-
-                        {/* Availability Pill */}
-                        <div className="absolute top-4 right-4">
-                          <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80 uppercase tracking-wider">
-                            Enterprise Fleet Tier
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Content Area */}
-                      <div className="p-7 flex-1 flex flex-col justify-between space-y-6">
-                        <div className="space-y-2">
-                          <h3 className="text-2xl font-bold text-gray-900 group-hover:text-[#0062c5] transition-colors tracking-tight">
-                            {product.name}
-                          </h3>
-                          <p className="text-xs font-semibold text-[#0062c5]">
-                            {product.tagline}
-                          </p>
-                          <p className="text-xs text-gray-600 font-light leading-relaxed line-clamp-3 pt-1">
-                            {product.overview}
-                          </p>
-                        </div>
-
-                        {/* 4-Stat Core Specifications Grid */}
-                        <div className="grid grid-cols-2 gap-2 pt-3 border-t border-gray-100 text-xs">
-                          <div className="bg-[#f8f9fc] p-2.5 rounded-xl border border-gray-100">
-                            <span className="text-[10px] text-gray-500 font-medium block uppercase tracking-wider">Articulation</span>
-                            <span className="text-sm font-black text-gray-900 block truncate mt-0.5">
-                              {dofSpec}
-                            </span>
-                          </div>
-                          <div className="bg-[#f8f9fc] p-2.5 rounded-xl border border-gray-100">
-                            <span className="text-[10px] text-gray-500 font-medium block uppercase tracking-wider">Max Velocity</span>
-                            <span className="text-sm font-black text-gray-900 block truncate mt-0.5">
-                              {speedSpec}
-                            </span>
-                          </div>
-                          <div className="bg-[#f8f9fc] p-2.5 rounded-xl border border-gray-100">
-                            <span className="text-[10px] text-gray-500 font-medium block uppercase tracking-wider">Arm / Payload</span>
-                            <span className="text-sm font-black text-gray-900 block truncate mt-0.5">
-                              {payloadSpec}
-                            </span>
-                          </div>
-                          <div className="bg-[#f8f9fc] p-2.5 rounded-xl border border-gray-100">
-                            <span className="text-[10px] text-gray-500 font-medium block uppercase tracking-wider">Operating Time</span>
-                            <span className="text-sm font-black text-gray-900 block truncate mt-0.5">
-                              {runtimeSpec}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Manipulation & Hardware Highlights */}
-                        {product.manipulationFeatures && product.manipulationFeatures.length > 0 && (
-                          <div className="space-y-1.5 pt-1">
-                            <span className="text-[11px] font-bold text-gray-700 block uppercase tracking-wider">Key Architecture</span>
-                            <div className="space-y-1">
-                              {product.manipulationFeatures.slice(0, 2).map((feat, idx) => (
-                                <div key={idx} className="flex items-start space-x-1.5 text-xs text-gray-600">
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5" />
-                                  <span className="line-clamp-1">{feat}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Primary & Secondary Action CTAs */}
-                        <div className="pt-4 border-t border-gray-100 flex items-center justify-between gap-3">
-                          <Link
-                            href={`/products/${product.id}`}
-                            className="flex-1 text-center bg-[#0062c5] hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-sm transition-all flex items-center justify-center space-x-1.5"
-                          >
-                            <span>Explore Model</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </Link>
-
-                          <Link
-                            href={`/products/${product.id}#acquire`}
-                            className="text-xs font-bold text-gray-700 hover:text-[#0062c5] bg-gray-100 hover:bg-gray-200 py-2.5 px-4 rounded-xl transition-colors"
-                          >
-                            Acquire
-                          </Link>
-                        </div>
-                      </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+                {filteredProducts.map((product) => (
+                  <Link
+                    key={product.id}
+                    href={`/products/${product.id}`}
+                    className="group flex flex-col bg-white rounded-3xl overflow-hidden border border-gray-200/80 hover:border-gray-300 hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                  >
+                    {/* Large Clean Product Image Frame (No Badges) */}
+                    <div className="relative h-80 sm:h-96 w-full bg-[#f5f6f8] flex items-center justify-center p-6 overflow-hidden">
+                      <Image
+                        src={product.heroImg}
+                        alt={product.name}
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        className="object-contain p-5 group-hover:scale-105 transition-transform duration-500"
+                      />
                     </div>
-                  );
-                })}
+
+                    {/* Minimal Name + 1-Line Subtitle + Arrow */}
+                    <div className="px-6 py-5 flex items-center justify-between gap-4 bg-white">
+                      <div className="min-w-0">
+                        <h3 className="text-lg sm:text-xl font-semibold text-gray-900 group-hover:text-[#0062c5] transition-colors tracking-tight truncate">
+                          {product.name}
+                        </h3>
+                        <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">
+                          {product.tagline}
+                        </p>
+                      </div>
+                      <span className="w-9 h-9 rounded-full bg-gray-100 group-hover:bg-[#0062c5] text-gray-700 group-hover:text-white flex items-center justify-center transition-colors flex-shrink-0">
+                        <ArrowRight className="w-4 h-4" />
+                      </span>
+                    </div>
+                  </Link>
+                ))}
               </div>
             )}
           </div>
@@ -400,64 +320,34 @@ export default function ProductsPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {(content.handsList && content.handsList.length > 0 ? content.handsList : []).map((hand, idx) => (
-                <div
+                <Link
                   key={hand.id || idx}
-                  className="bg-[#f8f9fc] rounded-3xl p-6 border border-gray-200/90 flex flex-col justify-between hover:border-blue-300 hover:shadow-lg transition-all"
+                  href="/contact"
+                  className="group bg-white rounded-3xl overflow-hidden border border-gray-200/80 hover:border-gray-300 hover:shadow-lg transition-all flex flex-col"
                 >
-                  <div className="space-y-4">
-                    <div className="relative h-48 w-full bg-white rounded-2xl p-4 border border-gray-100 flex items-center justify-center overflow-hidden">
-                      <Image
-                        src={hand.img || '/uploads/images/20261029/a8f6153c54f1851135bef57ff7a62e92.png'}
-                        alt={hand.name}
-                        fill
-                        className="object-contain p-2 hover:scale-105 transition-transform"
-                      />
-                      <span className="absolute top-2 left-2 text-[10px] font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-full">
-                        {hand.series}
-                      </span>
-                    </div>
+                  <div className="relative h-64 w-full bg-[#f5f6f8] flex items-center justify-center p-5 overflow-hidden">
+                    <Image
+                      src={hand.img || '/uploads/images/20261029/a8f6153c54f1851135bef57ff7a62e92.png'}
+                      alt={hand.name}
+                      fill
+                      className="object-contain p-3 group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </div>
 
-                    <div>
-                      <h4 className="text-lg font-bold text-gray-900">{hand.name}</h4>
-                      <p className="text-xs text-gray-600 mt-1 line-clamp-3 font-light leading-relaxed">
-                        {hand.desc}
+                  <div className="px-5 py-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <h4 className="text-base font-semibold text-gray-900 group-hover:text-[#0062c5] transition-colors truncate">
+                        {hand.name}
+                      </h4>
+                      <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">
+                        {hand.dof} · {hand.payload}
                       </p>
                     </div>
-
-                    <div className="space-y-1.5 py-2 border-t border-b border-gray-200 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-gray-500 font-medium">Articulation:</span>
-                        <span className="text-gray-900 font-bold">{hand.dof}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-500 font-medium">Grip Payload:</span>
-                        <span className="text-gray-900 font-bold">{hand.payload}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-500 font-medium">Tactile Array:</span>
-                        <span className="text-[#0062c5] font-bold truncate max-w-[130px]">{hand.tactile}</span>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      {(hand.features || []).map((feat, fIdx) => (
-                        <div key={fIdx} className="flex items-start space-x-1.5 text-[11px] text-gray-600">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-500 flex-shrink-0 mt-0.5" />
-                          <span className="line-clamp-1">{feat}</span>
-                        </div>
-                      ))}
-                    </div>
+                    <span className="w-8 h-8 rounded-full bg-gray-100 group-hover:bg-[#0062c5] text-gray-700 group-hover:text-white flex items-center justify-center transition-colors flex-shrink-0">
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
                   </div>
-
-                  <div className="pt-5">
-                    <Link
-                      href="/contact"
-                      className="block w-full text-center bg-white hover:bg-gray-100 text-gray-800 border border-gray-200 text-xs font-bold py-2 rounded-xl transition-colors"
-                    >
-                      Inquire Hand Unit
-                    </Link>
-                  </div>
-                </div>
+                </Link>
               ))}
             </div>
           </div>
