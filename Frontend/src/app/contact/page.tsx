@@ -3,37 +3,10 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Mail, Phone, MapPin, Send, CheckCircle2, Building, Globe2 } from 'lucide-react';
+import { Mail, Phone, Send, CheckCircle2, Building, Globe2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { inquiryStore } from '../../services/inquiryStore';
 import { StudioCustomSections } from '@/components/studio/StudioCustomSections';
-
-const GLOBAL_OFFICES = [
-  {
-    city: "Shanghai (Global Headquarters)",
-    address: "Building 8, Intelligent Robotics Innovation Industrial Park, Pudong New Area, Shanghai, China",
-    type: "Headquarters, Main R&D Center & Assembly Plant",
-    email: "shanghai@hutark.com"
-  },
-  {
-    city: "Beijing (Physical AI Research Lab)",
-    address: "Block C, Zhongguancun Science Park, Haidian District, Beijing, China",
-    type: "Foundational AI Models & Sim2Real Laboratory",
-    email: "beijing@hutark.com"
-  },
-  {
-    city: "Shenzhen (Advanced Manufacturing Hub)",
-    address: "High-Tech Industrial Park, Nanshan District, Shenzhen, China",
-    type: "Actuator Precision Machining & Supply Chain Operations",
-    email: "shenzhen@hutark.com"
-  },
-  {
-    city: "Tokyo & Munich (International Representative Offices)",
-    address: "Chiyoda-ku, Tokyo, Japan / Maximilianstraße, Munich, Germany",
-    type: "Global Customer Solutions & Integrator Support",
-    email: "global@hutark.com"
-  }
-];
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -345,41 +318,6 @@ export default function ContactPage() {
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          GLOBAL HUBS & OFFICES
-          ========================================================================= */}
-      <section className="py-20 bg-white">
-        <div className="site-container">
-          <div className="text-center max-w-3xl mx-auto space-y-3 mb-16">
-            <h2 className="text-3xl font-extrabold text-gray-900">
-              Offices & R&D Centers
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-            {GLOBAL_OFFICES.map((office, idx) => (
-              <div
-                key={idx}
-                className="bg-[#f8f8f8] p-8 rounded-2xl border border-gray-200 space-y-3"
-              >
-                <div className="flex items-center space-x-2 text-brand-blue">
-                  <MapPin className="w-4 h-4" />
-                  <h4 className="text-base font-bold text-gray-900">{office.city}</h4>
-                </div>
-                <p className="text-xs font-semibold text-gray-500 uppercase">{office.type}</p>
-                <p className="text-sm text-gray-600 font-light leading-relaxed">{office.address}</p>
-                <a
-                  href={`mailto:${office.email}`}
-                  className="text-xs font-bold text-brand-blue hover:underline inline-block pt-1"
-                >
-                  {office.email}
-                </a>
-              </div>
-            ))}
           </div>
         </div>
       </section>
