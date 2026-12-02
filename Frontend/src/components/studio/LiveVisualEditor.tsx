@@ -627,7 +627,11 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                   {pageTree
                     .filter((n) => {
                       if (layerFilter === 'media')
-                        return n.tagName === 'img' || n.tagName === 'video';
+                        return (
+                          n.tagName === 'img' ||
+                          n.tagName === 'video' ||
+                          n.tagName === 'iframe'
+                        );
                       if (layerFilter === 'text')
                         return /^h[1-6]$/.test(n.tagName) || n.tagName === 'p';
                       if (layerFilter === 'buttons')

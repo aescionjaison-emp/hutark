@@ -39,7 +39,7 @@ export interface PageTreeNode {
 }
 
 const EDITABLE_SELECTOR =
-  'header, footer, main section, main h1, main h2, main h3, main h4, main p, main button, main a, img, video, [data-hutark-id]';
+  'header, footer, main section, main h1, main h2, main h3, main h4, main p, main button, main a, img, video, main iframe, [data-hutark-id]';
 
 function getFriendlyLabel(el: HTMLElement): string {
   const custom = el.getAttribute('data-hutark-label');
@@ -58,6 +58,7 @@ function getFriendlyLabel(el: HTMLElement): string {
   }
   if (tag === 'img') return `Image (${el.getAttribute('alt') || 'Media'})`;
   if (tag === 'video') return 'Video';
+  if (tag === 'iframe') return 'Embedded Video';
   if (tag === 'button' || tag === 'a') {
     return `${tag === 'button' ? 'Button' : 'Link'}: ${(el.textContent || '')
       .trim()
@@ -258,7 +259,7 @@ export function VisualEditorBridge() {
             }
           }
           if (ov.objectFit) el.style.objectFit = ov.objectFit;
-        } else if (tag === 'img' || tag === 'video') {
+        } else if (tag === 'img' || tag === 'video' || tag === 'iframe') {
           el.style.display = 'none';
           let swap = swappedSibling;
           if (!swap || swap.tagName.toLowerCase() !== targetType) {
@@ -278,6 +279,8 @@ export function VisualEditorBridge() {
             vid.loop = ov.loop ?? true;
             vid.muted = ov.muted ?? true;
             vid.playsInline = true;
+            vid.load();
+            vid.play().catch(() => {});
           }
         }
       }
@@ -473,14 +476,19 @@ export function VisualEditorBridge() {
       const r = el.getBoundingClientRect();
       const cs = window.getComputedStyle(el);
       const tag = el.tagName.toLowerCase();
-      const isMedia = tag === 'img' || tag === 'video';
+      const isMedia = tag === 'img' || tag === 'video' || tag === 'iframe';
       const box: SelectedBox = {
         id,
         label: getFriendlyLabel(el),
         tagName: tag,
         rect: { top: r.top, left: r.left, width: r.width, height: r.height },
         isMedia,
-        mediaType: tag === 'video' ? 'video' : tag === 'img' ? 'image' : undefined,
+        mediaType:
+          tag === 'video' || tag === 'iframe'
+            ? 'video'
+            : tag === 'img'
+              ? 'image'
+              : undefined,
         mediaUrl: isMedia
           ? el.getAttribute('src') ||
             el.querySelector('source')?.getAttribute('src') ||
@@ -541,20 +549,28 @@ export function VisualEditorBridge() {
     return () => window.removeEventListener('message', onMessage);
   }, [isEditMode, applyAllOverrides, selectDomElement]);
 
-  // Disable native video controls during Select mode so clicks/drags always select the video
+  // Disable native video controls & iframe pointer capture during Select mode
   useEffect(() => {
     if (!isEditMode) return;
-    const videos = Array.from(document.querySelectorAll<HTMLVideoElement>('video'));
-    videos.forEach((v) => {
-      if (!isInteractMode) {
-        if (v.hasAttribute('controls')) {
-          v.dataset.hutarkHadControls = '1';
-          v.removeAttribute('controls');
+    const syncInteractiveLocks = () => {
+      document.querySelectorAll<HTMLVideoElement>('video').forEach((v) => {
+        if (!isInteractMode) {
+          if (v.hasAttribute('controls')) {
+            v.dataset.hutarkHadControls = '1';
+            v.removeAttribute('controls');
+          }
+        } else if (v.dataset.hutarkHadControls === '1') {
+          v.setAttribute('controls', 'true');
         }
-      } else if (v.dataset.hutarkHadControls === '1') {
-        v.setAttribute('controls', 'true');
-      }
-    });
+      });
+      document.querySelectorAll<HTMLIFrameElement>('main iframe').forEach((f) => {
+        f.style.pointerEvents = isInteractMode ? '' : 'none';
+      });
+    };
+    syncInteractiveLocks();
+    const obs = new MutationObserver(syncInteractiveLocks);
+    obs.observe(document.body, { childList: true, subtree: true });
+    return () => obs.disconnect();
   }, [isEditMode, isInteractMode, pathname]);
 
   // Interactive mouse handlers when isEditMode === true
@@ -584,10 +600,10 @@ export function VisualEditorBridge() {
           return direct;
         }
       }
-      // Check if cursor is over an img/video covered by an overlay or pointer-events-none
+      // Check if cursor is over an img/video/iframe covered by an overlay or pointer-events-none
       const mediaNodes = Array.from(
         document.querySelectorAll<HTMLElement>(
-          'img[data-hutark-node], video[data-hutark-node]'
+          'img[data-hutark-node], video[data-hutark-node], iframe[data-hutark-node]'
         )
       );
       let bestMedia: HTMLElement | null = null;
@@ -820,7 +836,7 @@ export function VisualEditorBridge() {
           ],
         });
         const tag = target.tagName.toLowerCase();
-        if (tag === 'img' || tag === 'video') {
+        if (tag === 'img' || tag === 'video' || tag === 'iframe') {
           visualOverrideStore.upsertElementOverride(pathname || '/', id, {
             mediaType: isVideo ? 'video' : 'image',
             mediaUrl: url,
