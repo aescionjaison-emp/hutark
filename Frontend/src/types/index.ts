@@ -58,6 +58,39 @@ export interface FeatureVideoSlide {
   tags: string[];
 }
 
+export interface BuyNowButtonConfig {
+  label?: string;
+  width?: number;
+  height?: number;
+  fontSize?: number;
+  fontWeight?: number;
+  textColor?: string;
+  innerBgColor?: string;
+  borderThickness?: number;
+  borderRadius?: number;
+  opacity?: number;
+  shadowIntensity?: number;
+  defaultSpeed?: number;
+  hoverSpeed?: number;
+  enableRipple?: boolean;
+  enableHover?: boolean;
+  zIndex?: number;
+  tabletPosX?: number;
+  tabletPosY?: number;
+  mobilePosX?: number;
+  mobilePosY?: number;
+  purchaseAction?: 'modal' | 'url' | 'whatsapp' | 'contact';
+  purchaseUrl?: string;
+  shaderRepetition?: number;
+  shaderSoftness?: number;
+  shaderShiftRed?: number;
+  shaderShiftBlue?: number;
+  shaderDistortion?: number;
+  shaderContour?: number;
+  shaderAngle?: number;
+  shaderScale?: number;
+}
+
 export interface ProductData {
   id: string;
   slug?: string;
@@ -102,6 +135,7 @@ export interface ProductData {
   buyButtonPosY?: number;
   buyButtonScale?: number;
   buyButtonVisible?: boolean;
+  buyButtonConfig?: BuyNowButtonConfig;
   customStyles?: CustomProductStyles;
   overview: string;
   specs: ProductSpec[];

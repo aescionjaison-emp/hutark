@@ -30,6 +30,7 @@ import {
 import { ProductData, SpecRowItem, HardwareModule, ApplicationScenario } from '../../types';
 import { saveProductData, resetProductData } from '../../services/productStore';
 import MediaUploadZone from '../admin/MediaUploadZone';
+import BuyNowAdminPanel from './BuyNowAdminPanel';
 
 interface AdminProductEditorDrawerProps {
   product: ProductData;
@@ -379,48 +380,7 @@ export default function AdminProductEditorDrawer({
               TAB: FULL-SCREEN CINEMATIC BUY ME ROBOT & BUTTON CUSTOMIZER
               ========================================================================= */}
           {activeTab === 'buyme' && (
-            <div className="space-y-6">
-              <div className="bg-[#151922] p-5 rounded-2xl border border-amber-500/30 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <h4 className="text-sm font-bold text-white flex items-center space-x-2">
-                      <ShoppingBag className="w-4 h-4 text-amber-400" />
-                      <span>Protected &quot;BUY ME&quot; Purchase Section</span>
-                    </h4>
-                    <p className="text-xs text-gray-400 mt-1">
-                      Visually locked protected component positioned immediately before Contact Us. Robot hand, golden palm energy animation, background, and button styling are protected.
-                    </p>
-                  </div>
-
-                  {/* Section Enable Toggle */}
-                  <label className="flex items-center space-x-3 cursor-pointer select-none bg-black/40 px-3.5 py-2 rounded-xl border border-white/10 hover:border-white/20 transition-all">
-                    <span className="text-xs font-semibold text-gray-300">
-                      {formData.buySectionEnabled !== false ? 'Purchase Section Enabled' : 'Section Disabled'}
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={formData.buySectionEnabled !== false}
-                      onChange={(e) => setFormData({ ...formData, buySectionEnabled: e.target.checked })}
-                      className="w-4 h-4 rounded text-blue-600 focus:ring-0 cursor-pointer"
-                    />
-                  </label>
-                </div>
-
-                {/* Business Purchase Label */}
-                <div className="pt-3 border-t border-white/10">
-                  <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                    Purchase Action Label (Default: BUY ME)
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.buyButtonText || ''}
-                    onChange={(e) => setFormData({ ...formData, buyButtonText: e.target.value })}
-                    placeholder="BUY ME"
-                    className="w-full bg-[#1b202c] border border-white/15 rounded-xl px-4 py-2 text-xs text-amber-300 font-bold focus:outline-none focus:border-amber-400"
-                  />
-                </div>
-              </div>
-            </div>
+            <BuyNowAdminPanel formData={formData} onChange={setFormData} />
           )}
 
           {/* =========================================================================
