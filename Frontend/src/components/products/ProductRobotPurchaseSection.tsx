@@ -277,18 +277,18 @@ export default function ProductRobotPurchaseSection({
               className="fixed inset-0 bg-black/40 backdrop-blur-sm"
             />
 
-            {/* Modal Dialog Card: Clean, White, Simple, Professional */}
+            {/* Modal Dialog Card: Wide Rectangular Modern Enterprise Layout */}
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 16 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="relative w-full max-w-2xl bg-white border border-gray-100 rounded-3xl shadow-2xl p-6 sm:p-10 text-gray-900 z-10 overflow-hidden my-auto"
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="relative w-full max-w-5xl bg-white border border-gray-200/80 rounded-2xl shadow-2xl text-gray-900 z-10 overflow-hidden my-auto"
             >
               {/* Close Button */}
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="absolute top-6 right-6 p-2 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-400 hover:text-gray-700 transition-colors cursor-pointer"
+                className="absolute top-5 right-5 z-20 p-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
                 aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />
@@ -296,187 +296,231 @@ export default function ProductRobotPurchaseSection({
 
               {formSubmitted ? (
                 /* Success State */
-                <div className="text-center py-10 space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-8 h-8" />
+                <div className="text-center py-16 px-8 space-y-4">
+                  <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-9 h-9" />
                   </div>
-                  <h3 className="text-2xl font-bold text-gray-900 tracking-tight">
-                    Procurement Request Received
+                  <h3 className="text-3xl font-bold text-gray-900 tracking-tight">
+                    Order Request Received
                   </h3>
-                  <p className="text-sm text-gray-600 max-w-md mx-auto leading-relaxed">
-                    Thank you for ordering <strong className="text-gray-900">{product.name}</strong>. An enterprise solutions specialist will contact you within 24 hours with allocation details, delivery timelines, and official purchase documentation.
+                  <p className="text-base text-gray-600 max-w-lg mx-auto leading-relaxed">
+                    Thank you for choosing <strong className="text-gray-900">{product.name}</strong>. Our team will reach out within 24 hours with pricing, delivery timeline, and next steps.
                   </p>
                   <div className="pt-3">
-                    <span className="text-xs text-gray-500 font-mono bg-gray-100 px-3 py-1 rounded-full border border-gray-200">
-                      Order Reference: HTK-{product.id}-{Date.now().toString().slice(-6)}
+                    <span className="text-sm text-gray-600 font-mono bg-gray-100 px-4 py-1.5 rounded-lg border border-gray-200">
+                      Reference: HTK-{product.id}-{Date.now().toString().slice(-6)}
                     </span>
                   </div>
                 </div>
               ) : (
-                /* Purchase Form Content */
-                <div className="space-y-6">
-                  {/* Header */}
-                  <div>
-                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest block">
-                      Enterprise Direct Acquisition • {product.series}
-                    </span>
-                    <h3 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight mt-1">
-                      Purchase {product.name}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-gray-500 mt-1">
-                      Select your deployment tier and provide commercial details for direct purchase processing and logistics allocation.
-                    </p>
-                  </div>
-
-                  {/* Deployment Configuration Selector */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {[
-                      {
-                        id: 'pilot',
-                        title: 'Evaluation Unit',
-                        badge: 'Fast Dispatch',
-                        desc: 'Single unit evaluation kit with full SDK & 14-day delivery.',
-                      },
-                      {
-                        id: 'fleet',
-                        title: 'Commercial Fleet',
-                        badge: 'Production Tier',
-                        desc: 'Volume production (5–50 units) with SLA & enterprise support.',
-                      },
-                      {
-                        id: 'research',
-                        title: 'R&D / Academic',
-                        badge: 'Research Grant',
-                        desc: 'Specialized configuration for AI laboratories & universities.',
-                      },
-                    ].map((tier) => {
-                      const isSelected = deploymentType === tier.id;
-                      return (
-                        <button
-                          key={tier.id}
-                          type="button"
-                          onClick={() => setDeploymentType(tier.id as any)}
-                          className={`p-4 rounded-2xl text-left border transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-blue-50/60 border-2 border-brand-blue text-gray-900 shadow-sm'
-                              : 'bg-gray-50/70 border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-gray-900">{tier.title}</span>
-                            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                              isSelected
-                                ? 'bg-blue-100 text-brand-blue font-bold'
-                                : 'bg-gray-200/80 text-gray-600'
-                            }`}>
-                              {tier.badge}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">
-                            {tier.desc}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Inquiry Form */}
-                  <form onSubmit={handleSubmitInquiry} className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
-                          Full Name *
-                        </label>
-                        <div className="relative">
-                          <User className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                          <input
-                            type="text"
-                            required
-                            value={formData.name}
-                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                            placeholder="e.g. Dr. Alex Mercer"
-                            className="w-full bg-gray-50/70 border border-gray-200 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-blue-100 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-gray-900 placeholder-gray-400 transition-all outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
-                          Organization / Company *
-                        </label>
-                        <div className="relative">
-                          <Building2 className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                          <input
-                            type="text"
-                            required
-                            value={formData.company}
-                            onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                            placeholder="e.g. Apex Robotics Inc."
-                            className="w-full bg-gray-50/70 border border-gray-200 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-blue-100 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-gray-900 placeholder-gray-400 transition-all outline-none"
-                          />
-                        </div>
-                      </div>
+                /* Wide Rectangular Two-Column Purchase Form */
+                <div className="grid grid-cols-1 lg:grid-cols-12">
+                  {/* Left Dark Showcase Column */}
+                  <div className="lg:col-span-5 bg-gradient-to-br from-[#0b101b] via-[#111827] to-[#0a0f1a] text-white p-7 sm:p-9 flex flex-col justify-between gap-6">
+                    <div className="space-y-3">
+                      <span className="inline-block text-xs font-semibold uppercase tracking-[0.18em] text-blue-400">
+                        {product.series}
+                      </span>
+                      <h3 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
+                        Order {product.name}
+                      </h3>
+                      <p className="text-sm sm:text-base text-gray-300 leading-relaxed">
+                        Pick your order option and fill in your details. Our team will reply within 24 hours.
+                      </p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
-                          Business Email *
-                        </label>
-                        <div className="relative">
-                          <Mail className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                          <input
-                            type="email"
-                            required
-                            value={formData.email}
-                            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                            placeholder="work@company.com"
-                            className="w-full bg-gray-50/70 border border-gray-200 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-blue-100 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-gray-900 placeholder-gray-400 transition-all outline-none"
-                          />
-                        </div>
+                    {product.heroImg && (
+                      <div className="relative h-48 sm:h-56 w-full rounded-xl bg-white/[0.04] border border-white/10 overflow-hidden p-4">
+                        <Image
+                          src={product.heroImg}
+                          alt={product.name}
+                          fill
+                          sizes="(max-width: 1024px) 100vw, 400px"
+                          className="object-contain p-3"
+                        />
                       </div>
+                    )}
 
-                      <div>
-                        <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
-                          Direct Contact Phone *
-                        </label>
-                        <div className="relative">
-                          <Phone className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                          <input
-                            type="tel"
-                            required
-                            value={formData.phone}
-                            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                            placeholder="+1 (555) 019-2834"
-                            className="w-full bg-gray-50/70 border border-gray-200 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-blue-100 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-gray-900 placeholder-gray-400 transition-all outline-none"
-                          />
-                        </div>
-                      </div>
-                    </div>
+                    <ul className="space-y-2.5 text-sm text-gray-300">
+                      <li className="flex items-center gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 text-blue-400 flex-shrink-0" />
+                        <span>Direct factory pricing &amp; fast shipping</span>
+                      </li>
+                      <li className="flex items-center gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 text-blue-400 flex-shrink-0" />
+                        <span>Full SDK, setup guide &amp; enterprise warranty</span>
+                      </li>
+                      <li className="flex items-center gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 text-blue-400 flex-shrink-0" />
+                        <span>Dedicated engineering support</span>
+                      </li>
+                    </ul>
+                  </div>
 
+                  {/* Right Form Column */}
+                  <div className="lg:col-span-7 p-7 sm:p-9 space-y-6 bg-white">
                     <div>
-                      <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
-                        Application Scenario &amp; Customization Requirements (Optional)
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={formData.notes}
-                        onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                        placeholder={`Tell us about your intended operational use case for ${product.name}...`}
-                        className="w-full bg-gray-50/70 border border-gray-200 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-blue-100 rounded-xl px-3.5 py-2.5 text-xs text-gray-900 placeholder-gray-400 transition-all outline-none resize-none"
-                      />
+                      <div className="text-sm font-bold text-gray-800 mb-3">
+                        1. Choose Order Type
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {[
+                          {
+                            id: 'pilot',
+                            title: 'Single Unit',
+                            badge: 'Fast Dispatch',
+                            desc: '1 robot kit with SDK & quick delivery.',
+                          },
+                          {
+                            id: 'fleet',
+                            title: 'Business Fleet',
+                            badge: '5–50 Units',
+                            desc: 'Volume order with priority support.',
+                          },
+                          {
+                            id: 'research',
+                            title: 'Research & Lab',
+                            badge: 'Academic',
+                            desc: 'Built for universities & AI labs.',
+                          },
+                        ].map((tier) => {
+                          const isSelected = deploymentType === tier.id;
+                          return (
+                            <button
+                              key={tier.id}
+                              type="button"
+                              onClick={() => setDeploymentType(tier.id as any)}
+                              className={`p-4 rounded-xl text-left border transition-all cursor-pointer ${
+                                isSelected
+                                  ? 'bg-blue-50/70 border-2 border-[#0062c5] text-gray-900 shadow-sm'
+                                  : 'bg-gray-50 border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-100/70'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-sm font-bold text-gray-900">
+                                  {tier.title}
+                                </span>
+                              </div>
+                              <span
+                                className={`inline-block mt-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                                  isSelected
+                                    ? 'bg-blue-100 text-[#0062c5]'
+                                    : 'bg-gray-200/80 text-gray-700'
+                                }`}
+                              >
+                                {tier.badge}
+                              </span>
+                              <p className="text-xs text-gray-600 mt-2 leading-relaxed">
+                                {tier.desc}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
-                    <div className="pt-2 flex items-center justify-end">
-                      <button
-                        type="submit"
-                        className="w-full sm:w-auto bg-brand-blue hover:bg-blue-600 text-white font-bold px-8 py-3.5 rounded-xl text-xs flex items-center justify-center space-x-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
-                      >
-                        <PackageCheck className="w-4 h-4" />
-                        <span>Confirm &amp; Submit Purchase Inquiry</span>
-                      </button>
-                    </div>
-                  </form>
+                    {/* Inquiry Form */}
+                    <form onSubmit={handleSubmitInquiry} className="space-y-4">
+                      <div className="text-sm font-bold text-gray-800">
+                        2. Your Contact Details
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                            Full Name *
+                          </label>
+                          <div className="relative">
+                            <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              required
+                              value={formData.name}
+                              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                              placeholder="Your full name"
+                              className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#0062c5] focus:ring-2 focus:ring-blue-100 rounded-xl pl-10 pr-4 py-3 text-sm text-gray-900 placeholder-gray-400 transition-all outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                            Company / Organization *
+                          </label>
+                          <div className="relative">
+                            <Building2 className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              required
+                              value={formData.company}
+                              onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                              placeholder="Company name"
+                              className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#0062c5] focus:ring-2 focus:ring-blue-100 rounded-xl pl-10 pr-4 py-3 text-sm text-gray-900 placeholder-gray-400 transition-all outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                            Work Email *
+                          </label>
+                          <div className="relative">
+                            <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="email"
+                              required
+                              value={formData.email}
+                              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                              placeholder="name@company.com"
+                              className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#0062c5] focus:ring-2 focus:ring-blue-100 rounded-xl pl-10 pr-4 py-3 text-sm text-gray-900 placeholder-gray-400 transition-all outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                            Phone Number *
+                          </label>
+                          <div className="relative">
+                            <Phone className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="tel"
+                              required
+                              value={formData.phone}
+                              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                              placeholder="+1 (555) 000-0000"
+                              className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#0062c5] focus:ring-2 focus:ring-blue-100 rounded-xl pl-10 pr-4 py-3 text-sm text-gray-900 placeholder-gray-400 transition-all outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                          Notes or Requirements (Optional)
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={formData.notes}
+                          onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                          placeholder={`How do you plan to use ${product.name}?`}
+                          className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#0062c5] focus:ring-2 focus:ring-blue-100 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 transition-all outline-none resize-none"
+                        />
+                      </div>
+
+                      <div className="pt-2 flex items-center justify-end">
+                        <button
+                          type="submit"
+                          className="w-full sm:w-auto bg-[#0062c5] hover:bg-blue-700 text-white font-bold px-8 py-3.5 rounded-xl text-sm sm:text-base flex items-center justify-center space-x-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
+                        >
+                          <PackageCheck className="w-5 h-5" />
+                          <span>Submit Order Inquiry</span>
+                        </button>
+                      </div>
+                    </form>
+                  </div>
                 </div>
               )}
             </motion.div>
