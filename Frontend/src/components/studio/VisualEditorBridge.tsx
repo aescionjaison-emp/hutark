@@ -8,6 +8,7 @@ import {
   type ElementOverride,
   type InsertedElement,
 } from '@/services/visualOverrideStore';
+import { studioStore } from '@/services/studioStore';
 
 interface SelectedBox {
   id: string;
@@ -103,7 +104,9 @@ function rgbToHex(rgb: string): string {
 export function VisualEditorBridge() {
   const pathname = usePathname();
   const [isEditMode, setIsEditMode] = useState(false);
+  const [isInteractMode, setIsInteractMode] = useState(false);
   const [selectedBox, setSelectedBox] = useState<SelectedBox | null>(null);
+  const [dragDropTargetId, setDragDropTargetId] = useState<string | null>(null);
   const [hoverBox, setHoverBox] = useState<{
     id: string;
     label: string;
@@ -391,8 +394,27 @@ export function VisualEditorBridge() {
     const unsub = visualOverrideStore.subscribe(() => {
       applyAllOverrides();
     });
+    let mutTimer: ReturnType<typeof setTimeout> | null = null;
+    const observer = new MutationObserver((mutations) => {
+      const hasExternalDomChange = mutations.some((m) => {
+        const target = m.target as HTMLElement | null;
+        return (
+          target &&
+          !target.closest?.('[data-hutark-editor-ui="true"]') &&
+          !target.hasAttribute?.('data-hutark-inserted-wrapper')
+        );
+      });
+      if (!hasExternalDomChange) return;
+      if (mutTimer) clearTimeout(mutTimer);
+      mutTimer = setTimeout(() => {
+        applyAllOverrides();
+      }, 150);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
     return () => {
       clearTimeout(timer);
+      if (mutTimer) clearTimeout(mutTimer);
+      observer.disconnect();
       unsub();
     };
   }, [applyAllOverrides]);
@@ -457,6 +479,11 @@ export function VisualEditorBridge() {
         if (selectedElRef.current) {
           selectDomElement(selectedElRef.current);
         }
+      } else if (data.type === 'HUTARK_SET_INTERACT_MODE') {
+        setIsInteractMode(Boolean(data.interact));
+        if (data.interact) {
+          setHoverBox(null);
+        }
       }
     };
     window.addEventListener('message', onMessage);
@@ -468,6 +495,7 @@ export function VisualEditorBridge() {
     if (!isEditMode) return;
 
     const handleMouseOver = (e: MouseEvent) => {
+      if (isInteractMode) return;
       const target = (e.target as HTMLElement)?.closest<HTMLElement>(
         '[data-hutark-node]'
       );
@@ -484,6 +512,7 @@ export function VisualEditorBridge() {
     };
 
     const handleClick = (e: MouseEvent) => {
+      if (isInteractMode || e.altKey) return;
       const target = (e.target as HTMLElement)?.closest<HTMLElement>(
         '[data-hutark-node]'
       );
@@ -494,6 +523,7 @@ export function VisualEditorBridge() {
     };
 
     const handleDoubleClick = (e: MouseEvent) => {
+      if (isInteractMode) return;
       const target = (e.target as HTMLElement)?.closest<HTMLElement>(
         '[data-hutark-node]'
       );
@@ -586,9 +616,76 @@ export function VisualEditorBridge() {
       }
     };
 
+    const handleDragOver = (e: DragEvent) => {
+      if (isInteractMode) return;
+      const target = (e.target as HTMLElement)?.closest<HTMLElement>(
+        '[data-hutark-node]'
+      );
+      if (!target) return;
+      e.preventDefault();
+      setDragDropTargetId(target.getAttribute('data-hutark-node'));
+    };
+
+    const handleDragLeave = () => {
+      setDragDropTargetId(null);
+    };
+
+    const handleDrop = (e: DragEvent) => {
+      if (isInteractMode) return;
+      const target = (e.target as HTMLElement)?.closest<HTMLElement>(
+        '[data-hutark-node]'
+      );
+      setDragDropTargetId(null);
+      if (!target) return;
+      const file = e.dataTransfer?.files?.[0];
+      if (!file) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const id = target.getAttribute('data-hutark-node');
+      if (!id) return;
+      const isVideo = file.type.startsWith('video/');
+      const reader = new FileReader();
+      reader.onload = () => {
+        const url = typeof reader.result === 'string' ? reader.result : '';
+        if (!url) return;
+        const st = studioStore.getState();
+        studioStore.saveDraftState({
+          ...st,
+          mediaLibrary: [
+            {
+              id: `media-${Date.now().toString(36)}`,
+              name: file.name,
+              url,
+              type: isVideo ? 'video' : 'image',
+              folder: 'Uploads',
+              uploadedAt: new Date().toISOString(),
+            },
+            ...st.mediaLibrary,
+          ],
+        });
+        const tag = target.tagName.toLowerCase();
+        if (tag === 'img' || tag === 'video') {
+          visualOverrideStore.upsertElementOverride(pathname || '/', id, {
+            mediaType: isVideo ? 'video' : 'image',
+            mediaUrl: url,
+          });
+        } else {
+          visualOverrideStore.upsertElementOverride(pathname || '/', id, {
+            style: { backgroundImage: url },
+          });
+        }
+        applyAllOverrides();
+        selectDomElement(target);
+      };
+      reader.readAsDataURL(file);
+    };
+
     document.addEventListener('mouseover', handleMouseOver, true);
     document.addEventListener('click', handleClick, true);
     document.addEventListener('dblclick', handleDoubleClick, true);
+    document.addEventListener('dragover', handleDragOver, true);
+    document.addEventListener('dragleave', handleDragLeave, true);
+    document.addEventListener('drop', handleDrop, true);
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -596,11 +693,14 @@ export function VisualEditorBridge() {
       document.removeEventListener('mouseover', handleMouseOver, true);
       document.removeEventListener('click', handleClick, true);
       document.removeEventListener('dblclick', handleDoubleClick, true);
+      document.removeEventListener('dragover', handleDragOver, true);
+      document.removeEventListener('dragleave', handleDragLeave, true);
+      document.removeEventListener('drop', handleDrop, true);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
       window.removeEventListener('scroll', handleScroll);
     };
-  }, [isEditMode, pathname, selectDomElement]);
+  }, [isEditMode, isInteractMode, pathname, selectDomElement, applyAllOverrides]);
 
   if (!isEditMode) return null;
 
@@ -637,6 +737,27 @@ export function VisualEditorBridge() {
         >
           <div className="pointer-events-auto absolute -top-7 left-0 flex items-center gap-1 rounded bg-blue-600 px-2 py-0.5 text-[11px] font-semibold text-white shadow">
             <span>{selectedBox.label}</span>
+            <button
+              type="button"
+              title="Trigger real button click (or Alt+Click)"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const el = selectedElRef.current;
+                if (!el) return;
+                setIsInteractMode(true);
+                setTimeout(() => {
+                  el.click();
+                  setTimeout(() => {
+                    setIsInteractMode(false);
+                    applyAllOverrides();
+                  }, 120);
+                }, 0);
+              }}
+              className="ml-1 rounded bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-white hover:bg-emerald-400"
+            >
+              Click
+            </button>
             <button
               type="button"
               title="Drag to move element"

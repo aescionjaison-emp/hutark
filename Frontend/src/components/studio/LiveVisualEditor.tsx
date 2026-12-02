@@ -26,6 +26,8 @@ import {
   Upload,
   X,
   Trash2,
+  MousePointer,
+  Hand,
 } from 'lucide-react';
 import { PRODUCTS } from '@/data/products';
 import {
@@ -100,6 +102,8 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
   const [newMediaType, setNewMediaType] = useState<'image' | 'video'>('image');
   const [showHistory, setShowHistory] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [interactMode, setInteractMode] = useState(false);
+  const [mediaDropActive, setMediaDropActive] = useState(false);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -376,6 +380,48 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
 
         {/* Actions */}
         <div className="flex items-center gap-1.5">
+          {/* Edit vs Interact Toggle */}
+          <div className="flex items-center rounded-lg border border-slate-700 bg-slate-800 p-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                setInteractMode(false);
+                iframeRef.current?.contentWindow?.postMessage(
+                  { type: 'HUTARK_SET_INTERACT_MODE', interact: false },
+                  window.location.origin
+                );
+              }}
+              className={`flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium ${
+                !interactMode
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <MousePointer className="h-3 w-3" />
+              <span className="hidden lg:inline">Select</span>
+            </button>
+            <button
+              type="button"
+              title="Interact with page buttons (e.g. Videos tab, modals)"
+              onClick={() => {
+                setInteractMode(true);
+                iframeRef.current?.contentWindow?.postMessage(
+                  { type: 'HUTARK_SET_INTERACT_MODE', interact: true },
+                  window.location.origin
+                );
+                notify('Interact mode: click Videos or any button on page');
+              }}
+              className={`flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium ${
+                interactMode
+                  ? 'bg-emerald-600 text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Hand className="h-3 w-3" />
+              <span className="hidden lg:inline">Interact</span>
+            </button>
+          </div>
+
           <button
             type="button"
             title="Undo (Ctrl+Z)"
@@ -852,6 +898,37 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
 
                 {rightTab === 'media' && (
                   <div className="space-y-3">
+                    <label
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setMediaDropActive(true);
+                      }}
+                      onDragLeave={() => setMediaDropActive(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setMediaDropActive(false);
+                        handleUploadLocalMedia(e.dataTransfer.files);
+                      }}
+                      className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed p-4 text-center transition ${
+                        mediaDropActive
+                          ? 'border-blue-400 bg-blue-600/20 text-white'
+                          : 'border-slate-700 bg-slate-800/50 text-slate-300 hover:border-blue-500 hover:text-white'
+                      }`}
+                    >
+                      <Upload className="h-5 w-5 text-blue-400" />
+                      <span className="text-xs font-semibold">
+                        Drag &amp; drop Image/Video here
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        or click to upload from folder
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*,video/*"
+                        className="hidden"
+                        onChange={(e) => handleUploadLocalMedia(e.target.files)}
+                      />
+                    </label>
                     <div className="grid grid-cols-2 gap-2">
                       {(['image', 'video'] as const).map((mt) => (
                         <button
