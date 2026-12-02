@@ -95,66 +95,6 @@ export default function TechnologyPage() {
           </div>
         </div>
       </section>
-
-      {/* =========================================================================
-          LINK-U OS SPECIFICATIONS & DEVELOPER TOOLS
-          ========================================================================= */}
-      <section className="py-24 bg-[#fbfbfb] border-b border-gray-100">
-        <div className="site-container max-w-5xl">
-          <div className="text-center space-y-3 mb-16">
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900">
-              Link-U OS Developer Stack
-            </h2>
-            <p className="text-base text-gray-600 font-light max-w-xl mx-auto">
-              Open APIs, high-level Python libraries, and low-level EtherCAT communication for robotics engineers and AI researchers.
-            </p>
-          </div>
-
-          <div className="bg-white p-8 sm:p-12 rounded-3xl border border-gray-200 shadow-sm space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="space-y-2">
-                <span className="text-xs font-bold text-gray-400 uppercase">Framework</span>
-                <h4 className="text-lg font-bold text-gray-900">ROS 2 & Isaac Sim</h4>
-                <p className="text-xs text-gray-600">Native bridge nodes supporting Humble, Iron, and Jazzy distributions.</p>
-              </div>
-              <div className="space-y-2">
-                <span className="text-xs font-bold text-gray-400 uppercase">Latency</span>
-                <h4 className="text-lg font-bold text-gray-900">&lt; 1 ms Bus Cycle</h4>
-                <p className="text-xs text-gray-600">Deterministic EtherCAT real-time bus synchronizing all 44 joint axes.</p>
-              </div>
-              <div className="space-y-2">
-                <span className="text-xs font-bold text-gray-400 uppercase">Telemetry</span>
-                <h4 className="text-lg font-bold text-gray-900">High-Rate Logging</h4>
-                <p className="text-xs text-gray-600">MCAP compressed multimodal recording for offline reinforcement learning.</p>
-              </div>
-            </div>
-
-            {/* Code Snippet Box */}
-            <div className="bg-gray-900 text-gray-100 p-6 rounded-2xl font-mono text-xs overflow-x-auto space-y-2 border border-gray-800">
-              <div className="text-gray-500"># Initializing HUTARK A3 Ultra whole-body controller</div>
-              <div><span className="text-blue-400">import</span> hutark_os <span className="text-blue-400">as</span> hos</div>
-              <div>robot = hos.connect(<span className="text-green-400">&quot;192.168.1.100&quot;</span>, model=<span className="text-green-400">&quot;A3Ultra&quot;</span>)</div>
-              <div>robot.arms.enable_compliance_mode(stiffness=0.35, damping=0.8)</div>
-              <div>robot.navigate_to_pose(x=4.2, y=-1.5, yaw=1.57)</div>
-              <div className="text-gray-500"># Start foundation vision-to-action policy loop</div>
-              <div>robot.policies.load_model(<span className="text-green-400">&quot;GO-3-Standard&quot;</span>).run_continuous()</div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-gray-100">
-              <span className="text-xs text-gray-500">
-                Documentation and SDK binaries are available for enterprise customers and registered academic partners.
-              </span>
-              <Link
-                href="/contact"
-                className="inline-flex items-center space-x-2 text-xs font-bold bg-brand-blue text-white px-5 py-2.5 rounded-full hover:bg-blue-600 transition-colors shadow-sm"
-              >
-                <span>Request SDK Access</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
