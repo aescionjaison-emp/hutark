@@ -481,7 +481,12 @@ export function VisualEditorBridge() {
         rect: { top: r.top, left: r.left, width: r.width, height: r.height },
         isMedia,
         mediaType: tag === 'video' ? 'video' : tag === 'img' ? 'image' : undefined,
-        mediaUrl: isMedia ? el.getAttribute('src') || '' : undefined,
+        mediaUrl: isMedia
+          ? el.getAttribute('src') ||
+            el.querySelector('source')?.getAttribute('src') ||
+            (el as HTMLVideoElement | HTMLImageElement).currentSrc ||
+            ''
+          : undefined,
         text: el.children.length === 0 ? el.textContent || '' : undefined,
         computedStyle: {
           color: rgbToHex(cs.color),
@@ -535,6 +540,22 @@ export function VisualEditorBridge() {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [isEditMode, applyAllOverrides, selectDomElement]);
+
+  // Disable native video controls during Select mode so clicks/drags always select the video
+  useEffect(() => {
+    if (!isEditMode) return;
+    const videos = Array.from(document.querySelectorAll<HTMLVideoElement>('video'));
+    videos.forEach((v) => {
+      if (!isInteractMode) {
+        if (v.hasAttribute('controls')) {
+          v.dataset.hutarkHadControls = '1';
+          v.removeAttribute('controls');
+        }
+      } else if (v.dataset.hutarkHadControls === '1') {
+        v.setAttribute('controls', 'true');
+      }
+    });
+  }, [isEditMode, isInteractMode, pathname]);
 
   // Interactive mouse handlers when isEditMode === true
   useEffect(() => {
@@ -874,6 +895,40 @@ export function VisualEditorBridge() {
         >
           <div className="pointer-events-auto absolute -top-8 left-0 flex items-center gap-1 whitespace-nowrap rounded bg-blue-600 px-2 py-1 text-[11px] font-semibold text-white shadow-lg">
             <span>{selectedBox.label}</span>
+            {selectedBox.isMedia && (
+              <label
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
+                className="ml-1 cursor-pointer rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-slate-950 hover:bg-amber-400"
+              >
+                Replace {selectedBox.mediaType === 'video' ? 'Video' : 'Image'}
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    const el = selectedElRef.current;
+                    if (!file || !el) return;
+                    const id = el.getAttribute('data-hutark-node');
+                    if (!id) return;
+                    const isVideo = file.type.startsWith('video/');
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const url = typeof reader.result === 'string' ? reader.result : '';
+                      if (!url) return;
+                      visualOverrideStore.upsertElementOverride(pathname || '/', id, {
+                        mediaType: isVideo ? 'video' : 'image',
+                        mediaUrl: url,
+                      });
+                      applyAllOverrides();
+                      selectDomElement(el);
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                />
+              </label>
+            )}
             <button
               type="button"
               title="Click / Open this button or link (or Alt+Click)"
