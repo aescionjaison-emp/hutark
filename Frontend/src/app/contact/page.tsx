@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Mail, Phone, MapPin, Send, CheckCircle2, Building, Globe2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { inquiryStore } from '../../services/inquiryStore';
+import { StudioCustomSections } from '@/components/studio/StudioCustomSections';
 
 const GLOBAL_OFFICES = [
   {
@@ -382,6 +383,7 @@ export default function ContactPage() {
           </div>
         </div>
       </section>
+      <StudioCustomSections pageId="contact" />
     </div>
   );
 }

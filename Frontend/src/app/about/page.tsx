@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
+import { StudioCustomSections } from '@/components/studio/StudioCustomSections';
 import {
   Compass,
   Send,
@@ -1238,6 +1239,7 @@ export default function AboutPage() {
           </div>
         </div>
       )}
+      <StudioCustomSections pageId="about" />
     </div>
   );
 }

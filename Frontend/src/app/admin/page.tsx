@@ -50,8 +50,11 @@ import {
   Briefcase,
   Users,
   ArrowUp,
-  ArrowDown
+  ArrowDown,
+  Layout,
+  Columns
 } from 'lucide-react';
+import { studioStore } from '../../services/studioStore';
 import { PRODUCTS } from '../../data/products';
 import { ProductData } from '../../types';
 import { adminAuth } from '../../services/adminAuth';
@@ -92,6 +95,8 @@ export default function AdminDashboardPage() {
 
   // Active Tab
   const [activeTab, setActiveTab] = useState<AdminTab>('products');
+  const [studioPageCount, setStudioPageCount] = useState<number>(5);
+  const [studioMediaCount, setStudioMediaCount] = useState<number>(4);
 
   // Site Content State
   const [siteContent, setSiteContent] = useState<FullSiteContent>(DEFAULT_SITE_CONTENT);
@@ -160,8 +165,17 @@ export default function AdminDashboardPage() {
     });
     setCustomizedList(statusMap);
 
+    const syncStudioStats = () => {
+      const st = studioStore.getState();
+      setStudioPageCount(Object.keys(st.draftPages).length);
+      setStudioMediaCount(st.mediaLibrary.length);
+    };
+    syncStudioStats();
+    const unsubStudio = studioStore.subscribe(syncStudioStats);
+
     return () => {
       unsub();
+      unsubStudio();
       window.removeEventListener('hutark_inquiries_updated', handleInqUpdate);
     };
   }, []);
@@ -547,6 +561,69 @@ export default function AdminDashboardPage() {
 
       {/* MAIN CONTENT AREA */}
       <main className="site-container py-8">
+        {/* HUTARK ADMIN STUDIO DUAL-MODE LAUNCHER */}
+        <div className="mb-8 rounded-3xl border border-slate-800 bg-gradient-to-r from-slate-950 via-slate-900 to-blue-950 p-6 text-white shadow-xl">
+          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-blue-300">
+                <Sparkles className="h-3.5 w-3.5" />
+                HUTARK ADMIN STUDIO
+              </div>
+              <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+                Dual-Mode Visual Builder &amp; Manual CMS
+              </h2>
+              <p className="max-w-2xl text-xs text-slate-300 sm:text-sm">
+                Edit text inline, drag-and-drop images &amp; videos, build custom pages, customize animations, and switch seamlessly between Visual, Split-View, and Manual CMS modes on the same live data.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1 text-[11px] font-semibold text-slate-300">
+                <span className="rounded-lg bg-white/10 px-2.5 py-1">
+                  {Object.keys(PRODUCTS).length} Robot Models
+                </span>
+                <span className="rounded-lg bg-white/10 px-2.5 py-1">
+                  {inquiries.length} Total Inquiries ({unreadInquiriesCount} New)
+                </span>
+                <span className="rounded-lg bg-white/10 px-2.5 py-1">
+                  {studioPageCount} Studio Pages
+                </span>
+                <span className="rounded-lg bg-white/10 px-2.5 py-1">
+                  {studioMediaCount} Media Assets
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/admin/studio?mode=visual"
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-500"
+              >
+                <Layout className="h-4 w-4" />
+                Visual Editor
+              </Link>
+              <Link
+                href="/admin/studio?mode=split"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20"
+              >
+                <Columns className="h-4 w-4" />
+                Split-View Studio
+              </Link>
+              <Link
+                href="/admin/studio?mode=manual"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20"
+              >
+                <Sliders className="h-4 w-4" />
+                Manual CMS Studio
+              </Link>
+              <Link
+                href="/"
+                target="_blank"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Preview Site
+              </Link>
+            </div>
+          </div>
+        </div>
 
         {/* =========================================================================
             TAB 1: PRODUCTS MATRIX & ROBOT PAGES

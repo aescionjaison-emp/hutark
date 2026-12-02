@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { siteContentStore } from '../services/siteContentStore';
+import { StudioCustomSections } from '@/components/studio/StudioCustomSections';
 
 const HERO_SLIDES = [
   {
@@ -396,6 +397,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      <StudioCustomSections pageId="home" />
     </div>
   );
 }

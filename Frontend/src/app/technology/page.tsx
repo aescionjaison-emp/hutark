@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
+import { StudioCustomSections } from '@/components/studio/StudioCustomSections';
 import {
   Cpu,
   Layers,
@@ -446,6 +447,7 @@ export default function TechnologyPage() {
           </div>
         </div>
       )}
+      <StudioCustomSections pageId="rd" />
     </div>
   );
 }

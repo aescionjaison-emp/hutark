@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { StudioCustomSections } from '@/components/studio/StudioCustomSections';
 import { 
   ArrowRight, 
   Search, 
@@ -382,6 +383,7 @@ export default function ProductsPage() {
           </div>
         </div>
       </section>
+      <StudioCustomSections pageId="products" />
     </div>
   );
 }
