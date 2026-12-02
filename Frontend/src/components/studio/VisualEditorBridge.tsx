@@ -607,6 +607,45 @@ export function VisualEditorBridge() {
       });
     };
 
+    const handleMouseDownDoc = (e: MouseEvent) => {
+      if (isInteractMode || e.altKey || e.button !== 0 || bypassClickRef.current)
+        return;
+      const raw = e.target as HTMLElement | null;
+      if (!raw || raw.closest('[data-hutark-editor-ui="true"]')) return;
+      const target = resolveTargetAtPoint(e);
+      if (!target) return;
+      const tag = target.tagName.toLowerCase();
+      // Don't hijack drag on top-level structural wrappers unless already selected
+      if (
+        (tag === 'section' || tag === 'header' || tag === 'footer') &&
+        selectedElRef.current !== target
+      ) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      selectDomElement(target);
+      const id = target.getAttribute('data-hutark-node');
+      if (!id) return;
+      const pageData = visualOverrideStore.getPageOverrides(
+        pathname || '/',
+        true
+      );
+      const cur = pageData.elements[id]?.style;
+      const r = target.getBoundingClientRect();
+      dragStateRef.current = {
+        active: true,
+        mode: 'drag',
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: cur?.x || 0,
+        origY: cur?.y || 0,
+        origW: r.width,
+        origH: r.height,
+        elementId: id,
+      };
+    };
+
     const handleClick = (e: MouseEvent) => {
       if (isInteractMode || e.altKey || bypassClickRef.current) return;
       const target = resolveTargetAtPoint(e);
@@ -649,6 +688,7 @@ export function VisualEditorBridge() {
       if (ds.mode === 'drag') {
         const nx = Math.round(ds.origX + dx);
         const ny = Math.round(ds.origY + dy);
+        el.style.transition = 'none';
         if (el.getAttribute('data-hutark-id') === 'buy-me-button-wrapper') {
           el.style.marginLeft = `${nx}px`;
           el.style.marginTop = `${ny}px`;
@@ -678,9 +718,6 @@ export function VisualEditorBridge() {
       ds.active = false;
       const dx = e.clientX - ds.startX;
       const dy = e.clientY - ds.startY;
-      if (Math.abs(dx) < 2 && Math.abs(dy) < 2) {
-        return;
-      }
       if (ds.mode === 'drag') {
         visualOverrideStore.upsertElementOverride(pathname || '/', ds.elementId, {
           style: {
@@ -779,6 +816,7 @@ export function VisualEditorBridge() {
     };
 
     document.addEventListener('mouseover', handleMouseOver, true);
+    document.addEventListener('mousedown', handleMouseDownDoc, true);
     document.addEventListener('click', handleClick, true);
     document.addEventListener('dblclick', handleDoubleClick, true);
     document.addEventListener('dragover', handleDragOver, true);
@@ -789,6 +827,7 @@ export function VisualEditorBridge() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
       document.removeEventListener('mouseover', handleMouseOver, true);
+      document.removeEventListener('mousedown', handleMouseDownDoc, true);
       document.removeEventListener('click', handleClick, true);
       document.removeEventListener('dblclick', handleDoubleClick, true);
       document.removeEventListener('dragover', handleDragOver, true);
@@ -823,7 +862,7 @@ export function VisualEditorBridge() {
         </div>
       )}
 
-      {selectedBox && !isInteractMode && (
+      {selectedBox && (
         <div
           style={{
             top: selectedBox.rect.top,
@@ -831,48 +870,7 @@ export function VisualEditorBridge() {
             width: selectedBox.rect.width,
             height: selectedBox.rect.height,
           }}
-          onMouseDown={(e) => {
-            if (e.button !== 0) return;
-            e.preventDefault();
-            e.stopPropagation();
-            const pageData = visualOverrideStore.getPageOverrides(
-              pathname || '/',
-              true
-            );
-            const cur = pageData.elements[selectedBox.id]?.style;
-            dragStateRef.current = {
-              active: true,
-              mode: 'drag',
-              startX: e.clientX,
-              startY: e.clientY,
-              origX: cur?.x || 0,
-              origY: cur?.y || 0,
-              origW: selectedBox.rect.width,
-              origH: selectedBox.rect.height,
-              elementId: selectedBox.id,
-            };
-          }}
-          onDoubleClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const el = selectedElRef.current;
-            if (!el || el.children.length > 0) return;
-            const id = el.getAttribute('data-hutark-node');
-            if (!id) return;
-            setSelectedBox(null);
-            el.contentEditable = 'true';
-            el.focus();
-            const finish = () => {
-              el.contentEditable = 'false';
-              visualOverrideStore.upsertElementOverride(pathname || '/', id, {
-                text: el.textContent || '',
-              });
-              selectDomElement(el);
-              el.removeEventListener('blur', finish);
-            };
-            el.addEventListener('blur', finish);
-          }}
-          className="pointer-events-auto fixed cursor-move border-2 border-blue-600 shadow-[0_0_0_1px_rgba(255,255,255,0.8)]"
+          className="fixed border-2 border-blue-600 shadow-[0_0_0_1px_rgba(255,255,255,0.8)]"
         >
           <div className="pointer-events-auto absolute -top-8 left-0 flex items-center gap-1 whitespace-nowrap rounded bg-blue-600 px-2 py-1 text-[11px] font-semibold text-white shadow-lg">
             <span>{selectedBox.label}</span>
