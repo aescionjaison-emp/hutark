@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Compass,
@@ -16,11 +15,16 @@ import {
   Box,
   GraduationCap,
   Sparkles,
-  MapPin,
-  Briefcase,
   ArrowRight,
+  X,
+  CheckCircle2,
+  User,
+  Mail,
+  Phone,
+  Link as LinkIcon,
 } from 'lucide-react';
-import { siteContentStore, FullSiteContent } from '../../services/siteContentStore';
+import { siteContentStore, FullSiteContent, OpenRole } from '../../services/siteContentStore';
+import { inquiryStore } from '../../services/inquiryStore';
 
 const VALUE_ICONS = [Sparkles, Rocket, Users, Box, GraduationCap];
 
@@ -39,6 +43,16 @@ export default function AboutPage() {
   const [activeValueIndex, setActiveValueIndex] = useState(0);
   const [activeNavId, setActiveNavId] = useState('who-we-are');
   const [expandedRoleId, setExpandedRoleId] = useState<string | null>(null);
+  const [applyingRole, setApplyingRole] = useState<OpenRole | null>(null);
+  const [appSubmitted, setAppSubmitted] = useState(false);
+  const [appSubmitting, setAppSubmitting] = useState(false);
+  const [appForm, setAppForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    portfolioUrl: '',
+    coverNote: '',
+  });
 
   useEffect(() => {
     setAboutData(siteContentStore.getSiteContent().about);
@@ -922,13 +936,17 @@ export default function AboutPage() {
                         )}
 
                         <div className="md:col-span-2 pt-2 flex justify-end">
-                          <Link
-                            href="/contact"
-                            className="inline-flex items-center gap-2 rounded-full bg-white text-[#060709] hover:bg-white/90 text-xs sm:text-sm font-semibold px-6 py-2.5 transition-colors"
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAppSubmitted(false);
+                              setApplyingRole(role);
+                            }}
+                            className="inline-flex items-center gap-2 rounded-full bg-white text-[#060709] hover:bg-white/90 text-xs sm:text-sm font-semibold px-6 py-2.5 transition-colors cursor-pointer"
                           >
                             <span>Apply for this Role</span>
                             <ArrowRight className="w-4 h-4" />
-                          </Link>
+                          </button>
                         </div>
                       </div>
                     )}
@@ -988,6 +1006,232 @@ export default function AboutPage() {
             </div>
           </div>
         </section>
+      )}
+
+      {/* =========================================================================
+          TAILORED JOB APPLICATION MODAL (Based on selected role's description)
+          ========================================================================= */}
+      {applyingRole && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+          <div
+            onClick={() => setApplyingRole(null)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+          />
+
+          <div className="relative w-full max-w-5xl bg-white border border-gray-200 rounded-2xl shadow-2xl text-gray-900 z-10 overflow-hidden my-auto">
+            <button
+              type="button"
+              onClick={() => setApplyingRole(null)}
+              aria-label="Close application form"
+              className="absolute top-5 right-5 z-20 p-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {appSubmitted ? (
+              <div className="text-center py-16 px-8 space-y-4">
+                <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-8 h-8" />
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-bold text-gray-900">
+                  Application Submitted
+                </h3>
+                <p className="text-sm sm:text-base text-gray-600 max-w-lg mx-auto">
+                  Thank you for applying for <strong className="text-gray-900">{applyingRole.title}</strong>. Our hiring team will review your application and contact you soon.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-12">
+                {/* Left: Selected Role Description Summary */}
+                <div className="lg:col-span-5 bg-gradient-to-br from-[#0b101b] via-[#111827] to-[#0a0f1a] text-white p-7 sm:p-9 flex flex-col justify-between gap-6">
+                  <div className="space-y-3">
+                    <div className="text-xs text-white/60">
+                      {applyingRole.department} · {applyingRole.location}
+                    </div>
+                    <h3 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
+                      {applyingRole.title}
+                    </h3>
+                    <p className="text-sm text-gray-300 leading-relaxed">
+                      {applyingRole.summary}
+                    </p>
+                  </div>
+
+                  {applyingRole.requirements && applyingRole.requirements.length > 0 && (
+                    <div className="space-y-2.5 border-t border-white/10 pt-5">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-white/70">
+                        Key Qualifications
+                      </div>
+                      <ul className="space-y-2 text-xs sm:text-sm text-gray-300">
+                        {applyingRole.requirements.slice(0, 3).map((req, idx) => (
+                          <li key={idx} className="flex items-start gap-2">
+                            <CheckCircle2 className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
+                            <span>{req}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="text-xs text-white/50">
+                    {applyingRole.type} · {applyingRole.experience} experience
+                  </div>
+                </div>
+
+                {/* Right: Tailored Application Form */}
+                <div className="lg:col-span-7 p-7 sm:p-9 bg-white space-y-5">
+                  <div>
+                    <h4 className="text-xl sm:text-2xl font-bold text-gray-900">
+                      Apply for {applyingRole.title}
+                    </h4>
+                    <p className="text-sm text-gray-600 mt-1">
+                      Share your details and experience related to this role.
+                    </p>
+                  </div>
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      setAppSubmitting(true);
+                      try {
+                        await inquiryStore.saveInquiry({
+                          type: 'career_application',
+                          name: appForm.name,
+                          email: appForm.email,
+                          phone: appForm.phone,
+                          company: `${applyingRole.department} Candidate`,
+                          productName: applyingRole.title,
+                          industry: applyingRole.location,
+                          message: [
+                            `Role: ${applyingRole.title} (${applyingRole.department})`,
+                            appForm.portfolioUrl ? `Resume / LinkedIn / GitHub: ${appForm.portfolioUrl}` : null,
+                            appForm.coverNote ? `Relevant Experience: ${appForm.coverNote}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join('\n'),
+                          status: 'new',
+                        });
+                      } catch (err) {
+                        console.error('Failed to submit job application:', err);
+                      } finally {
+                        setAppSubmitting(false);
+                        setAppSubmitted(true);
+                        setTimeout(() => {
+                          setApplyingRole(null);
+                          setAppSubmitted(false);
+                          setAppForm({
+                            name: '',
+                            email: '',
+                            phone: '',
+                            portfolioUrl: '',
+                            coverNote: '',
+                          });
+                        }, 2400);
+                      }
+                    }}
+                    className="space-y-4"
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                          Full Name *
+                        </label>
+                        <div className="relative">
+                          <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            required
+                            value={appForm.name}
+                            onChange={(e) => setAppForm({ ...appForm, name: e.target.value })}
+                            placeholder="Your full name"
+                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#0062c5] focus:ring-2 focus:ring-blue-100 rounded-xl pl-10 pr-4 py-3 text-sm text-gray-900 outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                          Email Address *
+                        </label>
+                        <div className="relative">
+                          <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="email"
+                            required
+                            value={appForm.email}
+                            onChange={(e) => setAppForm({ ...appForm, email: e.target.value })}
+                            placeholder="you@example.com"
+                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#0062c5] focus:ring-2 focus:ring-blue-100 rounded-xl pl-10 pr-4 py-3 text-sm text-gray-900 outline-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                          Phone Number *
+                        </label>
+                        <div className="relative">
+                          <Phone className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="tel"
+                            required
+                            value={appForm.phone}
+                            onChange={(e) => setAppForm({ ...appForm, phone: e.target.value })}
+                            placeholder="+1 (555) 000-0000"
+                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#0062c5] focus:ring-2 focus:ring-blue-100 rounded-xl pl-10 pr-4 py-3 text-sm text-gray-900 outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                          Resume / LinkedIn / GitHub URL *
+                        </label>
+                        <div className="relative">
+                          <LinkIcon className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="url"
+                            required
+                            value={appForm.portfolioUrl}
+                            onChange={(e) => setAppForm({ ...appForm, portfolioUrl: e.target.value })}
+                            placeholder="https://linkedin.com/in/..."
+                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#0062c5] focus:ring-2 focus:ring-blue-100 rounded-xl pl-10 pr-4 py-3 text-sm text-gray-900 outline-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                        Why you&apos;re a strong fit for {applyingRole.title} *
+                      </label>
+                      <textarea
+                        rows={3}
+                        required
+                        value={appForm.coverNote}
+                        onChange={(e) => setAppForm({ ...appForm, coverNote: e.target.value })}
+                        placeholder={`Tell us about your ${applyingRole.department.toLowerCase()} experience and projects...`}
+                        className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#0062c5] focus:ring-2 focus:ring-blue-100 rounded-xl px-4 py-3 text-sm text-gray-900 outline-none resize-none"
+                      />
+                    </div>
+
+                    <div className="pt-2 flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={appSubmitting}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#0062c5] hover:bg-blue-700 disabled:opacity-50 text-white font-bold px-8 py-3.5 rounded-xl text-sm sm:text-base shadow-md transition-all cursor-pointer"
+                      >
+                        <Send className="w-4 h-4" />
+                        <span>{appSubmitting ? 'Submitting...' : 'Submit Application'}</span>
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
