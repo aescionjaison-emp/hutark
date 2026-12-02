@@ -39,7 +39,7 @@ export interface PageTreeNode {
 }
 
 const EDITABLE_SELECTOR =
-  'header, footer, main section, main h1, main h2, main h3, main h4, main p, main button, main a, main img, main video, [data-hutark-id]';
+  'header, footer, main section, main h1, main h2, main h3, main h4, main p, main button, main a, img, video, [data-hutark-id]';
 
 function getFriendlyLabel(el: HTMLElement): string {
   const custom = el.getAttribute('data-hutark-label');
@@ -183,6 +183,12 @@ export function VisualEditorBridge() {
         delete el.dataset.hutarkOrigText;
       }
 
+      // Restore original srcset if reset
+      if (!ov?.mediaUrl && el.dataset.hutarkOrigSrcset !== undefined) {
+        el.setAttribute('srcset', el.dataset.hutarkOrigSrcset);
+        delete el.dataset.hutarkOrigSrcset;
+      }
+
       // Restore swapped media if reset
       const swappedSibling = el.parentElement?.querySelector<HTMLElement>(
         `[data-hutark-swap-for="${id}"]`
@@ -232,8 +238,22 @@ export function VisualEditorBridge() {
         ) {
           if (swappedSibling) swappedSibling.remove();
           el.style.display = '';
+          if (tag === 'img' && el.hasAttribute('srcset')) {
+            if (el.dataset.hutarkOrigSrcset === undefined) {
+              el.dataset.hutarkOrigSrcset = el.getAttribute('srcset') || '';
+            }
+            el.removeAttribute('srcset');
+          }
           if (el.getAttribute('src') !== ov.mediaUrl) {
             el.setAttribute('src', ov.mediaUrl);
+            if (tag === 'video') {
+              const vid = el as HTMLVideoElement;
+              vid.querySelectorAll('source').forEach((s) => {
+                s.setAttribute('src', ov.mediaUrl!);
+              });
+              vid.load();
+              vid.play().catch(() => {});
+            }
           }
           if (ov.objectFit) el.style.objectFit = ov.objectFit;
         } else if (tag === 'img' || tag === 'video') {
@@ -392,7 +412,7 @@ export function VisualEditorBridge() {
     });
 
     if (isEditMode && window.parent !== window) {
-      const tree: PageTreeNode[] = nodes.slice(0, 140).map((n) => ({
+      const tree: PageTreeNode[] = nodes.slice(0, 500).map((n) => ({
         id: n.getAttribute('data-hutark-node') || '',
         label: getFriendlyLabel(n),
         tagName: n.tagName.toLowerCase(),
@@ -510,12 +530,58 @@ export function VisualEditorBridge() {
   useEffect(() => {
     if (!isEditMode) return;
 
+    const resolveTargetAtPoint = (
+      e: MouseEvent | DragEvent
+    ): HTMLElement | null => {
+      const raw = e.target as HTMLElement | null;
+      if (!raw || raw.closest('[data-hutark-editor-ui="true"]')) return null;
+      const direct = raw.closest<HTMLElement>('[data-hutark-node]');
+      if (direct) {
+        const tag = direct.tagName.toLowerCase();
+        if (
+          tag === 'img' ||
+          tag === 'video' ||
+          tag === 'button' ||
+          tag === 'a' ||
+          tag === 'p' ||
+          /^h[1-6]$/.test(tag)
+        ) {
+          return direct;
+        }
+      }
+      // Check if cursor is over an img/video covered by an overlay or pointer-events-none
+      const mediaNodes = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          'img[data-hutark-node], video[data-hutark-node]'
+        )
+      );
+      let bestMedia: HTMLElement | null = null;
+      let bestArea = Infinity;
+      for (const m of mediaNodes) {
+        if (m.style.display === 'none') continue;
+        const r = m.getBoundingClientRect();
+        if (
+          r.width > 0 &&
+          r.height > 0 &&
+          e.clientX >= r.left &&
+          e.clientX <= r.right &&
+          e.clientY >= r.top &&
+          e.clientY <= r.bottom
+        ) {
+          const area = r.width * r.height;
+          if (area < bestArea) {
+            bestArea = area;
+            bestMedia = m;
+          }
+        }
+      }
+      return bestMedia || direct;
+    };
+
     const handleMouseOver = (e: MouseEvent) => {
       if (isInteractMode) return;
-      const target = (e.target as HTMLElement)?.closest<HTMLElement>(
-        '[data-hutark-node]'
-      );
-      if (!target || target.closest('[data-hutark-editor-ui="true"]')) {
+      const target = resolveTargetAtPoint(e);
+      if (!target) {
         setHoverBox(null);
         return;
       }
@@ -529,10 +595,8 @@ export function VisualEditorBridge() {
 
     const handleClick = (e: MouseEvent) => {
       if (isInteractMode || e.altKey || bypassClickRef.current) return;
-      const target = (e.target as HTMLElement)?.closest<HTMLElement>(
-        '[data-hutark-node]'
-      );
-      if (!target || target.closest('[data-hutark-editor-ui="true"]')) return;
+      const target = resolveTargetAtPoint(e);
+      if (!target) return;
       e.preventDefault();
       e.stopPropagation();
       selectDomElement(target);
@@ -634,9 +698,7 @@ export function VisualEditorBridge() {
 
     const handleDragOver = (e: DragEvent) => {
       if (isInteractMode) return;
-      const target = (e.target as HTMLElement)?.closest<HTMLElement>(
-        '[data-hutark-node]'
-      );
+      const target = resolveTargetAtPoint(e);
       if (!target) return;
       e.preventDefault();
       setDragDropTargetId(target.getAttribute('data-hutark-node'));
@@ -648,9 +710,7 @@ export function VisualEditorBridge() {
 
     const handleDrop = (e: DragEvent) => {
       if (isInteractMode) return;
-      const target = (e.target as HTMLElement)?.closest<HTMLElement>(
-        '[data-hutark-node]'
-      );
+      const target = resolveTargetAtPoint(e);
       setDragDropTargetId(null);
       if (!target) return;
       const file = e.dataTransfer?.files?.[0];

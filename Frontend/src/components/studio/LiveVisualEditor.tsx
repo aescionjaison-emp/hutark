@@ -105,6 +105,9 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
   const [toast, setToast] = useState<string | null>(null);
   const [interactMode, setInteractMode] = useState(false);
   const [mediaDropActive, setMediaDropActive] = useState(false);
+  const [layerFilter, setLayerFilter] = useState<
+    'all' | 'media' | 'text' | 'buttons'
+  >('all');
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -586,31 +589,66 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
             )}
 
             {leftTab === 'layers' && (
-              <div className="space-y-1">
-                <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="space-y-2">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Live Page Elements ({pageTree.length})
                 </div>
-                {pageTree.map((node) => (
-                  <button
-                    key={node.id}
-                    type="button"
-                    onClick={() => {
-                      iframeRef.current?.contentWindow?.postMessage(
-                        { type: 'HUTARK_SELECT_NODE', id: node.id },
-                        window.location.origin
-                      );
-                    }}
-                    className={`block w-full truncate rounded px-2 py-1 text-left text-[11px] ${
-                      selectedEl?.id === node.id
-                        ? 'bg-blue-600 text-white'
-                        : node.depth === 0
-                          ? 'font-semibold text-slate-200 hover:bg-slate-800'
-                          : 'pl-4 text-slate-400 hover:bg-slate-800 hover:text-white'
-                    }`}
-                  >
-                    {node.label}
-                  </button>
-                ))}
+                <div className="grid grid-cols-4 gap-1 text-[10px]">
+                  {(
+                    [
+                      { id: 'all', label: 'All' },
+                      { id: 'media', label: 'Media' },
+                      { id: 'text', label: 'Text' },
+                      { id: 'buttons', label: 'Btns' },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setLayerFilter(f.id)}
+                      className={`rounded py-1 font-medium ${
+                        layerFilter === f.id
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-slate-800 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="space-y-1">
+                  {pageTree
+                    .filter((n) => {
+                      if (layerFilter === 'media')
+                        return n.tagName === 'img' || n.tagName === 'video';
+                      if (layerFilter === 'text')
+                        return /^h[1-6]$/.test(n.tagName) || n.tagName === 'p';
+                      if (layerFilter === 'buttons')
+                        return n.tagName === 'button' || n.tagName === 'a';
+                      return true;
+                    })
+                    .map((node) => (
+                      <button
+                        key={node.id}
+                        type="button"
+                        onClick={() => {
+                          iframeRef.current?.contentWindow?.postMessage(
+                            { type: 'HUTARK_SELECT_NODE', id: node.id },
+                            window.location.origin
+                          );
+                        }}
+                        className={`block w-full truncate rounded px-2 py-1 text-left text-[11px] ${
+                          selectedEl?.id === node.id
+                            ? 'bg-blue-600 text-white'
+                            : node.depth === 0
+                              ? 'font-semibold text-slate-200 hover:bg-slate-800'
+                              : 'pl-3 text-slate-400 hover:bg-slate-800 hover:text-white'
+                        }`}
+                      >
+                        {node.label}
+                      </button>
+                    ))}
+                </div>
               </div>
             )}
 
