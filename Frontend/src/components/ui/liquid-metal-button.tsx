@@ -50,9 +50,9 @@ export function LiquidMetalButton({
   height,
   borderRadius = 100,
   borderThickness = 2,
-  fontSize = 14,
-  fontWeight = 400,
-  textColor = '#666666',
+  fontSize = 17,
+  fontWeight = 600,
+  textColor = '#f3f4f6',
   innerBgColor,
   defaultSpeed = 0.6,
   hoverSpeed = 1,
@@ -98,8 +98,8 @@ export function LiquidMetalButton({
         shaderHeight: h,
       };
     }
-    const w = width ?? 142;
-    const h = height ?? 46;
+    const w = width ?? 196;
+    const h = height ?? 58;
     return {
       width: w,
       height: h,
@@ -294,7 +294,8 @@ export function LiquidMetalButton({
                   fontSize: `${fontSize}px`,
                   color: textColor,
                   fontWeight,
-                  textShadow: '0px 1px 2px rgba(0, 0, 0, 0.5)',
+                  letterSpacing: '0.04em',
+                  textShadow: '0px 1px 4px rgba(0, 0, 0, 0.85)',
                   transition: 'all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)',
                   transform: 'scale(1)',
                   whiteSpace: 'nowrap',

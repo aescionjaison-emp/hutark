@@ -26,11 +26,11 @@ interface BuyNowAdminPanelProps {
 
 const DEFAULT_CONFIG: Required<BuyNowButtonConfig> = {
   label: 'Buy Now',
-  width: 142,
-  height: 46,
-  fontSize: 14,
-  fontWeight: 400,
-  textColor: '#666666',
+  width: 196,
+  height: 58,
+  fontSize: 17,
+  fontWeight: 600,
+  textColor: '#f3f4f6',
   innerBgColor: '',
   borderThickness: 2,
   borderRadius: 100,
