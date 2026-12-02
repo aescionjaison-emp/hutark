@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
+import { FileText, Download } from 'lucide-react';
 import { ProductData } from '../../types';
 
 interface ProductSpecsMatrixProps {
@@ -296,6 +297,60 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
               ))}
             </tbody>
           </table>
+        </div>
+
+        {/* Dedicated Brochures & Documentation Download Block (Target for Hero "Explore brochures & documentation ↓") */}
+        <div
+          id="brochures-section"
+          className="mt-14 scroll-mt-28 rounded-2xl border border-gray-200 bg-[#f6f7f9] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
+        >
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-[#111111] flex-shrink-0 shadow-xs">
+              <FileText className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#0062c5]">
+                Documentation &amp; Downloads
+              </span>
+              <h4 className="mt-1 text-lg sm:text-xl font-semibold text-[#111111]">
+                {product.name} Technical Brochure &amp; Datasheet
+              </h4>
+              <p className="mt-1 text-xs sm:text-sm text-[#555555]">
+                Download full specifications, dimensions, payload curves, and SDK integration details.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const existingUrl = (product as ProductData & { brochureUrl?: string }).brochureUrl;
+              if (existingUrl) {
+                window.open(existingUrl, '_blank', 'noopener,noreferrer');
+                return;
+              }
+              const specsRows = (allSpecs || [])
+                .map(
+                  (s) =>
+                    `<tr><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;color:#4b5563;">${s.category} — ${s.item}</td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#111827;">${s.value}</td></tr>`
+                )
+                .join('');
+              const htmlContent = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><title>${product.name} — Technical Brochure | HUTARK</title><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111827;max-width:820px;margin:40px auto;padding:0 24px;line-height:1.6}.header{border-bottom:2px solid #111827;padding-bottom:16px;margin-bottom:24px}.brand{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#0062c5}h1{font-size:32px;margin:6px 0 4px}.series{color:#6b7280;font-size:14px}h2{font-size:18px;margin-top:28px;border-bottom:1px solid #e5e7eb;padding-bottom:6px}table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}</style></head><body><div class="header"><div class="brand">HUTARK ROBOTICS — OFFICIAL TECHNICAL DATASHEET</div><h1>${product.name}</h1><div class="series">${product.series} · ${product.tagline}</div></div><p>${product.overview}</p><h2>Technical Specifications</h2><table>${specsRows}</table><p style="margin-top:32px;font-size:12px;color:#6b7280;">Generated from HUTARK Enterprise Portal · https://hutark-1f8a5.web.app</p></body></html>`;
+              const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = `${product.id}-Technical-Brochure.html`;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              URL.revokeObjectURL(url);
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1a1a1a] hover:bg-black text-white text-xs sm:text-sm font-medium px-6 py-3 flex-shrink-0 transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            <span>Download Brochure</span>
+          </button>
         </div>
       </div>
     </section>

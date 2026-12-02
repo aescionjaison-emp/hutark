@@ -428,56 +428,23 @@ export default function ProductCinematicHero({
               </button>
             </div>
 
-            {/* Brochures & Documentation */}
+            {/* Brochures & Documentation (Scrolls directly to #brochures-section) */}
             <div className="mt-5">
               <button
                 type="button"
-                onClick={() => setShowBrochures((prev) => !prev)}
+                onClick={() => {
+                  const target = document.getElementById('brochures-section');
+                  if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                  } else if (onSpecsClick) {
+                    onSpecsClick();
+                  }
+                }}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 hover:text-black transition-colors cursor-pointer"
               >
                 <span>Explore brochures &amp; documentation</span>
-                <ArrowDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    showBrochures ? 'rotate-180' : ''
-                  }`}
-                />
+                <ArrowDown className="w-3.5 h-3.5" />
               </button>
-
-              {showBrochures && (
-                <div className="mt-3 rounded-xl border border-gray-200 bg-[#f9fafb] p-4 space-y-2.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <FileText className="w-4 h-4 text-gray-700 flex-shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-gray-900 truncate">
-                          {product.name} Technical Brochure
-                        </p>
-                        <p className="text-[11px] text-gray-500">
-                          Full specifications, dimensions &amp; interface sheet
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleDownloadBrochure}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1a1a1a] hover:bg-black text-white text-[11px] font-medium flex-shrink-0 transition-colors cursor-pointer"
-                    >
-                      <Download className="w-3 h-3" />
-                      <span>Download</span>
-                    </button>
-                  </div>
-
-                  {onSpecsClick && (
-                    <button
-                      type="button"
-                      onClick={onSpecsClick}
-                      className="w-full text-left text-[11px] font-medium text-[#0062c5] hover:underline pt-1 border-t border-gray-200/80 cursor-pointer"
-                    >
-                      Jump to Full Specifications Matrix ↓
-                    </button>
-                  )}
-                </div>
-              )}
             </div>
 
             {/* Expandable Accordions */}
