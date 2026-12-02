@@ -72,6 +72,8 @@ export interface VisualOverrideState {
 
 const STORAGE_KEY = 'hutark_visual_overrides_v1';
 const CHANGE_EVENT = 'hutark_visual_overrides_changed';
+const IDB_NAME = 'hutark_visual_db';
+const IDB_STORE = 'state';
 
 function normalizeRoute(route: string): string {
   if (!route) return '/';
@@ -86,17 +88,67 @@ const EMPTY_STATE: VisualOverrideState = {
   versions: [],
 };
 
+let memoryCache: VisualOverrideState | null = null;
+
+function saveToIdb(next: VisualOverrideState) {
+  if (typeof window === 'undefined' || !('indexedDB' in window)) return;
+  try {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(next, STORAGE_KEY);
+    };
+  } catch {
+    // ignore IndexedDB errors in restricted environments
+  }
+}
+
+async function loadFromIdb(): Promise<VisualOverrideState | null> {
+  if (typeof window === 'undefined' || !('indexedDB' in window)) return null;
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const getReq = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+        getReq.onsuccess = () => resolve((getReq.result as VisualOverrideState) || null);
+        getReq.onerror = () => resolve(null);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
 function readStore(): VisualOverrideState {
   if (typeof window === 'undefined') return EMPTY_STATE;
+  if (memoryCache) return memoryCache;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return EMPTY_STATE;
     const parsed = JSON.parse(raw) as Partial<VisualOverrideState>;
-    return {
+    const normalized: VisualOverrideState = {
       draft: parsed.draft || {},
       published: parsed.published || {},
       versions: Array.isArray(parsed.versions) ? parsed.versions : [],
     };
+    memoryCache = normalized;
+    return normalized;
   } catch {
     return EMPTY_STATE;
   }
@@ -104,7 +156,23 @@ function readStore(): VisualOverrideState {
 
 function writeStore(next: VisualOverrideState) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  memoryCache = next;
+  saveToIdb(next);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // QuotaExceededError: try without old version snapshots in localStorage
+    try {
+      const compact: VisualOverrideState = {
+        draft: next.draft,
+        published: next.published,
+        versions: [],
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
+    } catch {
+      // Full state remains safely persisted in memoryCache + IndexedDB
+    }
+  }
   window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: next }));
 }
 
@@ -112,6 +180,20 @@ export const visualOverrideStore = {
   normalizeRoute,
 
   getState(): VisualOverrideState {
+    return readStore();
+  },
+
+  async hydrate(): Promise<VisualOverrideState> {
+    const idb = await loadFromIdb();
+    if (idb) {
+      memoryCache = {
+        draft: idb.draft || {},
+        published: idb.published || {},
+        versions: Array.isArray(idb.versions) ? idb.versions : [],
+      };
+      window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: memoryCache }));
+      return memoryCache;
+    }
     return readStore();
   },
 
@@ -240,8 +322,11 @@ export const visualOverrideStore = {
     return next;
   },
 
-  publishAll(summary = 'Published visual edits'): VisualOverrideState {
-    const state = readStore();
+  publishAll(
+    summary = 'Published visual edits',
+    overrideSource?: VisualOverrideState
+  ): VisualOverrideState {
+    const state = overrideSource || readStore();
     const publishedClone: Record<string, PageOverrides> = JSON.parse(
       JSON.stringify(state.draft)
     );

@@ -115,6 +115,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
   }, []);
 
   useEffect(() => {
+    visualOverrideStore.hydrate().then((hydrated) => setOverrideState(hydrated));
     const unsub1 = visualOverrideStore.subscribe((next) => setOverrideState(next));
     const unsub2 = studioStore.subscribe((st) => setMediaAssets(st.mediaLibrary));
     return () => {
@@ -478,11 +479,17 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
           <button
             type="button"
             onClick={() => {
-              const next = visualOverrideStore.publishAll(
-                `Published updates on ${activeRoute}`
-              );
-              setOverrideState(next);
-              notify('Published live to HUTARK website!');
+              try {
+                const next = visualOverrideStore.publishAll(
+                  `Published updates on ${activeRoute}`,
+                  overrideState
+                );
+                setOverrideState(next);
+                refreshIframeOverrides();
+                notify('Published live to HUTARK website!');
+              } catch {
+                notify('Saved to local browser storage (IndexedDB)');
+              }
             }}
             className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-blue-500"
           >

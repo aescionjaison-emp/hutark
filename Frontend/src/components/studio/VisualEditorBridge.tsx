@@ -427,6 +427,9 @@ export function VisualEditorBridge() {
 
   useEffect(() => {
     const timer = setTimeout(applyAllOverrides, 250);
+    visualOverrideStore.hydrate().then(() => {
+      applyAllOverrides();
+    });
     const unsub = visualOverrideStore.subscribe(() => {
       applyAllOverrides();
     });
