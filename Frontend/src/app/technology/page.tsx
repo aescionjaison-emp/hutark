@@ -175,38 +175,7 @@ export default function TechnologyPage() {
       </section>
 
       {/* =========================================================================
-          FOUR PILLARS OF R & D
-          ========================================================================= */}
-      <section className="py-24 bg-white border-b border-gray-100">
-        <div className="site-container">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-            {pillars.map((pillar, idx) => {
-              const Icon = pillarIcons[idx % pillarIcons.length] || Cpu;
-              return (
-                <div
-                  key={idx}
-                  className="bg-[#f8f8f8] p-10 sm:p-12 rounded-3xl border border-gray-200/80 hover:border-blue-300 hover:shadow-lg transition-all space-y-4"
-                >
-                  <div className="w-12 h-12 rounded-2xl bg-blue-50 text-brand-blue flex items-center justify-center">
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className="text-2xl font-bold text-gray-900 mt-1">
-                      {pillar.title}
-                    </h3>
-                  </div>
-                  <p className="text-sm text-gray-600 leading-relaxed font-light">
-                    {pillar.desc}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          ONGOING ROBOTICS RESEARCH & INNOVATIONS (VISUAL SHOWCASE)
+          ONGOING ROBOTICS RESEARCH & INNOVATIONS (FIRST AFTER HERO)
           ========================================================================= */}
       <section className="py-24 bg-[#f8f9fc] border-b border-gray-100">
         <div className="site-container">
@@ -244,6 +213,37 @@ export default function TechnologyPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          FOUR PILLARS OF R & D
+          ========================================================================= */}
+      <section className="py-24 bg-white border-b border-gray-100">
+        <div className="site-container">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+            {pillars.map((pillar, idx) => {
+              const Icon = pillarIcons[idx % pillarIcons.length] || Cpu;
+              return (
+                <div
+                  key={idx}
+                  className="bg-[#f8f8f8] p-10 sm:p-12 rounded-3xl border border-gray-200/80 hover:border-blue-300 hover:shadow-lg transition-all space-y-4"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-blue-50 text-brand-blue flex items-center justify-center">
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-bold text-gray-900 mt-1">
+                      {pillar.title}
+                    </h3>
+                  </div>
+                  <p className="text-sm text-gray-600 leading-relaxed font-light">
+                    {pillar.desc}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
