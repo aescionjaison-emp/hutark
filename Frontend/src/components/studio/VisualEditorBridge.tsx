@@ -678,6 +678,9 @@ export function VisualEditorBridge() {
       ds.active = false;
       const dx = e.clientX - ds.startX;
       const dy = e.clientY - ds.startY;
+      if (Math.abs(dx) < 2 && Math.abs(dy) < 2) {
+        return;
+      }
       if (ds.mode === 'drag') {
         visualOverrideStore.upsertElementOverride(pathname || '/', ds.elementId, {
           style: {
@@ -820,7 +823,7 @@ export function VisualEditorBridge() {
         </div>
       )}
 
-      {selectedBox && (
+      {selectedBox && !isInteractMode && (
         <div
           style={{
             top: selectedBox.rect.top,
@@ -828,7 +831,48 @@ export function VisualEditorBridge() {
             width: selectedBox.rect.width,
             height: selectedBox.rect.height,
           }}
-          className="fixed border-2 border-blue-600 shadow-[0_0_0_1px_rgba(255,255,255,0.8)]"
+          onMouseDown={(e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const pageData = visualOverrideStore.getPageOverrides(
+              pathname || '/',
+              true
+            );
+            const cur = pageData.elements[selectedBox.id]?.style;
+            dragStateRef.current = {
+              active: true,
+              mode: 'drag',
+              startX: e.clientX,
+              startY: e.clientY,
+              origX: cur?.x || 0,
+              origY: cur?.y || 0,
+              origW: selectedBox.rect.width,
+              origH: selectedBox.rect.height,
+              elementId: selectedBox.id,
+            };
+          }}
+          onDoubleClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const el = selectedElRef.current;
+            if (!el || el.children.length > 0) return;
+            const id = el.getAttribute('data-hutark-node');
+            if (!id) return;
+            setSelectedBox(null);
+            el.contentEditable = 'true';
+            el.focus();
+            const finish = () => {
+              el.contentEditable = 'false';
+              visualOverrideStore.upsertElementOverride(pathname || '/', id, {
+                text: el.textContent || '',
+              });
+              selectDomElement(el);
+              el.removeEventListener('blur', finish);
+            };
+            el.addEventListener('blur', finish);
+          }}
+          className="pointer-events-auto fixed cursor-move border-2 border-blue-600 shadow-[0_0_0_1px_rgba(255,255,255,0.8)]"
         >
           <div className="pointer-events-auto absolute -top-8 left-0 flex items-center gap-1 whitespace-nowrap rounded bg-blue-600 px-2 py-1 text-[11px] font-semibold text-white shadow-lg">
             <span>{selectedBox.label}</span>
