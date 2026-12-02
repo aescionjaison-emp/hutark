@@ -257,46 +257,69 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
         </motion.div>
       )}
 
-      {/* Accessible HTML Technical Specifications Table */}
-      <div className="max-w-[1200px] w-[90%] mx-auto">
+      {/* Professional Boxed Technical Specifications */}
+      <div className="max-w-[1280px] w-[90%] mx-auto">
         {categories.length > 2 && (
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveCategory(cat)}
-                className={`px-4 py-1.5 text-xs sm:text-sm transition-colors border cursor-pointer ${
-                  activeCategory === cat
-                    ? 'bg-[#1a1a1a] text-white border-[#1a1a1a]'
-                    : 'bg-white text-[#555555] border-[#e0e0e0] hover:border-[#333333]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+          <div className="flex justify-center mb-10">
+            <div className="inline-flex flex-wrap items-center justify-center gap-1.5 bg-[#f4f5f7] p-1.5 rounded-full border border-gray-200/80">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+                    activeCategory === cat
+                      ? 'bg-[#111111] text-white shadow-sm'
+                      : 'text-[#555555] hover:text-[#111111] hover:bg-white/70'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
-        <div className="border-t border-[#e5e5e5] overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-[#e5e5e5] text-[12px] uppercase tracking-wider text-[#777777]">
-                <th className="py-4 px-4 font-normal w-1/4">Category</th>
-                <th className="py-4 px-4 font-normal w-1/3">Parameter</th>
-                <th className="py-4 px-4 font-normal">Specification</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#efefef] text-[14px] sm:text-[15px]">
-              {filteredSpecs.map((spec, i) => (
-                <tr key={i} className="hover:bg-[#fafafa] transition-colors">
-                  <td className="py-4 px-4 text-[#777777] text-xs sm:text-sm">{spec.category}</td>
-                  <td className="py-4 px-4 text-[#1a1a1a] font-normal">{spec.item}</td>
-                  <td className="py-4 px-4 text-[#333333] font-medium">{spec.value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {/* Grouped Category Specification Cards */}
+        <div className="space-y-6">
+          {Object.entries(
+            filteredSpecs.reduce<Record<string, typeof filteredSpecs>>((acc, spec) => {
+              const key = spec.category || 'General';
+              if (!acc[key]) acc[key] = [];
+              acc[key].push(spec);
+              return acc;
+            }, {})
+          ).map(([categoryName, items]) => (
+            <div
+              key={categoryName}
+              className="rounded-2xl border border-gray-200/90 bg-white shadow-sm overflow-hidden"
+            >
+              <div className="bg-[#f8f9fb] border-b border-gray-200/80 px-6 py-4 flex items-center justify-between">
+                <h4 className="text-sm sm:text-base font-bold text-[#111111] tracking-tight">
+                  {categoryName}
+                </h4>
+                <span className="text-[11px] font-semibold text-[#0062c5] bg-blue-50 border border-blue-100 px-2.5 py-0.5 rounded-full">
+                  {items.length} Specs
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-5 sm:p-6">
+                {items.map((spec, idx) => (
+                  <div
+                    key={`${categoryName}-${idx}`}
+                    className="rounded-xl bg-[#f9fafb] hover:bg-[#f2f5f9] border border-gray-200/60 px-4 py-3.5 flex items-center justify-between gap-4 transition-colors"
+                  >
+                    <span className="text-xs sm:text-sm text-gray-600 font-medium">
+                      {spec.item}
+                    </span>
+                    <span className="text-xs sm:text-sm text-[#111111] font-bold text-right">
+                      {spec.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
 
         {/* Dedicated Brochures & Documentation Download Block (Target for Hero "Explore brochures & documentation ↓") */}
