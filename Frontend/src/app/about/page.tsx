@@ -774,7 +774,7 @@ export default function AboutPage() {
 
           {/* Single CEO & Leader Card */}
           {aboutData.ceo && (
-            <div className="max-w-[420px]">
+            <div className="max-w-[420px] mx-auto text-center">
               <motion.div
                 initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
