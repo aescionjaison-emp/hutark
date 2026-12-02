@@ -211,6 +211,8 @@ export default function ProductRobotPurchaseSection({
         >
           {/* Edge-to-Edge 1920x1080 Showroom Asset with dynamic zoom and alignment */}
           <div 
+            data-hutark-id="buy-me-robot-stage"
+            data-hutark-label="Robot Hand & Palm"
             className="relative w-full h-full overflow-hidden"
             style={{
               transform: `scale(${bgZoom})`,
@@ -238,6 +240,8 @@ export default function ProductRobotPurchaseSection({
                 ===================================================================== */}
             {isButtonVisible && (
               <div
+                data-hutark-id="buy-me-button-wrapper"
+                data-hutark-label="Buy Now Button"
                 className="absolute pointer-events-auto flex items-center justify-center"
                 style={{
                   left: `${posX}%`,

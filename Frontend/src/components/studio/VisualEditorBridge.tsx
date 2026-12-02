@@ -212,6 +212,8 @@ export function VisualEditorBridge() {
           el.style.width = '';
           el.style.height = '';
           el.style.transform = '';
+          el.style.marginLeft = '';
+          el.style.marginTop = '';
           el.style.zIndex = '';
           el.style.display = '';
           el.style.filter = '';
@@ -315,9 +317,14 @@ export function VisualEditorBridge() {
         el.style.display = '';
       }
       if (s.x || s.y || (s.scale && s.scale !== 1)) {
-        el.style.transform = `translate(${s.x || 0}px, ${s.y || 0}px) scale(${
-          s.scale || 1
-        })`;
+        if (el.getAttribute('data-hutark-id') === 'buy-me-button-wrapper') {
+          el.style.marginLeft = `${s.x || 0}px`;
+          el.style.marginTop = `${s.y || 0}px`;
+        } else {
+          el.style.transform = `translate(${s.x || 0}px, ${s.y || 0}px) scale(${
+            s.scale || 1
+          })`;
+        }
       }
     });
 
@@ -538,6 +545,10 @@ export function VisualEditorBridge() {
     ): HTMLElement | null => {
       const raw = e.target as HTMLElement | null;
       if (!raw || raw.closest('[data-hutark-editor-ui="true"]')) return null;
+      const buyBtnWrapper = raw.closest<HTMLElement>(
+        '[data-hutark-id="buy-me-button-wrapper"]'
+      );
+      if (buyBtnWrapper) return buyBtnWrapper;
       const direct = raw.closest<HTMLElement>('[data-hutark-node]');
       if (direct) {
         const tag = direct.tagName.toLowerCase();
@@ -638,7 +649,12 @@ export function VisualEditorBridge() {
       if (ds.mode === 'drag') {
         const nx = Math.round(ds.origX + dx);
         const ny = Math.round(ds.origY + dy);
-        el.style.transform = `translate(${nx}px, ${ny}px)`;
+        if (el.getAttribute('data-hutark-id') === 'buy-me-button-wrapper') {
+          el.style.marginLeft = `${nx}px`;
+          el.style.marginTop = `${ny}px`;
+        } else {
+          el.style.transform = `translate(${nx}px, ${ny}px)`;
+        }
       } else {
         const nw = Math.max(40, Math.round(ds.origW + dx));
         const nh = Math.max(24, Math.round(ds.origH + dy));
@@ -825,7 +841,11 @@ export function VisualEditorBridge() {
                 const el = selectedElRef.current;
                 if (!el) return;
                 bypassClickRef.current = true;
-                el.click();
+                const clickable =
+                  el.getAttribute('data-hutark-id') === 'buy-me-button-wrapper'
+                    ? el.querySelector<HTMLElement>('button') || el
+                    : el;
+                clickable.click();
                 setTimeout(() => {
                   bypassClickRef.current = false;
                   applyAllOverrides();
