@@ -12,8 +12,7 @@ import ProductCinematicHero from './ProductCinematicHero';
 import ProductIntroSection from './ProductIntroSection';
 import ProductFeatureSlider from './ProductFeatureSlider';
 import ProductSpecsMatrix from './ProductSpecsMatrix';
-import ProductRobotPurchaseSection from './ProductRobotPurchaseSection'; // PROTECTED BUY ME COMPONENT
-import ProductEnquiryForm from './ProductEnquiryForm';
+import ProductRobotPurchaseSection from './ProductRobotPurchaseSection';
 
 interface ProductDetailViewProps {
   product: ProductData;
@@ -22,6 +21,7 @@ interface ProductDetailViewProps {
 
 export default function ProductDetailView({ product }: ProductDetailViewProps) {
   const [currentProduct, setCurrentProduct] = useState<ProductData>(product);
+  const [openPurchaseSignal, setOpenPurchaseSignal] = useState(0);
 
   useEffect(() => {
     const loaded = getProductData(product.id);
@@ -82,7 +82,7 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
         product={currentProduct}
         seriesVersions={seriesVersions}
         onSelectVersion={handleSelectVersion}
-        onContactSalesClick={() => scrollToSection('product-enquiry-section')}
+        onContactSalesClick={() => setOpenPurchaseSignal((c) => c + 1)}
         onSpecsClick={() => scrollToSection('specifications-section')}
       />
 
@@ -95,8 +95,11 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
       {/* SECTION 04: PRODUCT SPECIFICATIONS (.A3Ultra_Five) */}
       <ProductSpecsMatrix product={currentProduct} />
 
-      {/* SECTION 06: PROTECTED BUY ME SECTION (STRICTLY UNCHANGED, IMMEDIATELY BEFORE RELATED PRODUCTS) */}
-      <ProductRobotPurchaseSection product={currentProduct} />
+      {/* SECTION 06: BUY ME SECTION */}
+      <ProductRobotPurchaseSection
+        product={currentProduct}
+        externalOpenSignal={openPurchaseSignal}
+      />
 
       {/* SECTION 07: RELATED PRODUCTS (Immediately after Buy Me) */}
       {relatedList.length > 0 && (
@@ -157,9 +160,6 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
           </div>
         </section>
       )}
-
-      {/* SECTION 08: CONTACT US & PRODUCT ENQUIRY */}
-      <ProductEnquiryForm product={currentProduct} />
     </div>
   );
 }

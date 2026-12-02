@@ -18,11 +18,13 @@ import { inquiryStore } from '../../services/inquiryStore';
 interface ProductRobotPurchaseSectionProps {
   product: ProductData;
   onCustomPurchase?: () => void;
+  externalOpenSignal?: number;
 }
 
 export default function ProductRobotPurchaseSection({
   product,
   onCustomPurchase,
+  externalOpenSignal = 0,
 }: ProductRobotPurchaseSectionProps) {
   // If admin toggled off the buy section for this robot, do not render
   if (product.buySectionEnabled === false) {
@@ -30,6 +32,12 @@ export default function ProductRobotPurchaseSection({
   }
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (externalOpenSignal > 0) {
+      setIsModalOpen(true);
+    }
+  }, [externalOpenSignal]);
   const [isHovered, setIsHovered] = useState(false);
   const [deploymentType, setDeploymentType] = useState<'pilot' | 'fleet' | 'research'>('pilot');
   const [formSubmitted, setFormSubmitted] = useState(false);
