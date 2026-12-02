@@ -1,0 +1,693 @@
+'use client';
+
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
+import { adminAuth } from '@/services/adminAuth';
+import {
+  visualOverrideStore,
+  type ElementOverride,
+  type InsertedElement,
+} from '@/services/visualOverrideStore';
+
+interface SelectedBox {
+  id: string;
+  label: string;
+  tagName: string;
+  rect: { top: number; left: number; width: number; height: number };
+  isMedia: boolean;
+  mediaType?: 'image' | 'video';
+  mediaUrl?: string;
+  text?: string;
+  computedStyle: {
+    color: string;
+    backgroundColor: string;
+    fontSize: number;
+    fontWeight: number;
+    textAlign: string;
+    borderRadius: number;
+    padding: number;
+    opacity: number;
+  };
+}
+
+export interface PageTreeNode {
+  id: string;
+  label: string;
+  tagName: string;
+  depth: number;
+}
+
+const EDITABLE_SELECTOR =
+  'header, footer, main section, main h1, main h2, main h3, main h4, main p, main button, main a, main img, main video, [data-hutark-id]';
+
+function getFriendlyLabel(el: HTMLElement): string {
+  const custom = el.getAttribute('data-hutark-label');
+  if (custom) return custom;
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'header') return 'Site Header';
+  if (tag === 'footer') return 'Site Footer';
+  if (tag === 'section') {
+    const aria = el.getAttribute('aria-label');
+    if (aria) return aria;
+    const h = el.querySelector('h1, h2, h3');
+    if (h?.textContent?.trim()) {
+      return `Section: ${h.textContent.trim().slice(0, 28)}`;
+    }
+    return 'Section';
+  }
+  if (tag === 'img') return `Image (${el.getAttribute('alt') || 'Media'})`;
+  if (tag === 'video') return 'Video';
+  if (tag === 'button' || tag === 'a') {
+    return `${tag === 'button' ? 'Button' : 'Link'}: ${(el.textContent || '')
+      .trim()
+      .slice(0, 22)}`;
+  }
+  if (/^h[1-6]$/.test(tag)) {
+    return `${tag.toUpperCase()}: ${(el.textContent || '').trim().slice(0, 26)}`;
+  }
+  return `${tag}: ${(el.textContent || '').trim().slice(0, 24)}`;
+}
+
+function assignStableIds(): HTMLElement[] {
+  const nodes = Array.from(
+    document.querySelectorAll<HTMLElement>(EDITABLE_SELECTOR)
+  ).filter((el) => !el.closest('[data-hutark-editor-ui="true"]'));
+
+  const counters: Record<string, number> = {};
+  nodes.forEach((el) => {
+    const explicit = el.getAttribute('data-hutark-id');
+    if (explicit) {
+      el.setAttribute('data-hutark-node', explicit);
+      return;
+    }
+    const tag = el.tagName.toLowerCase();
+    const idx = counters[tag] || 0;
+    counters[tag] = idx + 1;
+    el.setAttribute('data-hutark-node', `${tag}-${idx}`);
+  });
+  return nodes;
+}
+
+function rgbToHex(rgb: string): string {
+  const match = rgb.match(/\d+/g);
+  if (!match || match.length < 3) return '#000000';
+  const [r, g, b] = match.slice(0, 3).map((n) => Number(n));
+  return (
+    '#' +
+    [r, g, b]
+      .map((x) => Math.max(0, Math.min(255, x)).toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
+
+export function VisualEditorBridge() {
+  const pathname = usePathname();
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [selectedBox, setSelectedBox] = useState<SelectedBox | null>(null);
+  const [hoverBox, setHoverBox] = useState<{
+    id: string;
+    label: string;
+    rect: { top: number; left: number; width: number; height: number };
+  } | null>(null);
+  const selectedElRef = useRef<HTMLElement | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    mode: 'drag' | 'resize';
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    origW: number;
+    origH: number;
+    elementId: string;
+  } | null>(null);
+
+  // Detect ?hutark_visual_edit=1 + authenticated admin
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (pathname?.startsWith('/admin')) {
+      setIsEditMode(false);
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const wantsEdit = params.get('hutark_visual_edit') === '1';
+    if (wantsEdit && adminAuth.isAuthenticated()) {
+      setIsEditMode(true);
+    } else {
+      setIsEditMode(false);
+    }
+  }, [pathname]);
+
+  const applyAllOverrides = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    if (pathname?.startsWith('/admin')) return;
+
+    const nodes = assignStableIds();
+    const pageData = visualOverrideStore.getPageOverrides(
+      pathname || '/',
+      isEditMode
+    );
+    const width = window.innerWidth;
+    const isMobile = width <= 768;
+    const isTablet = width > 768 && width <= 1024;
+
+    nodes.forEach((el) => {
+      const id = el.getAttribute('data-hutark-node');
+      if (!id) return;
+      const ov: ElementOverride | undefined = pageData.elements[id];
+
+      // Restore original text if reset
+      if (!ov?.text && el.dataset.hutarkOrigText !== undefined) {
+        if (el.children.length === 0) {
+          el.textContent = el.dataset.hutarkOrigText;
+        }
+        delete el.dataset.hutarkOrigText;
+      }
+
+      // Restore swapped media if reset
+      const swappedSibling = el.parentElement?.querySelector<HTMLElement>(
+        `[data-hutark-swap-for="${id}"]`
+      );
+      if (!ov?.mediaUrl && swappedSibling) {
+        swappedSibling.remove();
+        el.style.display = '';
+      }
+
+      if (!ov) {
+        if (el.dataset.hutarkStyled === '1') {
+          el.style.backgroundColor = '';
+          el.style.backgroundImage = '';
+          el.style.color = '';
+          el.style.fontSize = '';
+          el.style.fontWeight = '';
+          el.style.textAlign = '';
+          el.style.padding = '';
+          el.style.borderRadius = '';
+          el.style.opacity = '';
+          el.style.width = '';
+          el.style.height = '';
+          el.style.transform = '';
+          el.style.zIndex = '';
+          el.style.display = '';
+          el.style.filter = '';
+          delete el.dataset.hutarkStyled;
+        }
+        return;
+      }
+
+      if (ov.text !== undefined && el.children.length === 0) {
+        if (el.dataset.hutarkOrigText === undefined) {
+          el.dataset.hutarkOrigText = el.textContent || '';
+        }
+        el.textContent = ov.text;
+      }
+
+      // Media replacement (including Image <-> Video swap)
+      if (ov.mediaUrl) {
+        const tag = el.tagName.toLowerCase();
+        const targetType = ov.mediaType || (tag === 'video' ? 'video' : 'image');
+
+        if (
+          (tag === 'img' && targetType === 'image') ||
+          (tag === 'video' && targetType === 'video')
+        ) {
+          if (swappedSibling) swappedSibling.remove();
+          el.style.display = '';
+          if (el.getAttribute('src') !== ov.mediaUrl) {
+            el.setAttribute('src', ov.mediaUrl);
+          }
+          if (ov.objectFit) el.style.objectFit = ov.objectFit;
+        } else if (tag === 'img' || tag === 'video') {
+          el.style.display = 'none';
+          let swap = swappedSibling;
+          if (!swap || swap.tagName.toLowerCase() !== targetType) {
+            if (swap) swap.remove();
+            swap = document.createElement(
+              targetType === 'video' ? 'video' : 'img'
+            );
+            swap.setAttribute('data-hutark-swap-for', id);
+            swap.className = el.className;
+            el.insertAdjacentElement('afterend', swap);
+          }
+          swap.setAttribute('src', ov.mediaUrl);
+          swap.style.objectFit = ov.objectFit || 'cover';
+          if (targetType === 'video') {
+            const vid = swap as HTMLVideoElement;
+            vid.autoplay = ov.autoplay ?? true;
+            vid.loop = ov.loop ?? true;
+            vid.muted = ov.muted ?? true;
+            vid.playsInline = true;
+          }
+        }
+      }
+
+      const baseStyle = ov.style || {};
+      const deviceStyle = isMobile
+        ? ov.responsive?.mobile || {}
+        : isTablet
+          ? ov.responsive?.tablet || {}
+          : {};
+      const s = { ...baseStyle, ...deviceStyle };
+
+      el.dataset.hutarkStyled = '1';
+      if (s.backgroundColor) el.style.backgroundColor = s.backgroundColor;
+      if (s.backgroundGradient) {
+        el.style.backgroundImage = s.backgroundGradient;
+      } else if (s.backgroundImage) {
+        el.style.backgroundImage = `url(${s.backgroundImage})`;
+        el.style.backgroundSize = 'cover';
+        el.style.backgroundPosition = 'center';
+      }
+      if (s.color) el.style.color = s.color;
+      if (s.fontSize) el.style.fontSize = `${s.fontSize}px`;
+      if (s.fontWeight) el.style.fontWeight = String(s.fontWeight);
+      if (s.textAlign) el.style.textAlign = s.textAlign;
+      if (s.padding !== undefined) el.style.padding = `${s.padding}px`;
+      if (s.borderRadius !== undefined)
+        el.style.borderRadius = `${s.borderRadius}px`;
+      if (s.opacity !== undefined) el.style.opacity = String(s.opacity);
+      if (s.blur !== undefined) el.style.filter = `blur(${s.blur}px)`;
+      if (s.width) el.style.width = s.width;
+      if (s.height) el.style.height = s.height;
+      if (s.zIndex !== undefined) el.style.zIndex = String(s.zIndex);
+      if (s.hidden) {
+        el.style.display = 'none';
+      } else if (el.style.display === 'none' && !ov.mediaUrl) {
+        el.style.display = '';
+      }
+      if (s.x || s.y || (s.scale && s.scale !== 1)) {
+        el.style.transform = `translate(${s.x || 0}px, ${s.y || 0}px) scale(${
+          s.scale || 1
+        })`;
+      }
+    });
+
+    // Mount inserted components
+    document
+      .querySelectorAll('[data-hutark-inserted-wrapper="true"]')
+      .forEach((n) => n.remove());
+
+    pageData.inserted.forEach((item: InsertedElement) => {
+      const anchor = document.querySelector<HTMLElement>(
+        `[data-hutark-node="${item.anchorId}"]`
+      );
+      if (!anchor) return;
+      const wrapper = document.createElement('div');
+      wrapper.setAttribute('data-hutark-inserted-wrapper', 'true');
+      wrapper.setAttribute('data-hutark-inserted-id', item.id);
+      wrapper.style.margin = '16px auto';
+      wrapper.style.maxWidth = '1200px';
+      wrapper.style.padding = '0 24px';
+
+      const comp = item.component;
+      if (comp.type === 'heading' || comp.type === 'subheading') {
+        const h = document.createElement(comp.type === 'heading' ? 'h2' : 'h3');
+        h.textContent = comp.content.text || 'New Heading';
+        h.style.fontSize = `${comp.style.fontSize || 32}px`;
+        h.style.fontWeight = String(comp.style.fontWeight || 700);
+        h.style.color = comp.style.textColor || '#0f172a';
+        wrapper.appendChild(h);
+      } else if (comp.type === 'paragraph') {
+        const p = document.createElement('p');
+        p.textContent = comp.content.text || 'New paragraph text';
+        p.style.fontSize = `${comp.style.fontSize || 16}px`;
+        p.style.color = comp.style.textColor || '#334155';
+        wrapper.appendChild(p);
+      } else if (comp.type === 'button') {
+        const a = document.createElement('a');
+        a.textContent = comp.content.buttonLabel || 'Action Button';
+        a.href = comp.content.buttonHref || '#';
+        a.style.display = 'inline-block';
+        a.style.backgroundColor = comp.style.backgroundColor || '#0062c5';
+        a.style.color = comp.style.textColor || '#ffffff';
+        a.style.padding = '12px 24px';
+        a.style.borderRadius = '9999px';
+        a.style.fontWeight = '600';
+        wrapper.appendChild(a);
+      } else if (comp.type === 'media') {
+        const isVid = comp.content.mediaType === 'video';
+        const media = document.createElement(isVid ? 'video' : 'img');
+        media.setAttribute(
+          'src',
+          comp.content.mediaUrl || '/assets/products/g1.png'
+        );
+        media.style.width = '100%';
+        media.style.maxHeight = '480px';
+        media.style.objectFit = comp.content.objectFit || 'cover';
+        media.style.borderRadius = `${comp.style.borderRadius ?? 16}px`;
+        if (isVid) {
+          const v = media as HTMLVideoElement;
+          v.autoplay = true;
+          v.loop = true;
+          v.muted = true;
+          v.playsInline = true;
+        }
+        wrapper.appendChild(media);
+      } else if (comp.type === 'card') {
+        const card = document.createElement('div');
+        card.style.backgroundColor = comp.style.backgroundColor || '#f8fafc';
+        card.style.border = '1px solid #e2e8f0';
+        card.style.borderRadius = '16px';
+        card.style.padding = '24px';
+        const title = document.createElement('h4');
+        title.textContent = comp.content.text || 'Feature Card';
+        title.style.fontWeight = '700';
+        title.style.fontSize = '18px';
+        const sub = document.createElement('p');
+        sub.textContent =
+          comp.content.subtext || 'Custom feature card added via Visual Editor.';
+        sub.style.marginTop = '8px';
+        sub.style.color = '#475569';
+        card.appendChild(title);
+        card.appendChild(sub);
+        wrapper.appendChild(card);
+      }
+
+      if (item.position === 'before') {
+        anchor.insertAdjacentElement('beforebegin', wrapper);
+      } else if (item.position === 'inside') {
+        anchor.appendChild(wrapper);
+      } else {
+        anchor.insertAdjacentElement('afterend', wrapper);
+      }
+    });
+
+    if (isEditMode && window.parent !== window) {
+      const tree: PageTreeNode[] = nodes.slice(0, 140).map((n) => ({
+        id: n.getAttribute('data-hutark-node') || '',
+        label: getFriendlyLabel(n),
+        tagName: n.tagName.toLowerCase(),
+        depth: n.tagName.toLowerCase() === 'section' ? 0 : 1,
+      }));
+      window.parent.postMessage(
+        { type: 'HUTARK_PAGE_TREE', route: pathname || '/', tree },
+        window.location.origin
+      );
+    }
+  }, [pathname, isEditMode]);
+
+  useEffect(() => {
+    const timer = setTimeout(applyAllOverrides, 250);
+    const unsub = visualOverrideStore.subscribe(() => {
+      applyAllOverrides();
+    });
+    return () => {
+      clearTimeout(timer);
+      unsub();
+    };
+  }, [applyAllOverrides]);
+
+  const selectDomElement = useCallback(
+    (el: HTMLElement) => {
+      const id = el.getAttribute('data-hutark-node');
+      if (!id) return;
+      selectedElRef.current = el;
+      const r = el.getBoundingClientRect();
+      const cs = window.getComputedStyle(el);
+      const tag = el.tagName.toLowerCase();
+      const isMedia = tag === 'img' || tag === 'video';
+      const box: SelectedBox = {
+        id,
+        label: getFriendlyLabel(el),
+        tagName: tag,
+        rect: { top: r.top, left: r.left, width: r.width, height: r.height },
+        isMedia,
+        mediaType: tag === 'video' ? 'video' : tag === 'img' ? 'image' : undefined,
+        mediaUrl: isMedia ? el.getAttribute('src') || '' : undefined,
+        text: el.children.length === 0 ? el.textContent || '' : undefined,
+        computedStyle: {
+          color: rgbToHex(cs.color),
+          backgroundColor: rgbToHex(cs.backgroundColor),
+          fontSize: parseInt(cs.fontSize, 10) || 16,
+          fontWeight: parseInt(cs.fontWeight, 10) || 400,
+          textAlign: cs.textAlign || 'left',
+          borderRadius: parseInt(cs.borderRadius, 10) || 0,
+          padding: parseInt(cs.paddingTop, 10) || 0,
+          opacity: parseFloat(cs.opacity) || 1,
+        },
+      };
+      setSelectedBox(box);
+      if (window.parent !== window) {
+        window.parent.postMessage(
+          { type: 'HUTARK_ELEMENT_SELECTED', route: pathname || '/', element: box },
+          window.location.origin
+        );
+      }
+    },
+    [pathname]
+  );
+
+  // Listen to commands from parent LiveVisualEditor
+  useEffect(() => {
+    if (!isEditMode) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      const data = e.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'HUTARK_SELECT_NODE' && data.id) {
+        const el = document.querySelector<HTMLElement>(
+          `[data-hutark-node="${data.id}"]`
+        );
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => selectDomElement(el), 220);
+        }
+      } else if (data.type === 'HUTARK_REFRESH_OVERRIDES') {
+        applyAllOverrides();
+        if (selectedElRef.current) {
+          selectDomElement(selectedElRef.current);
+        }
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [isEditMode, applyAllOverrides, selectDomElement]);
+
+  // Interactive mouse handlers when isEditMode === true
+  useEffect(() => {
+    if (!isEditMode) return;
+
+    const handleMouseOver = (e: MouseEvent) => {
+      const target = (e.target as HTMLElement)?.closest<HTMLElement>(
+        '[data-hutark-node]'
+      );
+      if (!target || target.closest('[data-hutark-editor-ui="true"]')) {
+        setHoverBox(null);
+        return;
+      }
+      const r = target.getBoundingClientRect();
+      setHoverBox({
+        id: target.getAttribute('data-hutark-node') || '',
+        label: getFriendlyLabel(target),
+        rect: { top: r.top, left: r.left, width: r.width, height: r.height },
+      });
+    };
+
+    const handleClick = (e: MouseEvent) => {
+      const target = (e.target as HTMLElement)?.closest<HTMLElement>(
+        '[data-hutark-node]'
+      );
+      if (!target || target.closest('[data-hutark-editor-ui="true"]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      selectDomElement(target);
+    };
+
+    const handleDoubleClick = (e: MouseEvent) => {
+      const target = (e.target as HTMLElement)?.closest<HTMLElement>(
+        '[data-hutark-node]'
+      );
+      if (!target || target.children.length > 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const id = target.getAttribute('data-hutark-node');
+      if (!id) return;
+      target.contentEditable = 'true';
+      target.focus();
+      const finish = () => {
+        target.contentEditable = 'false';
+        const nextText = target.textContent || '';
+        visualOverrideStore.upsertElementOverride(pathname || '/', id, {
+          text: nextText,
+        });
+        selectDomElement(target);
+        target.removeEventListener('blur', finish);
+      };
+      target.addEventListener('blur', finish);
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const ds = dragStateRef.current;
+      if (!ds || !ds.active || !selectedElRef.current) return;
+      const dx = e.clientX - ds.startX;
+      const dy = e.clientY - ds.startY;
+      const el = selectedElRef.current;
+      if (ds.mode === 'drag') {
+        const nx = Math.round(ds.origX + dx);
+        const ny = Math.round(ds.origY + dy);
+        el.style.transform = `translate(${nx}px, ${ny}px)`;
+      } else {
+        const nw = Math.max(40, Math.round(ds.origW + dx));
+        const nh = Math.max(24, Math.round(ds.origH + dy));
+        el.style.width = `${nw}px`;
+        el.style.height = `${nh}px`;
+      }
+      const r = el.getBoundingClientRect();
+      setSelectedBox((prev) =>
+        prev
+          ? {
+              ...prev,
+              rect: { top: r.top, left: r.left, width: r.width, height: r.height },
+            }
+          : null
+      );
+    };
+
+    const handleMouseUp = (e: MouseEvent) => {
+      const ds = dragStateRef.current;
+      if (!ds || !ds.active) return;
+      ds.active = false;
+      const dx = e.clientX - ds.startX;
+      const dy = e.clientY - ds.startY;
+      if (ds.mode === 'drag') {
+        visualOverrideStore.upsertElementOverride(pathname || '/', ds.elementId, {
+          style: {
+            x: Math.round(ds.origX + dx),
+            y: Math.round(ds.origY + dy),
+          },
+        });
+      } else {
+        visualOverrideStore.upsertElementOverride(pathname || '/', ds.elementId, {
+          style: {
+            width: `${Math.max(40, Math.round(ds.origW + dx))}px`,
+            height: `${Math.max(24, Math.round(ds.origH + dy))}px`,
+          },
+        });
+      }
+      if (selectedElRef.current) selectDomElement(selectedElRef.current);
+    };
+
+    const handleScroll = () => {
+      if (selectedElRef.current) {
+        const r = selectedElRef.current.getBoundingClientRect();
+        setSelectedBox((prev) =>
+          prev
+            ? {
+                ...prev,
+                rect: {
+                  top: r.top,
+                  left: r.left,
+                  width: r.width,
+                  height: r.height,
+                },
+              }
+            : null
+        );
+      }
+    };
+
+    document.addEventListener('mouseover', handleMouseOver, true);
+    document.addEventListener('click', handleClick, true);
+    document.addEventListener('dblclick', handleDoubleClick, true);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      document.removeEventListener('mouseover', handleMouseOver, true);
+      document.removeEventListener('click', handleClick, true);
+      document.removeEventListener('dblclick', handleDoubleClick, true);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [isEditMode, pathname, selectDomElement]);
+
+  if (!isEditMode) return null;
+
+  return (
+    <div
+      data-hutark-editor-ui="true"
+      className="pointer-events-none fixed inset-0 z-[9999]"
+    >
+      {hoverBox && hoverBox.id !== selectedBox?.id && (
+        <div
+          style={{
+            top: hoverBox.rect.top,
+            left: hoverBox.rect.left,
+            width: hoverBox.rect.width,
+            height: hoverBox.rect.height,
+          }}
+          className="fixed border border-dashed border-blue-500 bg-blue-500/5"
+        >
+          <span className="absolute -top-5 left-0 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+            {hoverBox.label}
+          </span>
+        </div>
+      )}
+
+      {selectedBox && (
+        <div
+          style={{
+            top: selectedBox.rect.top,
+            left: selectedBox.rect.left,
+            width: selectedBox.rect.width,
+            height: selectedBox.rect.height,
+          }}
+          className="fixed border-2 border-blue-600 shadow-[0_0_0_1px_rgba(255,255,255,0.8)]"
+        >
+          <div className="pointer-events-auto absolute -top-7 left-0 flex items-center gap-1 rounded bg-blue-600 px-2 py-0.5 text-[11px] font-semibold text-white shadow">
+            <span>{selectedBox.label}</span>
+            <button
+              type="button"
+              title="Drag to move element"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const pageData = visualOverrideStore.getPageOverrides(
+                  pathname || '/',
+                  true
+                );
+                const cur = pageData.elements[selectedBox.id]?.style;
+                dragStateRef.current = {
+                  active: true,
+                  mode: 'drag',
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  origX: cur?.x || 0,
+                  origY: cur?.y || 0,
+                  origW: selectedBox.rect.width,
+                  origH: selectedBox.rect.height,
+                  elementId: selectedBox.id,
+                };
+              }}
+              className="ml-1 cursor-move rounded bg-white/20 px-1.5 py-0.5 text-[10px] hover:bg-white/30"
+            >
+              Move
+            </button>
+          </div>
+
+          {/* Corner Resize Handle */}
+          <div
+            title="Drag to resize"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              dragStateRef.current = {
+                active: true,
+                mode: 'resize',
+                startX: e.clientX,
+                startY: e.clientY,
+                origX: 0,
+                origY: 0,
+                origW: selectedBox.rect.width,
+                origH: selectedBox.rect.height,
+                elementId: selectedBox.id,
+              };
+            }}
+            className="pointer-events-auto absolute -bottom-1.5 -right-1.5 h-3.5 w-3.5 cursor-nwse-resize rounded-sm border border-white bg-blue-600 shadow"
+          />
+        </div>
+      )}
+    </div>
+  );
+}

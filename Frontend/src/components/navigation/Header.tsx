@@ -38,7 +38,7 @@ export default function Header() {
 
   const isLightHeader = isScrolled || activeMenu !== null;
 
-  if (pathname?.startsWith('/admin')) return null;
+  if (pathname?.startsWith('/admin/visual') || pathname?.startsWith('/admin/studio')) return null;
 
   return (
     <header

@@ -1,0 +1,1238 @@
+'use client';
+
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import {
+  ArrowLeft,
+  Monitor,
+  Laptop,
+  Tablet,
+  Smartphone,
+  Undo2,
+  Redo2,
+  Save,
+  Rocket,
+  Eye,
+  History,
+  RotateCcw,
+  Layers,
+  Plus,
+  Image as ImageIcon,
+  FileText,
+  Cpu,
+  Sliders,
+  CheckCircle2,
+  Upload,
+  X,
+  Trash2,
+} from 'lucide-react';
+import { PRODUCTS } from '@/data/products';
+import {
+  visualOverrideStore,
+  type VisualOverrideState,
+  type ElementOverride,
+} from '@/services/visualOverrideStore';
+import { studioStore, type StudioMediaAsset } from '@/services/studioStore';
+import type { PageTreeNode } from './VisualEditorBridge';
+
+type ViewportMode = 'desktop' | 'laptop' | 'tablet' | 'mobile';
+type LeftTab = 'pages' | 'layers' | 'add' | 'media';
+type RightTab = 'content' | 'media' | 'style' | 'position' | 'device';
+
+interface SelectedElementInfo {
+  id: string;
+  label: string;
+  tagName: string;
+  isMedia: boolean;
+  mediaType?: 'image' | 'video';
+  mediaUrl?: string;
+  text?: string;
+  computedStyle: {
+    color: string;
+    backgroundColor: string;
+    fontSize: number;
+    fontWeight: number;
+    textAlign: string;
+    borderRadius: number;
+    padding: number;
+    opacity: number;
+  };
+}
+
+const EXISTING_PAGES = [
+  { label: 'Home Page', route: '/' },
+  { label: 'About Us', route: '/about' },
+  { label: 'Products Fleet', route: '/products' },
+  { label: 'R & D / Technology', route: '/technology' },
+  { label: 'Contact Us', route: '/contact' },
+  { label: 'News & Events', route: '/news' },
+];
+
+const VIEWPORT_WIDTHS: Record<ViewportMode, string> = {
+  desktop: '100%',
+  laptop: '1200px',
+  tablet: '768px',
+  mobile: '390px',
+};
+
+interface LiveVisualEditorProps {
+  initialRoute?: string;
+}
+
+export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) {
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const [activeRoute, setActiveRoute] = useState(initialRoute);
+  const [viewport, setViewport] = useState<ViewportMode>('desktop');
+  const [leftTab, setLeftTab] = useState<LeftTab>('pages');
+  const [rightTab, setRightTab] = useState<RightTab>('content');
+  const [overrideState, setOverrideState] = useState<VisualOverrideState>(() =>
+    visualOverrideStore.getState()
+  );
+  const [pageTree, setPageTree] = useState<PageTreeNode[]>([]);
+  const [selectedEl, setSelectedEl] = useState<SelectedElementInfo | null>(null);
+  const [undoStack, setUndoStack] = useState<VisualOverrideState[]>([]);
+  const [redoStack, setRedoStack] = useState<VisualOverrideState[]>([]);
+  const [mediaAssets, setMediaAssets] = useState<StudioMediaAsset[]>(
+    () => studioStore.getState().mediaLibrary
+  );
+  const [newMediaUrl, setNewMediaUrl] = useState('');
+  const [newMediaType, setNewMediaType] = useState<'image' | 'video'>('image');
+  const [showHistory, setShowHistory] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const notify = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2600);
+  }, []);
+
+  useEffect(() => {
+    const unsub1 = visualOverrideStore.subscribe((next) => setOverrideState(next));
+    const unsub2 = studioStore.subscribe((st) => setMediaAssets(st.mediaLibrary));
+    return () => {
+      unsub1();
+      unsub2();
+    };
+  }, []);
+
+  // Listen to messages from VisualEditorBridge inside the iframe
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      const data = e.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'HUTARK_PAGE_TREE' && Array.isArray(data.tree)) {
+        setPageTree(data.tree);
+      } else if (data.type === 'HUTARK_ELEMENT_SELECTED' && data.element) {
+        setSelectedEl(data.element as SelectedElementInfo);
+        if (data.element.isMedia) {
+          setRightTab('media');
+        }
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  const refreshIframeOverrides = useCallback(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: 'HUTARK_REFRESH_OVERRIDES' },
+      window.location.origin
+    );
+  }, []);
+
+  const applyElementPatch = (patch: Partial<ElementOverride>) => {
+    if (!selectedEl) return;
+    setUndoStack((u) => [...u.slice(-24), overrideState]);
+    setRedoStack([]);
+    const next = visualOverrideStore.upsertElementOverride(
+      activeRoute,
+      selectedEl.id,
+      patch
+    );
+    setOverrideState(next);
+    refreshIframeOverrides();
+  };
+
+  const handleUndo = useCallback(() => {
+    if (undoStack.length === 0) return;
+    const prev = undoStack[undoStack.length - 1];
+    setUndoStack((u) => u.slice(0, -1));
+    setRedoStack((r) => [...r, overrideState]);
+    visualOverrideStore.saveDraft(prev);
+    refreshIframeOverrides();
+    notify('Undid change');
+  }, [undoStack, overrideState, refreshIframeOverrides, notify]);
+
+  const handleRedo = useCallback(() => {
+    if (redoStack.length === 0) return;
+    const next = redoStack[redoStack.length - 1];
+    setRedoStack((r) => r.slice(0, -1));
+    setUndoStack((u) => [...u, overrideState]);
+    visualOverrideStore.saveDraft(next);
+    refreshIframeOverrides();
+    notify('Redid change');
+  }, [redoStack, overrideState, refreshIframeOverrides, notify]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleUndo, handleRedo]);
+
+  const currentPageOverrides =
+    overrideState.draft[visualOverrideStore.normalizeRoute(activeRoute)] || {
+      elements: {},
+      inserted: [],
+    };
+  const currentOverride: ElementOverride | undefined = selectedEl
+    ? currentPageOverrides.elements[selectedEl.id]
+    : undefined;
+
+  const insertNewComponent = (
+    type: 'heading' | 'subheading' | 'paragraph' | 'button' | 'media' | 'card',
+    mediaType: 'image' | 'video' = 'image'
+  ) => {
+    const anchorId =
+      selectedEl?.id ||
+      pageTree.find((n) => n.tagName === 'section')?.id ||
+      pageTree[0]?.id;
+    if (!anchorId) {
+      notify('Wait for page to finish loading');
+      return;
+    }
+    const id = `ins-${Date.now().toString(36)}`;
+    visualOverrideStore.addInsertedElement(activeRoute, {
+      id,
+      anchorId,
+      position: 'after',
+      component: {
+        id,
+        type,
+        name: type,
+        content: {
+          text:
+            type === 'heading'
+              ? 'New Section Heading'
+              : type === 'subheading'
+                ? 'New Subheading'
+                : type === 'paragraph'
+                  ? 'New paragraph added visually to this existing HUTARK page.'
+                  : type === 'card'
+                    ? 'New Feature Card'
+                    : undefined,
+          subtext:
+            type === 'card'
+              ? 'Describe this capability or specification.'
+              : undefined,
+          buttonLabel: type === 'button' ? 'Learn More' : undefined,
+          buttonHref: type === 'button' ? '/contact' : undefined,
+          mediaType: type === 'media' ? mediaType : undefined,
+          mediaUrl:
+            type === 'media'
+              ? mediaType === 'video'
+                ? '/static/index/en/video/index2/index2_One-v1.mp4'
+                : '/assets/products/g1.png'
+              : undefined,
+          objectFit: 'cover',
+        },
+        style: {
+          fontSize: type === 'heading' ? 32 : 16,
+          fontWeight: type === 'heading' ? 700 : 400,
+          borderRadius: 16,
+        },
+      },
+    });
+    refreshIframeOverrides();
+    notify(`Added ${type} to ${activeRoute}`);
+  };
+
+  const handleUploadLocalMedia = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    Array.from(files).forEach((file) => {
+      const isVideo = file.type.startsWith('video/');
+      const reader = new FileReader();
+      reader.onload = () => {
+        const url = typeof reader.result === 'string' ? reader.result : '';
+        if (!url) return;
+        const asset: StudioMediaAsset = {
+          id: `media-${Date.now().toString(36)}`,
+          name: file.name,
+          url,
+          type: isVideo ? 'video' : 'image',
+          folder: 'Uploads',
+          uploadedAt: new Date().toISOString(),
+        };
+        const st = studioStore.getState();
+        studioStore.saveDraftState({
+          ...st,
+          mediaLibrary: [asset, ...st.mediaLibrary],
+        });
+        if (selectedEl) {
+          applyElementPatch({
+            mediaType: asset.type,
+            mediaUrl: asset.url,
+          });
+        }
+        notify(`Uploaded ${file.name}`);
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const iframeSrc = `${activeRoute}${
+    activeRoute.includes('?') ? '&' : '?'
+  }hutark_visual_edit=1`;
+
+  return (
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-950 text-slate-100">
+      {/* Top Toolbar */}
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-800 bg-slate-900 px-3">
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/admin"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Manual Admin
+          </Link>
+          <div className="hidden items-center gap-2 sm:flex">
+            <div className="relative h-6 w-5">
+              <Image
+                src="/images/hutark-mark.png"
+                alt="HUTARK"
+                fill
+                className="object-contain"
+              />
+            </div>
+            <span className="text-xs font-bold tracking-wider text-white">
+              VISUAL EDITOR
+            </span>
+          </div>
+
+          {/* Existing Page & Product Selector */}
+          <select
+            value={activeRoute}
+            onChange={(e) => {
+              setActiveRoute(e.target.value);
+              setSelectedEl(null);
+            }}
+            className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-white outline-none focus:border-blue-500"
+          >
+            <optgroup label="Existing Public Pages">
+              {EXISTING_PAGES.map((p) => (
+                <option key={p.route} value={p.route}>
+                  {p.label} ({p.route})
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Existing Robot Products">
+              {Object.values(PRODUCTS).map((prod) => (
+                <option key={prod.id} value={`/products/${prod.id}`}>
+                  {prod.name} (/products/{prod.id})
+                </option>
+              ))}
+            </optgroup>
+          </select>
+        </div>
+
+        {/* Viewport Switcher */}
+        <div className="hidden items-center rounded-lg border border-slate-700 bg-slate-800 p-0.5 md:flex">
+          {(
+            [
+              { id: 'desktop', icon: Monitor, label: 'Desktop' },
+              { id: 'laptop', icon: Laptop, label: 'Laptop' },
+              { id: 'tablet', icon: Tablet, label: 'Tablet' },
+              { id: 'mobile', icon: Smartphone, label: 'Mobile' },
+            ] as const
+          ).map((v) => {
+            const Icon = v.icon;
+            return (
+              <button
+                key={v.id}
+                type="button"
+                title={v.label}
+                onClick={() => setViewport(v.id)}
+                className={`rounded p-1.5 ${
+                  viewport === v.id
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            title="Undo (Ctrl+Z)"
+            disabled={undoStack.length === 0}
+            onClick={handleUndo}
+            className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-300 hover:text-white disabled:opacity-35"
+          >
+            <Undo2 className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            title="Redo (Ctrl+Y)"
+            disabled={redoStack.length === 0}
+            onClick={handleRedo}
+            className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-300 hover:text-white disabled:opacity-35"
+          >
+            <Redo2 className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            title="Version History"
+            onClick={() => setShowHistory(true)}
+            className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-300 hover:text-white"
+          >
+            <History className="h-4 w-4" />
+          </button>
+          <Link
+            href={activeRoute}
+            target="_blank"
+            className="hidden items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 sm:flex"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            Preview
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              visualOverrideStore.saveDraft(overrideState);
+              notify('Draft saved');
+            }}
+            className="hidden items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 sm:flex"
+          >
+            <Save className="h-3.5 w-3.5" />
+            Save
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const next = visualOverrideStore.publishAll(
+                `Published updates on ${activeRoute}`
+              );
+              setOverrideState(next);
+              notify('Published live to HUTARK website!');
+            }}
+            className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-blue-500"
+          >
+            <Rocket className="h-3.5 w-3.5" />
+            Publish
+          </button>
+        </div>
+      </header>
+
+      {/* Main Editor Body */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* Left Sidebar */}
+        <aside className="flex w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900">
+          <div className="grid grid-cols-4 border-b border-slate-800">
+            {(
+              [
+                { id: 'pages', icon: FileText, label: 'Pages' },
+                { id: 'layers', icon: Layers, label: 'Layers' },
+                { id: 'add', icon: Plus, label: 'Add' },
+                { id: 'media', icon: ImageIcon, label: 'Media' },
+              ] as const
+            ).map((t) => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setLeftTab(t.id)}
+                  className={`flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${
+                    leftTab === t.id
+                      ? 'border-b-2 border-blue-500 bg-slate-800/70 text-blue-400'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-3 text-xs">
+            {leftTab === 'pages' && (
+              <div className="space-y-4">
+                <div>
+                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Existing Pages
+                  </div>
+                  <div className="space-y-1">
+                    {EXISTING_PAGES.map((p) => (
+                      <button
+                        key={p.route}
+                        type="button"
+                        onClick={() => {
+                          setActiveRoute(p.route);
+                          setSelectedEl(null);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left ${
+                          activeRoute === p.route
+                            ? 'bg-blue-600/20 font-semibold text-blue-300'
+                            : 'text-slate-300 hover:bg-slate-800'
+                        }`}
+                      >
+                        <span>{p.label}</span>
+                        <span className="text-[10px] text-slate-500">
+                          {p.route}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-2 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <Cpu className="h-3 w-3" />
+                    Product Pages ({Object.keys(PRODUCTS).length})
+                  </div>
+                  <div className="space-y-1">
+                    {Object.values(PRODUCTS).map((prod) => {
+                      const route = `/products/${prod.id}`;
+                      return (
+                        <button
+                          key={prod.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveRoute(route);
+                            setSelectedEl(null);
+                          }}
+                          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left ${
+                            activeRoute === route
+                              ? 'bg-blue-600/20 font-semibold text-blue-300'
+                              : 'text-slate-300 hover:bg-slate-800'
+                          }`}
+                        >
+                          <span>{prod.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {leftTab === 'layers' && (
+              <div className="space-y-1">
+                <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Live Page Elements ({pageTree.length})
+                </div>
+                {pageTree.map((node) => (
+                  <button
+                    key={node.id}
+                    type="button"
+                    onClick={() => {
+                      iframeRef.current?.contentWindow?.postMessage(
+                        { type: 'HUTARK_SELECT_NODE', id: node.id },
+                        window.location.origin
+                      );
+                    }}
+                    className={`block w-full truncate rounded px-2 py-1 text-left text-[11px] ${
+                      selectedEl?.id === node.id
+                        ? 'bg-blue-600 text-white'
+                        : node.depth === 0
+                          ? 'font-semibold text-slate-200 hover:bg-slate-800'
+                          : 'pl-4 text-slate-400 hover:bg-slate-800 hover:text-white'
+                    }`}
+                  >
+                    {node.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {leftTab === 'add' && (
+              <div className="space-y-3">
+                <p className="text-[11px] text-slate-400">
+                  Insert a new component into{' '}
+                  <span className="font-semibold text-white">{activeRoute}</span>{' '}
+                  below the selected element:
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => insertNewComponent('heading')}
+                    className="rounded-lg border border-slate-700 bg-slate-800 p-2 text-left hover:border-blue-500"
+                  >
+                    + Heading
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertNewComponent('subheading')}
+                    className="rounded-lg border border-slate-700 bg-slate-800 p-2 text-left hover:border-blue-500"
+                  >
+                    + Subheading
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertNewComponent('paragraph')}
+                    className="rounded-lg border border-slate-700 bg-slate-800 p-2 text-left hover:border-blue-500"
+                  >
+                    + Paragraph
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertNewComponent('button')}
+                    className="rounded-lg border border-slate-700 bg-slate-800 p-2 text-left hover:border-blue-500"
+                  >
+                    + Button
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertNewComponent('media', 'image')}
+                    className="rounded-lg border border-slate-700 bg-slate-800 p-2 text-left hover:border-blue-500"
+                  >
+                    + Image
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertNewComponent('media', 'video')}
+                    className="rounded-lg border border-slate-700 bg-slate-800 p-2 text-left hover:border-blue-500"
+                  >
+                    + Video
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertNewComponent('card')}
+                    className="col-span-2 rounded-lg border border-slate-700 bg-slate-800 p-2 text-left hover:border-blue-500"
+                  >
+                    + Feature Card
+                  </button>
+                </div>
+
+                {currentPageOverrides.inserted.length > 0 && (
+                  <div className="pt-3">
+                    <div className="mb-1.5 text-[11px] font-semibold uppercase text-slate-400">
+                      Inserted on This Page
+                    </div>
+                    <div className="space-y-1">
+                      {currentPageOverrides.inserted.map((ins) => (
+                        <div
+                          key={ins.id}
+                          className="flex items-center justify-between rounded border border-slate-800 bg-slate-800/40 px-2 py-1"
+                        >
+                          <span className="capitalize">{ins.component.type}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              visualOverrideStore.removeInsertedElement(
+                                activeRoute,
+                                ins.id
+                              );
+                              refreshIframeOverrides();
+                            }}
+                            className="text-rose-400 hover:text-rose-300"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {leftTab === 'media' && (
+              <div className="space-y-3">
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-600 bg-slate-800/50 py-3 text-xs font-medium text-slate-300 hover:border-blue-500 hover:text-white">
+                  <Upload className="h-4 w-4" />
+                  Upload Image / Video
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => handleUploadLocalMedia(e.target.files)}
+                  />
+                </label>
+
+                <div className="flex gap-1">
+                  <input
+                    value={newMediaUrl}
+                    onChange={(e) => setNewMediaUrl(e.target.value)}
+                    placeholder="Paste URL..."
+                    className="flex-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-white"
+                  />
+                  <select
+                    value={newMediaType}
+                    onChange={(e) =>
+                      setNewMediaType(e.target.value as 'image' | 'video')
+                    }
+                    className="rounded border border-slate-700 bg-slate-800 px-1 text-[11px]"
+                  >
+                    <option value="image">Img</option>
+                    <option value="video">Vid</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!newMediaUrl.trim()) return;
+                      if (selectedEl) {
+                        applyElementPatch({
+                          mediaType: newMediaType,
+                          mediaUrl: newMediaUrl.trim(),
+                        });
+                        setNewMediaUrl('');
+                        notify('Applied media to selected element');
+                      } else {
+                        notify('Select an image/video on the page first');
+                      }
+                    }}
+                    className="rounded bg-blue-600 px-2 text-[11px] font-semibold text-white"
+                  >
+                    Apply
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  {mediaAssets.map((asset) => (
+                    <button
+                      key={asset.id}
+                      type="button"
+                      onClick={() => {
+                        if (!selectedEl) {
+                          notify('Select an element on the page first');
+                          return;
+                        }
+                        applyElementPatch({
+                          mediaType: asset.type,
+                          mediaUrl: asset.url,
+                        });
+                        notify(`Applied ${asset.type} to ${selectedEl.label}`);
+                      }}
+                      className="overflow-hidden rounded-lg border border-slate-800 bg-slate-800/40 text-left hover:border-blue-500"
+                    >
+                      <div className="h-16 bg-slate-950">
+                        {asset.type === 'video' ? (
+                          <div className="flex h-full items-center justify-center text-[10px] text-blue-400">
+                            VIDEO
+                          </div>
+                        ) : (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={asset.url}
+                            alt={asset.name}
+                            className="h-full w-full object-cover"
+                          />
+                        )}
+                      </div>
+                      <div className="truncate px-1.5 py-1 text-[10px] text-slate-300">
+                        {asset.name}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* Center Live Website Canvas */}
+        <main className="flex-1 overflow-auto bg-slate-950 p-4">
+          <div
+            style={{ width: VIEWPORT_WIDTHS[viewport] }}
+            className="mx-auto h-full min-h-[78vh] overflow-hidden rounded-xl border border-slate-800 bg-white shadow-2xl transition-all"
+          >
+            <iframe
+              ref={iframeRef}
+              key={iframeSrc}
+              src={iframeSrc}
+              title="HUTARK Live Visual Canvas"
+              className="h-full w-full border-0"
+            />
+          </div>
+        </main>
+
+        {/* Right Properties Inspector */}
+        <aside className="flex w-80 shrink-0 flex-col border-l border-slate-800 bg-slate-900">
+          <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+              <Sliders className="h-3.5 w-3.5 text-blue-400" />
+              <span>Inspector</span>
+            </div>
+            {selectedEl && (
+              <button
+                type="button"
+                onClick={() => {
+                  visualOverrideStore.resetElementOverride(
+                    activeRoute,
+                    selectedEl.id
+                  );
+                  refreshIframeOverrides();
+                  notify('Reset element to original');
+                }}
+                className="flex items-center gap-1 rounded bg-slate-800 px-2 py-1 text-[10px] text-slate-300 hover:text-white"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset Element
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-5 border-b border-slate-800 text-[11px]">
+            {(['content', 'media', 'style', 'position', 'device'] as const).map(
+              (tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setRightTab(tab)}
+                  className={`py-2 capitalize ${
+                    rightTab === tab
+                      ? 'border-b-2 border-blue-500 text-blue-400 font-semibold'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {tab}
+                </button>
+              )
+            )}
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 text-xs">
+            {!selectedEl ? (
+              <div className="rounded-xl border border-slate-800 bg-slate-800/30 p-4 text-center text-slate-400">
+                Click any heading, paragraph, button, image, video, card, or
+                section on the live website to inspect and edit it. Double-click
+                text to edit inline.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="rounded-lg border border-slate-800 bg-slate-800/50 px-3 py-2">
+                  <div className="font-semibold text-white">
+                    {selectedEl.label}
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    ID: {selectedEl.id} • &lt;{selectedEl.tagName}&gt;
+                  </div>
+                </div>
+
+                {rightTab === 'content' && (
+                  <div className="space-y-3">
+                    {selectedEl.text !== undefined ? (
+                      <label className="block space-y-1">
+                        <span className="text-slate-400">Text Content</span>
+                        <textarea
+                          rows={4}
+                          value={currentOverride?.text ?? selectedEl.text}
+                          onChange={(e) =>
+                            applyElementPatch({ text: e.target.value })
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-800 p-2.5 text-white"
+                        />
+                      </label>
+                    ) : (
+                      <p className="text-slate-400">
+                        This container has nested elements. Click an inner text
+                        node or use Style / Position tabs.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {rightTab === 'media' && (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['image', 'video'] as const).map((mt) => (
+                        <button
+                          key={mt}
+                          type="button"
+                          onClick={() => applyElementPatch({ mediaType: mt })}
+                          className={`rounded-lg border py-2 font-semibold capitalize ${
+                            (currentOverride?.mediaType ||
+                              selectedEl.mediaType ||
+                              'image') === mt
+                              ? 'border-blue-500 bg-blue-600/20 text-blue-300'
+                              : 'border-slate-700 bg-slate-800 text-slate-400'
+                          }`}
+                        >
+                          {mt}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="block space-y-1">
+                      <span className="text-slate-400">Media URL</span>
+                      <input
+                        value={
+                          currentOverride?.mediaUrl ?? selectedEl.mediaUrl ?? ''
+                        }
+                        onChange={(e) =>
+                          applyElementPatch({ mediaUrl: e.target.value })
+                        }
+                        placeholder="https://... or /uploads/..."
+                        className="w-full rounded border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-white"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-slate-400">Object Fit</span>
+                      <select
+                        value={currentOverride?.objectFit || 'cover'}
+                        onChange={(e) =>
+                          applyElementPatch({
+                            objectFit: e.target.value as 'cover' | 'contain',
+                          })
+                        }
+                        className="w-full rounded border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-white"
+                      >
+                        <option value="cover">Cover</option>
+                        <option value="contain">Contain</option>
+                      </select>
+                    </label>
+                  </div>
+                )}
+
+                {rightTab === 'style' && (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="space-y-1">
+                        <span className="text-slate-400">Text Color</span>
+                        <input
+                          type="color"
+                          value={
+                            currentOverride?.style?.color ||
+                            selectedEl.computedStyle.color
+                          }
+                          onChange={(e) =>
+                            applyElementPatch({
+                              style: { color: e.target.value },
+                            })
+                          }
+                          className="h-8 w-full cursor-pointer rounded border border-slate-700 bg-transparent"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-slate-400">Background</span>
+                        <input
+                          type="color"
+                          value={
+                            currentOverride?.style?.backgroundColor ||
+                            selectedEl.computedStyle.backgroundColor
+                          }
+                          onChange={(e) =>
+                            applyElementPatch({
+                              style: { backgroundColor: e.target.value },
+                            })
+                          }
+                          className="h-8 w-full cursor-pointer rounded border border-slate-700 bg-transparent"
+                        />
+                      </label>
+                    </div>
+                    <label className="block space-y-1">
+                      <span className="text-slate-400">
+                        Background Gradient (CSS)
+                      </span>
+                      <input
+                        value={currentOverride?.style?.backgroundGradient || ''}
+                        onChange={(e) =>
+                          applyElementPatch({
+                            style: { backgroundGradient: e.target.value },
+                          })
+                        }
+                        placeholder="linear-gradient(135deg, #0f172a, #1d4ed8)"
+                        className="w-full rounded border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-white"
+                      />
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="space-y-1">
+                        <span className="text-slate-400">Font Size (px)</span>
+                        <input
+                          type="number"
+                          value={
+                            currentOverride?.style?.fontSize ??
+                            selectedEl.computedStyle.fontSize
+                          }
+                          onChange={(e) =>
+                            applyElementPatch({
+                              style: { fontSize: Number(e.target.value) || 16 },
+                            })
+                          }
+                          className="w-full rounded border border-slate-700 bg-slate-800 px-2 py-1 text-white"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-slate-400">Radius (px)</span>
+                        <input
+                          type="number"
+                          value={
+                            currentOverride?.style?.borderRadius ??
+                            selectedEl.computedStyle.borderRadius
+                          }
+                          onChange={(e) =>
+                            applyElementPatch({
+                              style: {
+                                borderRadius: Number(e.target.value) || 0,
+                              },
+                            })
+                          }
+                          className="w-full rounded border border-slate-700 bg-slate-800 px-2 py-1 text-white"
+                        />
+                      </label>
+                    </div>
+                    <label className="block space-y-1">
+                      <span className="text-slate-400">Opacity</span>
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        value={
+                          currentOverride?.style?.opacity ??
+                          selectedEl.computedStyle.opacity
+                        }
+                        onChange={(e) =>
+                          applyElementPatch({
+                            style: { opacity: Number(e.target.value) },
+                          })
+                        }
+                        className="w-full"
+                      />
+                    </label>
+                  </div>
+                )}
+
+                {rightTab === 'position' && (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="space-y-1">
+                        <span className="text-slate-400">X Offset (px)</span>
+                        <input
+                          type="number"
+                          value={currentOverride?.style?.x || 0}
+                          onChange={(e) =>
+                            applyElementPatch({
+                              style: { x: Number(e.target.value) || 0 },
+                            })
+                          }
+                          className="w-full rounded border border-slate-700 bg-slate-800 px-2 py-1 text-white"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-slate-400">Y Offset (px)</span>
+                        <input
+                          type="number"
+                          value={currentOverride?.style?.y || 0}
+                          onChange={(e) =>
+                            applyElementPatch({
+                              style: { y: Number(e.target.value) || 0 },
+                            })
+                          }
+                          className="w-full rounded border border-slate-700 bg-slate-800 px-2 py-1 text-white"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-slate-400">Width</span>
+                        <input
+                          value={currentOverride?.style?.width || ''}
+                          placeholder="auto / 320px"
+                          onChange={(e) =>
+                            applyElementPatch({
+                              style: { width: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-slate-700 bg-slate-800 px-2 py-1 text-white"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-slate-400">Height</span>
+                        <input
+                          value={currentOverride?.style?.height || ''}
+                          placeholder="auto / 240px"
+                          onChange={(e) =>
+                            applyElementPatch({
+                              style: { height: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-slate-700 bg-slate-800 px-2 py-1 text-white"
+                        />
+                      </label>
+                    </div>
+                    <label className="flex items-center gap-2 text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(currentOverride?.style?.hidden)}
+                        onChange={(e) =>
+                          applyElementPatch({
+                            style: { hidden: e.target.checked },
+                          })
+                        }
+                      />
+                      Hide / Remove this element
+                    </label>
+                  </div>
+                )}
+
+                {rightTab === 'device' && (
+                  <div className="space-y-3">
+                    <p className="text-[11px] text-slate-400">
+                      Override position &amp; visibility specifically on Mobile
+                      without affecting Desktop:
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="space-y-1">
+                        <span className="text-slate-400">Mobile X (px)</span>
+                        <input
+                          type="number"
+                          value={currentOverride?.responsive?.mobile?.x || 0}
+                          onChange={(e) =>
+                            applyElementPatch({
+                              responsive: {
+                                mobile: {
+                                  ...(currentOverride?.responsive?.mobile || {}),
+                                  x: Number(e.target.value) || 0,
+                                },
+                              },
+                            })
+                          }
+                          className="w-full rounded border border-slate-700 bg-slate-800 px-2 py-1 text-white"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-slate-400">Mobile Y (px)</span>
+                        <input
+                          type="number"
+                          value={currentOverride?.responsive?.mobile?.y || 0}
+                          onChange={(e) =>
+                            applyElementPatch({
+                              responsive: {
+                                mobile: {
+                                  ...(currentOverride?.responsive?.mobile || {}),
+                                  y: Number(e.target.value) || 0,
+                                },
+                              },
+                            })
+                          }
+                          className="w-full rounded border border-slate-700 bg-slate-800 px-2 py-1 text-white"
+                        />
+                      </label>
+                    </div>
+                    <label className="flex items-center gap-2 text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(
+                          currentOverride?.responsive?.mobile?.hidden
+                        )}
+                        onChange={(e) =>
+                          applyElementPatch({
+                            responsive: {
+                              mobile: {
+                                ...(currentOverride?.responsive?.mobile || {}),
+                                hidden: e.target.checked,
+                              },
+                            },
+                          })
+                        }
+                      />
+                      Hide on Mobile Only
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-6 border-t border-slate-800 pt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    confirm(
+                      `Reset all visual edits on ${activeRoute} back to original?`
+                    )
+                  ) {
+                    visualOverrideStore.resetPage(activeRoute);
+                    refreshIframeOverrides();
+                    notify('Reset page to original');
+                  }
+                }}
+                className="w-full rounded-lg border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+              >
+                Reset Current Page to Original
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Version History Modal */}
+      {showHistory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">
+                Published Version History
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowHistory(false)}
+                className="text-slate-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="max-h-80 space-y-2 overflow-y-auto">
+              {overrideState.versions.length === 0 ? (
+                <p className="text-xs text-slate-400">
+                  No published snapshots yet. Click Publish to create v1.
+                </p>
+              ) : (
+                overrideState.versions.map((ver) => (
+                  <div
+                    key={ver.id}
+                    className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-800/40 p-3 text-xs"
+                  >
+                    <div>
+                      <div className="font-semibold text-white">
+                        v{ver.versionNumber} — {ver.summary}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {new Date(ver.createdAt).toLocaleString()}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        visualOverrideStore.restoreVersion(ver.id);
+                        refreshIframeOverrides();
+                        setShowHistory(false);
+                        notify(`Restored draft to v${ver.versionNumber}`);
+                      }}
+                      className="rounded-lg bg-blue-600 px-3 py-1.5 text-[11px] font-semibold text-white"
+                    >
+                      Restore
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-slate-900 px-4 py-2.5 text-xs font-medium text-emerald-300 shadow-2xl">
+          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

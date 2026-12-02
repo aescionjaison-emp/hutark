@@ -10,7 +10,7 @@ export default function Footer() {
   const pathname = usePathname();
   const [activeQrModal, setActiveQrModal] = useState<string | null>(null);
 
-  if (pathname?.startsWith('/admin')) return null;
+  if (pathname?.startsWith('/admin/visual') || pathname?.startsWith('/admin/studio')) return null;
 
   const scrollToTop = () => {
     if (typeof window !== 'undefined') {

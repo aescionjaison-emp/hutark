@@ -3,6 +3,7 @@ import '../styles/globals.css';
 import Header from '../components/navigation/Header';
 import Footer from '../components/layout/Footer';
 import FirebaseAnalytics from '../components/shared/FirebaseAnalytics';
+import { VisualEditorBridge } from '../components/studio/VisualEditorBridge';
 
 export const metadata: Metadata = {
   title: 'HUTARK — General-Purpose Embodied Artificial Intelligence & Humanoid Robotics',
@@ -24,6 +25,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="min-h-screen flex flex-col bg-white text-[#333333] selection:bg-[#0062c5] selection:text-white">
         <FirebaseAnalytics />
+        <VisualEditorBridge />
         <Header />
         <main className="flex-1 w-full bg-white">
           {children}
