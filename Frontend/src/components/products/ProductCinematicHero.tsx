@@ -69,7 +69,9 @@ export default function ProductCinematicHero({
         hv.includes('/uploads/') ||
         hv.startsWith('/static/') ||
         hv.startsWith('data:video');
-      items.push({ src: hv, isDirect, title });
+      if (isDirect) {
+        items.push({ src: hv, isDirect: true, title });
+      }
     };
 
     addVideo(product.heroVideo, `${product.name} Overview`);
@@ -83,24 +85,24 @@ export default function ProductCinematicHero({
       });
     }
 
-    if (product.youtubeVideos && product.youtubeVideos.length > 0) {
-      product.youtubeVideos.forEach((yv) => {
-        if (yv.id) {
-          items.push({
-            src: yv.id,
-            isDirect: false,
-            title: yv.title || product.name,
-          });
-        }
-      });
-    }
-
     if (items.length === 0) {
-      items.push({
-        src: 'M3_Jb_5zT9I',
-        isDirect: false,
-        title: `${product.name} Showcase`,
-      });
+      items.push(
+        {
+          src: '/static/index/en/video/index2/index2_One-v1.mp4',
+          isDirect: true,
+          title: `${product.name} Locomotion`,
+        },
+        {
+          src: '/static/index/en/video/index2/index2_One-v2.mp4',
+          isDirect: true,
+          title: `${product.name} Interaction`,
+        },
+        {
+          src: '/static/index/en/video/index2/index2_One-v3.mp4',
+          isDirect: true,
+          title: `${product.name} Manipulation`,
+        }
+      );
     }
 
     return items;
@@ -269,6 +271,8 @@ export default function ProductCinematicHero({
                   {currentVideo.isDirect ? (
                     <video
                       key={currentVideo.src}
+                      data-hutark-id="product-hero-video"
+                      data-hutark-label={`${product.name} Video`}
                       src={currentVideo.src}
                       controls
                       autoPlay
