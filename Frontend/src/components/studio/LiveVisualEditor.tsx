@@ -85,6 +85,7 @@ interface LiveVisualEditorProps {
 export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [activeRoute, setActiveRoute] = useState(initialRoute);
+  const [iframeTargetRoute, setIframeTargetRoute] = useState(initialRoute);
   const [viewport, setViewport] = useState<ViewportMode>('desktop');
   const [leftTab, setLeftTab] = useState<LeftTab>('pages');
   const [rightTab, setRightTab] = useState<RightTab>('content');
@@ -132,6 +133,9 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
         if (data.element.isMedia) {
           setRightTab('media');
         }
+      } else if (data.type === 'HUTARK_ROUTE_CHANGED' && typeof data.route === 'string') {
+        setActiveRoute(data.route);
+        setSelectedEl(null);
       }
     };
     window.addEventListener('message', onMessage);
@@ -293,8 +297,8 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
     });
   };
 
-  const iframeSrc = `${activeRoute}${
-    activeRoute.includes('?') ? '&' : '?'
+  const iframeSrc = `${iframeTargetRoute}${
+    iframeTargetRoute.includes('?') ? '&' : '?'
   }hutark_visual_edit=1`;
 
   return (
@@ -328,6 +332,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
             value={activeRoute}
             onChange={(e) => {
               setActiveRoute(e.target.value);
+              setIframeTargetRoute(e.target.value);
               setSelectedEl(null);
             }}
             className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-white outline-none focus:border-blue-500"
@@ -530,6 +535,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                         type="button"
                         onClick={() => {
                           setActiveRoute(p.route);
+                          setIframeTargetRoute(p.route);
                           setSelectedEl(null);
                         }}
                         className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left ${
@@ -561,6 +567,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                           type="button"
                           onClick={() => {
                             setActiveRoute(route);
+                            setIframeTargetRoute(route);
                             setSelectedEl(null);
                           }}
                           className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left ${

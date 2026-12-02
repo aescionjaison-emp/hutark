@@ -107,6 +107,7 @@ export function VisualEditorBridge() {
   const [isInteractMode, setIsInteractMode] = useState(false);
   const [selectedBox, setSelectedBox] = useState<SelectedBox | null>(null);
   const [dragDropTargetId, setDragDropTargetId] = useState<string | null>(null);
+  const bypassClickRef = useRef(false);
   const [hoverBox, setHoverBox] = useState<{
     id: string;
     label: string;
@@ -125,7 +126,7 @@ export function VisualEditorBridge() {
     elementId: string;
   } | null>(null);
 
-  // Detect ?hutark_visual_edit=1 + authenticated admin
+  // Detect ?hutark_visual_edit=1 or active iframe edit session + authenticated admin
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (pathname?.startsWith('/admin')) {
@@ -134,8 +135,23 @@ export function VisualEditorBridge() {
     }
     const params = new URLSearchParams(window.location.search);
     const wantsEdit = params.get('hutark_visual_edit') === '1';
-    if (wantsEdit && adminAuth.isAuthenticated()) {
+    const inIframe = window.self !== window.top;
+    if (wantsEdit && inIframe) {
+      sessionStorage.setItem('hutark_visual_edit_iframe', '1');
+    } else if (!inIframe && !wantsEdit) {
+      sessionStorage.removeItem('hutark_visual_edit_iframe');
+    }
+    const hasIframeSession =
+      inIframe && sessionStorage.getItem('hutark_visual_edit_iframe') === '1';
+
+    if ((wantsEdit || hasIframeSession) && adminAuth.isAuthenticated()) {
       setIsEditMode(true);
+      if (inIframe && window.parent !== window) {
+        window.parent.postMessage(
+          { type: 'HUTARK_ROUTE_CHANGED', route: pathname || '/' },
+          window.location.origin
+        );
+      }
     } else {
       setIsEditMode(false);
     }
@@ -512,7 +528,7 @@ export function VisualEditorBridge() {
     };
 
     const handleClick = (e: MouseEvent) => {
-      if (isInteractMode || e.altKey) return;
+      if (isInteractMode || e.altKey || bypassClickRef.current) return;
       const target = (e.target as HTMLElement)?.closest<HTMLElement>(
         '[data-hutark-node]'
       );
@@ -735,28 +751,26 @@ export function VisualEditorBridge() {
           }}
           className="fixed border-2 border-blue-600 shadow-[0_0_0_1px_rgba(255,255,255,0.8)]"
         >
-          <div className="pointer-events-auto absolute -top-7 left-0 flex items-center gap-1 rounded bg-blue-600 px-2 py-0.5 text-[11px] font-semibold text-white shadow">
+          <div className="pointer-events-auto absolute -top-8 left-0 flex items-center gap-1 whitespace-nowrap rounded bg-blue-600 px-2 py-1 text-[11px] font-semibold text-white shadow-lg">
             <span>{selectedBox.label}</span>
             <button
               type="button"
-              title="Trigger real button click (or Alt+Click)"
+              title="Click / Open this button or link (or Alt+Click)"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 const el = selectedElRef.current;
                 if (!el) return;
-                setIsInteractMode(true);
+                bypassClickRef.current = true;
+                el.click();
                 setTimeout(() => {
-                  el.click();
-                  setTimeout(() => {
-                    setIsInteractMode(false);
-                    applyAllOverrides();
-                  }, 120);
-                }, 0);
+                  bypassClickRef.current = false;
+                  applyAllOverrides();
+                }, 150);
               }}
-              className="ml-1 rounded bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-white hover:bg-emerald-400"
+              className="ml-1 rounded bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-emerald-400"
             >
-              Click
+              Click / Open
             </button>
             <button
               type="button"
