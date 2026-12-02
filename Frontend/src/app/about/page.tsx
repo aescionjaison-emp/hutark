@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { siteContentStore, FullSiteContent, OpenRole } from '../../services/siteContentStore';
 import { inquiryStore } from '../../services/inquiryStore';
+import ResumeDropzone, { ResumeFileValue } from '../../components/common/ResumeDropzone';
 
 const VALUE_ICONS = [Sparkles, Rocket, Users, Box, GraduationCap];
 
@@ -53,6 +54,7 @@ export default function AboutPage() {
     portfolioUrl: '',
     coverNote: '',
   });
+  const [resumeFile, setResumeFile] = useState<ResumeFileValue | null>(null);
 
   useEffect(() => {
     setAboutData(siteContentStore.getSiteContent().about);
@@ -1103,7 +1105,8 @@ export default function AboutPage() {
                           industry: applyingRole.location,
                           message: [
                             `Role: ${applyingRole.title} (${applyingRole.department})`,
-                            appForm.portfolioUrl ? `Resume / LinkedIn / GitHub: ${appForm.portfolioUrl}` : null,
+                            resumeFile ? `Resume File: ${resumeFile.name} (${resumeFile.type})` : null,
+                            appForm.portfolioUrl ? `Portfolio / LinkedIn / GitHub: ${appForm.portfolioUrl}` : null,
                             appForm.coverNote ? `Relevant Experience: ${appForm.coverNote}` : null,
                           ]
                             .filter(Boolean)
@@ -1118,6 +1121,7 @@ export default function AboutPage() {
                         setTimeout(() => {
                           setApplyingRole(null);
                           setAppSubmitted(false);
+                          setResumeFile(null);
                           setAppForm({
                             name: '',
                             email: '',
@@ -1186,13 +1190,12 @@ export default function AboutPage() {
 
                       <div>
                         <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
-                          Resume / LinkedIn / GitHub URL *
+                          LinkedIn / GitHub / Portfolio URL (Optional)
                         </label>
                         <div className="relative">
                           <LinkIcon className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                           <input
                             type="url"
-                            required
                             value={appForm.portfolioUrl}
                             onChange={(e) => setAppForm({ ...appForm, portfolioUrl: e.target.value })}
                             placeholder="https://linkedin.com/in/..."
@@ -1201,6 +1204,8 @@ export default function AboutPage() {
                         </div>
                       </div>
                     </div>
+
+                    <ResumeDropzone value={resumeFile} onChange={setResumeFile} />
 
                     <div>
                       <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">

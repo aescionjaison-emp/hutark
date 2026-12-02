@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { siteContentStore } from '../../services/siteContentStore';
 import { inquiryStore } from '../../services/inquiryStore';
+import ResumeDropzone, { ResumeFileValue } from '../../components/common/ResumeDropzone';
 
 const TECH_PILLARS = [
   {
@@ -92,6 +93,7 @@ export default function TechnologyPage() {
     portfolioUrl: '',
     experience: '',
   });
+  const [resumeFile, setResumeFile] = useState<ResumeFileValue | null>(null);
 
   useEffect(() => {
     const unsub = siteContentStore.subscribe((content) => {
@@ -124,6 +126,7 @@ export default function TechnologyPage() {
         industry: 'R&D & Innovation',
         message: [
           `Target Area: ${form.role}`,
+          resumeFile ? `Resume File: ${resumeFile.name} (${resumeFile.type})` : null,
           form.portfolioUrl ? `Portfolio / LinkedIn: ${form.portfolioUrl}` : null,
           form.experience ? `Experience & Summary: ${form.experience}` : null,
         ]
@@ -139,6 +142,7 @@ export default function TechnologyPage() {
       setTimeout(() => {
         setIsInterviewOpen(false);
         setSubmitted(false);
+        setResumeFile(null);
         setForm({
           name: '',
           email: '',
@@ -394,9 +398,11 @@ export default function TechnologyPage() {
                     </div>
                   </div>
 
+                  <ResumeDropzone value={resumeFile} onChange={setResumeFile} />
+
                   <div>
                     <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
-                      Resume / GitHub / LinkedIn / Google Scholar Link
+                      GitHub / LinkedIn / Google Scholar Link (Optional)
                     </label>
                     <div className="relative">
                       <LinkIcon className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
