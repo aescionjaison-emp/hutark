@@ -108,10 +108,7 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
           <div className="max-w-[1280px] w-[90%] mx-auto">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div>
-                <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#0062c5]">
-                  Explore More
-                </span>
-                <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold text-[#111111] tracking-tight">
+                <h2 className="text-2xl sm:text-3xl font-bold text-[#111111] tracking-tight">
                   Related Products
                 </h2>
               </div>
@@ -142,10 +139,7 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
                   </div>
                   <div className="p-6 flex-1 flex flex-col justify-between space-y-3">
                     <div>
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0062c5]">
-                        {rel.series}
-                      </span>
-                      <h3 className="mt-1 text-lg font-bold text-[#111111] group-hover:text-[#0062c5] transition-colors">
+                      <h3 className="text-lg font-bold text-[#111111] group-hover:text-[#0062c5] transition-colors">
                         {rel.name}
                       </h3>
                       <p className="mt-1.5 text-xs sm:text-sm text-gray-600 line-clamp-2 leading-relaxed">

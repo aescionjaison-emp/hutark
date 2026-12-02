@@ -608,7 +608,7 @@ export default function AboutPage() {
                             key={`${selectedYear}-ev-${idx}`}
                             className={idx > 0 ? 'pt-3 border-t border-white/15' : ''}
                           >
-                            <div className="inline-flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#60a5fa] mb-1.5 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
+                            <div className="inline-flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-white/65 mb-1.5 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
                               <span>{selectedYear}</span>
                               {ev.month && <span>· {ev.month}</span>}
                             </div>

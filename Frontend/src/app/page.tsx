@@ -250,9 +250,6 @@ export default function HomePage() {
                 {/* Content Overlay (.content-wrapper) */}
                 <div className="absolute inset-0 flex flex-col justify-end p-8 sm:p-14 lg:p-20 z-10 text-white text-center sm:text-left">
                   <div className="max-w-3xl space-y-4">
-                    <span className="inline-block text-xs font-semibold uppercase tracking-widest text-cyan-400">
-                      0{idx + 1} // {item.subtitle}
-                    </span>
                     <h3 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white drop-shadow-md">
                       {item.title}
                     </h3>

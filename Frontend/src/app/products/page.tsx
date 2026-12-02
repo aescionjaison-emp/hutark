@@ -306,10 +306,6 @@ export default function ProductsPage() {
         <section className="py-16 bg-white border-t border-b border-gray-200/90">
           <div className="site-container space-y-10">
             <div className="max-w-3xl space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#0062c5] text-xs font-bold tracking-wider uppercase">
-                <Cpu className="w-3.5 h-3.5" />
-                <span>{content.handsSubheading || 'End-Effector Manipulation Hardware'}</span>
-              </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
                 {content.handsHeading || 'AGILINK Dexterous Hands Series'}
               </h2>
@@ -361,9 +357,6 @@ export default function ProductsPage() {
         <div className="site-container">
           <div className="bg-gradient-to-r from-gray-900 via-[#10192e] to-gray-900 text-white rounded-3xl p-8 sm:p-12 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="space-y-3 max-w-2xl">
-              <span className="text-xs font-bold text-cyan-400 uppercase tracking-widest block">
-                {content.ctaBadge || 'Enterprise & Research Acquisition'}
-              </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
                 {content.ctaHeading || 'Procure Evaluation Kits or Deploy Volume Fleets'}
               </h2>

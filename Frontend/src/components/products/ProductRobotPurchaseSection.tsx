@@ -318,9 +318,6 @@ export default function ProductRobotPurchaseSection({
                   {/* Left Dark Showcase Column */}
                   <div className="lg:col-span-5 bg-gradient-to-br from-[#0b101b] via-[#111827] to-[#0a0f1a] text-white p-7 sm:p-9 flex flex-col justify-between gap-6">
                     <div className="space-y-3">
-                      <span className="inline-block text-xs font-semibold uppercase tracking-[0.18em] text-blue-400">
-                        {product.series}
-                      </span>
                       <h3 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
                         Order {product.name}
                       </h3>

@@ -82,9 +82,6 @@ export default function TechnologyPage() {
                     <Icon className="w-6 h-6" />
                   </div>
                   <div>
-                    <span className="text-xs font-bold text-brand-blue uppercase tracking-wider">
-                      {pillar.subtitle}
-                    </span>
                     <h3 className="text-2xl font-bold text-gray-900 mt-1">
                       {pillar.title}
                     </h3>
@@ -105,9 +102,6 @@ export default function TechnologyPage() {
       <section className="py-24 bg-[#fbfbfb] border-b border-gray-100">
         <div className="site-container max-w-5xl">
           <div className="text-center space-y-3 mb-16">
-            <span className="text-xs font-bold uppercase tracking-widest text-brand-blue">
-              Open Development Ecosystem
-            </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900">
               Link-U OS Developer Stack
             </h2>

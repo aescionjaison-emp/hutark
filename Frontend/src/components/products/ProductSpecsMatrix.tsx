@@ -342,10 +342,7 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#0062c5]">
-                Documentation &amp; Downloads
-              </span>
-              <h4 className="mt-1 text-lg sm:text-xl font-semibold text-[#111111]">
+              <h4 className="text-lg sm:text-xl font-semibold text-[#111111]">
                 {product.name} Technical Brochure &amp; Datasheet
               </h4>
               <p className="mt-1 text-xs sm:text-sm text-[#555555]">

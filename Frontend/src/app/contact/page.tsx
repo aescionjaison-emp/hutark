@@ -354,9 +354,6 @@ export default function ContactPage() {
       <section className="py-20 bg-white">
         <div className="site-container">
           <div className="text-center max-w-3xl mx-auto space-y-3 mb-16">
-            <span className="text-xs font-bold uppercase tracking-widest text-brand-blue">
-              Global Presence
-            </span>
             <h2 className="text-3xl font-extrabold text-gray-900">
               Offices & R&D Centers
             </h2>
