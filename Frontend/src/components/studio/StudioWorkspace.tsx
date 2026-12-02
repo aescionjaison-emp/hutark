@@ -31,7 +31,19 @@ import {
   CheckCircle2,
   X,
   Upload,
+  Cpu,
+  Inbox,
+  LogOut,
+  Download,
+  ExternalLink,
+  Key,
 } from 'lucide-react';
+import { PRODUCTS } from '@/data/products';
+import { getProductData } from '@/services/productStore';
+import { inquiryStore, type InquiryItem, type InquiryStatus } from '@/services/inquiryStore';
+import { adminAuth } from '@/services/adminAuth';
+import AdminProductEditorDrawer from '@/components/products/AdminProductEditorDrawer';
+import type { ProductData } from '@/types';
 import {
   studioStore,
   type StudioWorkspaceState,
@@ -48,7 +60,15 @@ import {
 } from './StudioSectionRenderer';
 
 export type StudioMode = 'visual' | 'manual' | 'split';
-type LeftTab = 'pages' | 'add' | 'layers' | 'media' | 'templates' | 'design';
+type LeftTab =
+  | 'pages'
+  | 'add'
+  | 'layers'
+  | 'media'
+  | 'templates'
+  | 'products'
+  | 'inquiries'
+  | 'design';
 type InspectorTab =
   | 'content'
   | 'media'
@@ -61,6 +81,7 @@ type InspectorTab =
 interface StudioWorkspaceProps {
   initialMode?: StudioMode;
   initialPageId?: string;
+  onLogout?: () => void;
 }
 
 const VIEWPORT_WIDTHS: Record<StudioViewport, string> = {
@@ -339,6 +360,7 @@ function createPresetSection(
 export function StudioWorkspace({
   initialMode = 'split',
   initialPageId = 'home',
+  onLogout,
 }: StudioWorkspaceProps) {
   const [workspace, setWorkspace] = useState<StudioWorkspaceState>(() =>
     studioStore.getState()
@@ -369,6 +391,15 @@ export function StudioWorkspace({
   const [newPageSlug, setNewPageSlug] = useState('');
   const [newMediaUrl, setNewMediaUrl] = useState('');
   const [newMediaType, setNewMediaType] = useState<'image' | 'video'>('image');
+  const [editingProduct, setEditingProduct] = useState<{
+    product: ProductData;
+    tab: 'styles' | 'buyme';
+  } | null>(null);
+  const [inquiries, setInquiries] = useState<InquiryItem[]>([]);
+  const [inquiryFilter, setInquiryFilter] = useState<'all' | InquiryStatus>('all');
+  const [showSecurityModal, setShowSecurityModal] = useState(false);
+  const [newAdminId, setNewAdminId] = useState('');
+  const [newPassword, setNewPassword] = useState('');
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -377,7 +408,13 @@ export function StudioWorkspace({
 
   useEffect(() => {
     const unsub = studioStore.subscribe((next) => setWorkspace(next));
-    return unsub;
+    const syncInquiries = () => setInquiries([...inquiryStore.getInquiries()]);
+    syncInquiries();
+    window.addEventListener('hutark_inquiries_updated', syncInquiries);
+    return () => {
+      unsub();
+      window.removeEventListener('hutark_inquiries_updated', syncInquiries);
+    };
   }, []);
 
   const pagesList = useMemo(
@@ -675,11 +712,13 @@ export function StudioWorkspace({
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-800 bg-slate-900 px-3">
         <div className="flex items-center gap-3">
           <Link
-            href="/admin"
+            href="/"
+            target="_blank"
+            title="View Live Website"
             className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Admin
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Live Site</span>
           </Link>
           <div className="hidden items-center gap-2 sm:flex">
             <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
@@ -848,6 +887,24 @@ export function StudioWorkspace({
             <Rocket className="h-3.5 w-3.5" />
             Publish
           </button>
+          <button
+            type="button"
+            title="Admin Security"
+            onClick={() => setShowSecurityModal(true)}
+            className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-300 hover:text-white"
+          >
+            <Key className="h-4 w-4" />
+          </button>
+          {onLogout && (
+            <button
+              type="button"
+              title="Sign Out"
+              onClick={onLogout}
+              className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-rose-400 hover:bg-rose-500/20"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </header>
 
@@ -855,14 +912,16 @@ export function StudioWorkspace({
       <div className="flex flex-1 overflow-hidden">
         {/* Left Sidebar */}
         <aside className="flex w-72 shrink-0 flex-col border-r border-slate-800 bg-slate-900">
-          <div className="grid grid-cols-6 border-b border-slate-800">
+          <div className="grid grid-cols-4 border-b border-slate-800">
             {(
               [
                 { id: 'pages', icon: FileText, label: 'Pages' },
                 { id: 'add', icon: Plus, label: 'Add' },
                 { id: 'layers', icon: Layers, label: 'Layers' },
                 { id: 'media', icon: ImageIcon, label: 'Media' },
-                { id: 'templates', icon: Bookmark, label: 'Templates' },
+                { id: 'products', icon: Cpu, label: 'Products' },
+                { id: 'inquiries', icon: Inbox, label: 'Orders' },
+                { id: 'templates', icon: Bookmark, label: 'Saved' },
                 { id: 'design', icon: Palette, label: 'Design' },
               ] as const
             ).map((t) => {
@@ -873,14 +932,18 @@ export function StudioWorkspace({
                   type="button"
                   title={t.label}
                   onClick={() => setLeftTab(t.id)}
-                  className={`flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-medium transition ${
+                  className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition ${
                     leftTab === t.id
                       ? 'border-b-2 border-blue-500 bg-slate-800/70 text-blue-400'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-3.5 w-3.5" />
                   <span>{t.label}</span>
+                  {t.id === 'inquiries' &&
+                    inquiries.filter((i) => i.status === 'new').length > 0 && (
+                      <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-rose-500" />
+                    )}
                 </button>
               );
             })}
@@ -1195,6 +1258,150 @@ export function StudioWorkspace({
                       </div>
                     </div>
                   ))}
+                </div>
+              </div>
+            )}
+
+            {leftTab === 'products' && (
+              <div className="space-y-3">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Robot Products &amp; Buy Me Studio ({Object.keys(PRODUCTS).length})
+                </div>
+                <div className="space-y-2">
+                  {Object.values(PRODUCTS).map((prod) => {
+                    const current = getProductData(prod.id);
+                    return (
+                      <div
+                        key={prod.id}
+                        className="rounded-xl border border-slate-800 bg-slate-800/40 p-2.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="font-semibold text-white">
+                            {current.name}
+                          </div>
+                          <Link
+                            href={`/products/${prod.id}`}
+                            target="_blank"
+                            className="text-[10px] text-blue-400 hover:underline"
+                          >
+                            View
+                          </Link>
+                        </div>
+                        <div className="mt-0.5 truncate text-[10px] text-slate-400">
+                          {current.series}
+                        </div>
+                        <div className="mt-2 flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingProduct({ product: current, tab: 'styles' })
+                            }
+                            className="flex-1 rounded-lg bg-slate-700 px-2 py-1 text-[11px] font-medium text-white hover:bg-slate-600"
+                          >
+                            Edit Product
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingProduct({ product: current, tab: 'buyme' })
+                            }
+                            className="flex-1 rounded-lg bg-blue-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-blue-500"
+                          >
+                            Buy Me Studio
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {leftTab === 'inquiries' && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Orders &amp; Inquiries ({inquiries.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => inquiryStore.exportToCSV()}
+                    className="flex items-center gap-1 rounded bg-slate-800 px-2 py-1 text-[10px] text-slate-300 hover:text-white"
+                  >
+                    <Download className="h-3 w-3" />
+                    CSV
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1 text-[10px]">
+                  {(['all', 'new', 'in_review', 'contacted', 'completed'] as const).map(
+                    (st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setInquiryFilter(st)}
+                        className={`rounded px-2 py-0.5 capitalize ${
+                          inquiryFilter === st
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-slate-800 text-slate-400'
+                        }`}
+                      >
+                        {st.replace('_', ' ')}
+                      </button>
+                    )
+                  )}
+                </div>
+                <div className="space-y-2">
+                  {inquiries
+                    .filter(
+                      (i) => inquiryFilter === 'all' || i.status === inquiryFilter
+                    )
+                    .map((item) => (
+                      <div
+                        key={item.id}
+                        className="rounded-xl border border-slate-800 bg-slate-800/40 p-2.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-white">
+                            {item.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              inquiryStore.deleteInquiry(item.id);
+                              setInquiries([...inquiryStore.getInquiries()]);
+                            }}
+                            className="text-slate-500 hover:text-rose-400"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                        <div className="text-[10px] text-blue-400">
+                          {item.type} • {item.productName || 'General'}
+                        </div>
+                        <div className="truncate text-[10px] text-slate-400">
+                          {item.email}
+                        </div>
+                        <select
+                          value={item.status}
+                          onChange={(e) => {
+                            inquiryStore.updateInquiryStatus(
+                              item.id,
+                              e.target.value as InquiryStatus
+                            );
+                            setInquiries([...inquiryStore.getInquiries()]);
+                          }}
+                          className="mt-2 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] text-white"
+                        >
+                          <option value="new">New</option>
+                          <option value="in_review">In Review</option>
+                          <option value="contacted">Contacted</option>
+                          <option value="completed">Completed</option>
+                        </select>
+                      </div>
+                    ))}
+                  {inquiries.length === 0 && (
+                    <p className="text-xs text-slate-500">No inquiries yet.</p>
+                  )}
                 </div>
               </div>
             )}
@@ -2541,6 +2748,83 @@ export function StudioWorkspace({
                   </div>
                 ))
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editingProduct && (
+        <AdminProductEditorDrawer
+          product={editingProduct.product}
+          isOpen={true}
+          initialTab={editingProduct.tab}
+          onClose={() => setEditingProduct(null)}
+          onProductUpdated={(updated) => {
+            setEditingProduct({ product: updated, tab: editingProduct.tab });
+            notify(`Saved ${updated.name} changes`);
+          }}
+        />
+      )}
+
+      {showSecurityModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Admin Security</h3>
+              <button
+                type="button"
+                onClick={() => setShowSecurityModal(false)}
+                className="text-slate-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs">
+              <label className="block space-y-1">
+                <span className="text-slate-300">New Admin ID</span>
+                <input
+                  value={newAdminId}
+                  onChange={(e) => setNewAdminId(e.target.value)}
+                  placeholder="Enter new admin ID"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-slate-300">New Password</span>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Enter new password"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+                />
+              </label>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowSecurityModal(false)}
+                className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const res = adminAuth.updateCredentials(newAdminId, newPassword);
+                  if (res.success) {
+                    setNewAdminId('');
+                    setNewPassword('');
+                    setShowSecurityModal(false);
+                    notify('Admin credentials updated');
+                  } else {
+                    notify(res.message || 'Failed to update credentials');
+                  }
+                }}
+                className="rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white"
+              >
+                Update Credentials
+              </button>
             </div>
           </div>
         </div>

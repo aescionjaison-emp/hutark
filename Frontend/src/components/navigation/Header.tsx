@@ -38,6 +38,8 @@ export default function Header() {
 
   const isLightHeader = isScrolled || activeMenu !== null;
 
+  if (pathname?.startsWith('/admin')) return null;
+
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 h-20 flex items-center ${

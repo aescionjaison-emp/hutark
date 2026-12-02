@@ -3,10 +3,14 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { Mail, ArrowUp, X } from 'lucide-react';
 
 export default function Footer() {
+  const pathname = usePathname();
   const [activeQrModal, setActiveQrModal] = useState<string | null>(null);
+
+  if (pathname?.startsWith('/admin')) return null;
 
   const scrollToTop = () => {
     if (typeof window !== 'undefined') {
