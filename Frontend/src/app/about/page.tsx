@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
-import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Compass,
   Send,
@@ -188,11 +188,9 @@ export default function AboutPage() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [navItems]);
 
-  const horizontalTrackRef = useRef<HTMLDivElement | null>(null);
-  const { scrollYProgress: storyScrollProgress } = useScroll({
-    target: horizontalTrackRef,
-    offset: ['start start', 'end end'],
-  });
+  const storySlideshowRef = useRef<HTMLElement | null>(null);
+  const [storySlideIdx, setStorySlideIdx] = useState(0);
+  const [storySlideReset, setStorySlideReset] = useState(0);
 
   const horizontalPanelIds = useMemo(() => {
     const ids: string[] = [];
@@ -202,33 +200,43 @@ export default function AboutPage() {
     return ids;
   }, [visibility.whoWeAre, visibility.missionVision, visibility.values, visibleValues.length]);
 
-  const horizontalX = useTransform(
-    storyScrollProgress,
-    [0, 1],
-    ['0vw', `-${Math.max(0, horizontalPanelIds.length - 1) * 100}vw`]
-  );
+  const storySlidesMeta = useMemo(() => {
+    const slides: { id: string; label: string }[] = [];
+    if (visibility.whoWeAre) slides.push({ id: 'who-we-are', label: aboutData.whoWeAreHeading || 'Who We Are' });
+    if (visibility.missionVision) slides.push({ id: 'mission-vision', label: 'Mission & Vision' });
+    if (visibility.values && visibleValues.length > 0) slides.push({ id: 'our-values', label: aboutData.valuesHeading || 'Our Values' });
+    return slides;
+  }, [visibility.whoWeAre, visibility.missionVision, visibility.values, visibleValues.length, aboutData.whoWeAreHeading, aboutData.valuesHeading]);
+
+  // Automatic 3-second slideshow across Who We Are -> Mission & Vision -> Our Values
+  useEffect(() => {
+    if (horizontalPanelIds.length <= 1) return;
+    const timer = setInterval(() => {
+      setStorySlideIdx((prev) => (prev + 1) % horizontalPanelIds.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [horizontalPanelIds.length, storySlideReset]);
+
+  useEffect(() => {
+    if (storySlideIdx >= horizontalPanelIds.length && horizontalPanelIds.length > 0) {
+      setStorySlideIdx(0);
+    }
+  }, [horizontalPanelIds.length, storySlideIdx]);
+
+  const handleStorySlideSelect = (idx: number) => {
+    if (horizontalPanelIds.length === 0) return;
+    const wrapped = (idx + horizontalPanelIds.length) % horizontalPanelIds.length;
+    setStorySlideIdx(wrapped);
+    setStorySlideReset((c) => c + 1);
+  };
 
   const scrollToSection = (id: string) => {
     const hIdx = horizontalPanelIds.indexOf(id);
-    if (
-      hIdx !== -1 &&
-      typeof window !== 'undefined' &&
-      horizontalTrackRef.current
-    ) {
-      const trackTop =
-        horizontalTrackRef.current.getBoundingClientRect().top + window.scrollY;
-      const maxScroll = Math.max(
-        0,
-        horizontalTrackRef.current.offsetHeight - window.innerHeight
-      );
-      const ratio =
-        horizontalPanelIds.length > 1
-          ? hIdx / (horizontalPanelIds.length - 1)
-          : 0;
-      window.scrollTo({
-        top: trackTop + ratio * maxScroll - 80,
-        behavior: 'smooth',
-      });
+    if (hIdx !== -1 && typeof window !== 'undefined' && storySlideshowRef.current) {
+      handleStorySlideSelect(hIdx);
+      setActiveNavId(id);
+      const y = storySlideshowRef.current.getBoundingClientRect().top + window.scrollY - 80;
+      window.scrollTo({ top: y, behavior: 'smooth' });
       return;
     }
     const el = document.getElementById(id);
@@ -331,17 +339,18 @@ export default function AboutPage() {
 
       {/* =========================================================================
           02-04. WHO WE ARE -> MISSION & VISION -> OUR VALUES
-          All Viewports (Desktop, Tablet & Mobile): Sticky Horizontal Scroll Track
+          Auto-advancing 3-second slideshow + manual button navigation
           ========================================================================= */}
       {horizontalPanelIds.length > 0 && (
-        <div
-          ref={horizontalTrackRef}
-          className="block relative w-full bg-[#060d18] overflow-x-clip"
-          style={{ height: `${Math.max(1, horizontalPanelIds.length) * 100}vh` }}
+        <section
+          ref={storySlideshowRef}
+          aria-label="Who We Are, Mission & Vision, Our Values Slideshow"
+          className="relative w-full bg-[#060d18] overflow-hidden py-10 sm:py-14 min-h-[calc(100vh-110px)] sm:min-h-[620px] flex flex-col justify-between"
         >
-          <div className="sticky top-[80px] sm:top-[110px] lg:top-[120px] h-[calc(100vh-80px)] sm:h-[calc(100vh-110px)] lg:h-[calc(100vh-120px)] w-full overflow-hidden flex items-center bg-[#060d18]">
+          <div className="w-full overflow-hidden flex-1 flex items-center">
             <motion.div
-              style={{ x: horizontalX }}
+              animate={{ x: `-${storySlideIdx * 100}vw` }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               className="flex h-full items-center"
             >
               {/* PANEL 1: WHO WE ARE */}
@@ -564,7 +573,48 @@ export default function AboutPage() {
               )}
             </motion.div>
           </div>
-        </div>
+
+          {/* Slideshow Navigation Controls (Buttons + Prev/Next) */}
+          {storySlidesMeta.length > 1 && (
+            <div className="relative z-20 max-w-[1400px] w-full mx-auto px-5 sm:px-8 lg:px-12 pt-6 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-2">
+                {storySlidesMeta.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => handleStorySlideSelect(idx)}
+                    className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer border ${
+                      storySlideIdx === idx
+                        ? 'bg-[#0066cc] border-[#0066cc] text-white shadow-md'
+                        : 'bg-white/5 border-white/15 text-white/70 hover:text-white hover:border-white/35'
+                    }`}
+                  >
+                    {slide.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Previous slide"
+                  onClick={() => handleStorySlideSelect(storySlideIdx - 1)}
+                  className="w-9 h-9 rounded-full border border-white/20 bg-white/5 hover:bg-white/15 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next slide"
+                  onClick={() => handleStorySlideSelect(storySlideIdx + 1)}
+                  className="w-9 h-9 rounded-full border border-white/20 bg-white/5 hover:bg-white/15 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
       )}
 
       {/* =========================================================================
