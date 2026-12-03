@@ -79,9 +79,9 @@ const PRODUCTS_GRID = [
     link: "/products/D1_Max"
   },
   {
-    name: "AGILINK",
-    img: "/uploads/images/20261029/208c523904a5188395bf9b50f0c94334.jpg",
-    link: "https://www.agilink-ai.com/"
+    name: "HUTARK G1",
+    img: "/uploads/images/20241230/1968be56db5f4f93c2d514a82df24944.png",
+    link: "/products/G1"
   },
   {
     name: "HUTARK C5",

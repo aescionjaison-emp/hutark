@@ -259,7 +259,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
             type === 'media'
               ? mediaType === 'video'
                 ? '/static/index/en/video/index2/index2_One-v1.mp4'
-                : '/assets/products/g1.png'
+                : '/uploads/images/20241230/1968be56db5f4f93c2d514a82df24944.png'
               : undefined,
           objectFit: 'cover',
         },

@@ -168,7 +168,7 @@ function createDefaultComponent(type: StudioComponentType): StudioComponent {
         name: 'Image / Video Media',
         content: {
           mediaType: 'image',
-          mediaUrl: '/assets/products/g1.png',
+          mediaUrl: '/uploads/images/20241230/1968be56db5f4f93c2d514a82df24944.png',
           mediaAlt: 'HUTARK Robotics Media',
           autoplay: true,
           loop: true,

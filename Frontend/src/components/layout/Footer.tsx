@@ -127,7 +127,6 @@ export default function Footer() {
               <li><Link href="/products/G1_MAX" className="hover:text-white transition-colors">G1 Max</Link></li>
               <li><Link href="/products/G1" className="hover:text-white transition-colors">G1</Link></li>
               <li className="pt-2 border-t border-white/5"><Link href="/products/C5" className="hover:text-white transition-colors">C5 Cleaning Robot</Link></li>
-              <li><a href="https://www.maniformer.ai/en" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Data Service</a></li>
             </ul>
           </div>
 
@@ -192,10 +191,6 @@ export default function Footer() {
             <Link href="/about" className="hover:text-gray-300 transition-colors">
               Cookie Policy
             </Link>
-            <span>|</span>
-            <button onClick={() => alert('Cookie preferences updated.')} className="hover:text-gray-300 transition-colors">
-              Cookie Settings
-            </button>
             <span>|</span>
             <Link href="/about" className="hover:text-gray-300 transition-colors">
               Coordinated Vulnerability Disclosure Policy

@@ -409,7 +409,7 @@ export function VisualEditorBridge() {
         const media = document.createElement(isVid ? 'video' : 'img');
         media.setAttribute(
           'src',
-          comp.content.mediaUrl || '/assets/products/g1.png'
+          comp.content.mediaUrl || '/uploads/images/20241230/1968be56db5f4f93c2d514a82df24944.png'
         );
         media.style.width = '100%';
         media.style.maxHeight = '480px';
