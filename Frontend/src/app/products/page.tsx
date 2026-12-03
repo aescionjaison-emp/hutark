@@ -25,6 +25,8 @@ import {
   X
 } from 'lucide-react';
 import { PRODUCTS } from '../../data/products';
+import { getAllProducts, getAllSeries } from '../../services/productStore';
+import ProductDetailView from '../../components/products/ProductDetailView';
 import { ProductData } from '../../types';
 import { 
   siteContentStore, 
@@ -43,9 +45,22 @@ const SERIES_FILTERS = [
   { id: 'C Series', label: 'HUTARK C Series (Industrial Facility)', count: 1 }
 ];
 
-function SeriesQuerySync({ onSelectSeries }: { onSelectSeries: (seriesId: string) => void }) {
+function SeriesQuerySync({
+  onSelectSeries,
+  onSelectModel,
+  seriesFilters,
+}: {
+  onSelectSeries: (seriesId: string) => void;
+  onSelectModel: (modelId: string | null) => void;
+  seriesFilters: { id: string; label: string; count: number }[];
+}) {
   const searchParams = useSearchParams();
   const seriesParam = searchParams.get('series');
+  const modelParam = searchParams.get('model');
+
+  useEffect(() => {
+    onSelectModel(modelParam ? modelParam.trim() : null);
+  }, [modelParam, onSelectModel]);
 
   useEffect(() => {
     if (!seriesParam) {
@@ -53,13 +68,13 @@ function SeriesQuerySync({ onSelectSeries }: { onSelectSeries: (seriesId: string
       return;
     }
     const normalized = seriesParam.trim().toLowerCase();
-    const matched = SERIES_FILTERS.find(
+    const matched = seriesFilters.find(
       (f) => f.id.toLowerCase() === normalized || f.label.toLowerCase().includes(normalized)
     );
     if (matched) {
       onSelectSeries(matched.id);
     }
-  }, [seriesParam, onSelectSeries]);
+  }, [seriesParam, onSelectSeries, seriesFilters]);
 
   return null;
 }
@@ -82,8 +97,41 @@ export default function ProductsPage() {
 
   const [activeTab, setActiveTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
+  const [allProducts, setAllProducts] = useState<ProductData[]>(() => Object.values(PRODUCTS));
+  const [seriesList, setSeriesList] = useState<string[]>(() =>
+    SERIES_FILTERS.filter((f) => f.id !== 'all').map((f) => `HUTARK ${f.id}`)
+  );
 
-  const allProducts = useMemo(() => Object.values(PRODUCTS), []);
+  useEffect(() => {
+    setAllProducts(getAllProducts());
+    setSeriesList(getAllSeries());
+    const onUpdated = () => {
+      setAllProducts(getAllProducts());
+      setSeriesList(getAllSeries());
+    };
+    window.addEventListener('hutark_product_updated', onUpdated);
+    return () => window.removeEventListener('hutark_product_updated', onUpdated);
+  }, []);
+
+  const dynamicSeriesFilters = useMemo(() => {
+    const list = [
+      { id: 'all', label: 'All Fleet Models', count: allProducts.length },
+      ...seriesList.map((s) => ({
+        id: s,
+        label: s,
+        count: allProducts.filter((p) => p.series.toLowerCase() === s.toLowerCase()).length,
+      })),
+    ];
+    return list;
+  }, [allProducts, seriesList]);
+
+  const selectedModelProduct = useMemo(() => {
+    if (!selectedModelId) return null;
+    return (
+      allProducts.find((p) => p.id.toLowerCase() === selectedModelId.toLowerCase()) || null
+    );
+  }, [allProducts, selectedModelId]);
 
   // Filter products by tab and search
   const filteredProducts = useMemo(() => {
@@ -107,10 +155,29 @@ export default function ProductsPage() {
     });
   }, [allProducts, activeTab, searchQuery]);
 
+  if (selectedModelProduct) {
+    return (
+      <>
+        <Suspense fallback={null}>
+          <SeriesQuerySync
+            onSelectSeries={setActiveTab}
+            onSelectModel={setSelectedModelId}
+            seriesFilters={dynamicSeriesFilters}
+          />
+        </Suspense>
+        <ProductDetailView product={selectedModelProduct} relatedProducts={[]} />
+      </>
+    );
+  }
+
   return (
     <div className="bg-[#f8f9fc] text-[#333333] pt-20 min-h-screen">
       <Suspense fallback={null}>
-        <SeriesQuerySync onSelectSeries={setActiveTab} />
+        <SeriesQuerySync
+          onSelectSeries={setActiveTab}
+          onSelectModel={setSelectedModelId}
+          seriesFilters={dynamicSeriesFilters}
+        />
       </Suspense>
       {/* =========================================================================
           HERO BANNER (CLEAN WHITE / ENTERPRISE SHOWCASE)
@@ -209,7 +276,7 @@ export default function ProductsPage() {
 
           {/* Filter Pills */}
           <div className="flex items-center justify-start overflow-x-auto gap-2 no-scrollbar pt-1">
-            {SERIES_FILTERS.map((tab) => (
+            {dynamicSeriesFilters.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
@@ -259,7 +326,7 @@ export default function ProductsPage() {
                 {filteredProducts.map((product) => (
                   <Link
                     key={product.id}
-                    href={`/products/${product.id}`}
+                    href={PRODUCTS[product.id] ? `/products/${product.id}` : `/products?model=${encodeURIComponent(product.id)}`}
                     className="group flex flex-col bg-white rounded-3xl overflow-hidden border border-gray-200/80 hover:border-gray-300 hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                   >
                     {/* Large Clean Product Image Frame (No Badges) */}

@@ -92,6 +92,17 @@ export interface OpenRole {
   requirements: string[];
 }
 
+export interface LinkItem {
+  label: string;
+  href: string;
+}
+
+export interface ContactDetailItem {
+  label: string;
+  value: string;
+  href?: string;
+}
+
 export interface GlobalSiteSettings {
   siteName: string;
   logoUrl: string;
@@ -100,6 +111,10 @@ export interface GlobalSiteSettings {
   contactEmail: string;
   contactPhone: string;
   footerCopyright: string;
+  navLinks?: LinkItem[];
+  footerLinks?: LinkItem[];
+  socialLinks?: LinkItem[];
+  contactDetails?: ContactDetailItem[];
 }
 
 export interface FullSiteContent {
@@ -662,16 +677,16 @@ export const siteContentStore = {
           ...DEFAULT_SITE_CONTENT.about,
           ...parsedAbout,
           ceo: parsedAbout.ceo ? { ...DEFAULT_SITE_CONTENT.about.ceo, ...parsedAbout.ceo } : DEFAULT_SITE_CONTENT.about.ceo,
-          openRoles: parsedAbout.openRoles && parsedAbout.openRoles.length > 0 ? parsedAbout.openRoles : DEFAULT_SITE_CONTENT.about.openRoles,
-          leadership: parsedAbout.leadership && parsedAbout.leadership.length > 0 ? parsedAbout.leadership : DEFAULT_SITE_CONTENT.about.leadership,
+          openRoles: Array.isArray(parsedAbout.openRoles) ? parsedAbout.openRoles : DEFAULT_SITE_CONTENT.about.openRoles,
+          leadership: Array.isArray(parsedAbout.leadership) ? parsedAbout.leadership : DEFAULT_SITE_CONTENT.about.leadership,
         };
 
         const parsedProductsPage = parsed.productsPage || {};
         const productsPageMerged: ProductsPageContent = {
           ...DEFAULT_SITE_CONTENT.productsPage,
           ...parsedProductsPage,
-          kpiStats: parsedProductsPage.kpiStats && parsedProductsPage.kpiStats.length > 0 ? parsedProductsPage.kpiStats : DEFAULT_SITE_CONTENT.productsPage.kpiStats,
-          handsList: parsedProductsPage.handsList && parsedProductsPage.handsList.length > 0 ? parsedProductsPage.handsList : DEFAULT_SITE_CONTENT.productsPage.handsList,
+          kpiStats: Array.isArray(parsedProductsPage.kpiStats) ? parsedProductsPage.kpiStats : DEFAULT_SITE_CONTENT.productsPage.kpiStats,
+          handsList: Array.isArray(parsedProductsPage.handsList) ? parsedProductsPage.handsList : DEFAULT_SITE_CONTENT.productsPage.handsList,
         };
 
         return {

@@ -373,6 +373,7 @@ export default function AdminProductEditorDrawer({
                   ))}
                 </div>
               </div>
+
             </div>
           )}
 
@@ -453,6 +454,67 @@ export default function AdminProductEditorDrawer({
 
               </div>
 
+              {/* PRODUCT IMAGE GALLERY (ADD / DELETE) */}
+              <div className="bg-[#151922] p-5 rounded-2xl border border-white/10 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-sm font-bold text-white">Product Image Gallery ({(formData.gallery || []).length})</h4>
+                    <p className="text-[11px] text-gray-400">Add or remove gallery images shown on this product page</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData({
+                        ...formData,
+                        gallery: [...(formData.gallery || []), formData.heroImg || '/images/hutark-mark.png'],
+                      })
+                    }
+                    className="px-3 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 text-cyan-300 border border-blue-500/40 rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Image</span>
+                  </button>
+                </div>
+
+                {(formData.gallery || []).length === 0 ? (
+                  <div className="text-center py-6 border border-dashed border-white/10 rounded-xl text-xs text-gray-400">
+                    No gallery images yet. Click &quot;+ Add Image&quot; to add one.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {(formData.gallery || []).map((imgUrl, gIdx) => (
+                      <div key={gIdx} className="bg-black/40 p-3.5 rounded-xl border border-white/10 flex items-start gap-3">
+                        <div className="flex-1">
+                          <MediaUploadZone
+                            label={`Gallery Image #${gIdx + 1}`}
+                            value={imgUrl}
+                            onChange={(url) => {
+                              const next = [...(formData.gallery || [])];
+                              next[gIdx] = url;
+                              setFormData({ ...formData, gallery: next });
+                            }}
+                            mediaType="image"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormData({
+                              ...formData,
+                              gallery: (formData.gallery || []).filter((_, i) => i !== gIdx),
+                            })
+                          }
+                          className="text-gray-400 hover:text-red-400 p-1.5 mt-5 cursor-pointer"
+                          title="Delete Image"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* QUICK PRESET SELECTOR CAROUSEL */}
               <div className="bg-[#151922] p-5 rounded-2xl border border-white/10 space-y-3">
                 <h4 className="text-xs font-bold text-gray-300 uppercase tracking-wider">
@@ -483,6 +545,7 @@ export default function AdminProductEditorDrawer({
                   ))}
                 </div>
               </div>
+
             </div>
           )}
 
@@ -561,16 +624,49 @@ export default function AdminProductEditorDrawer({
                   />
                 </div>
 
-                {/* 3 Metrics */}
+                {/* Metrics */}
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-gray-300">3 Telemetry Highlight Metrics</label>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-semibold text-gray-300">
+                      Telemetry Highlight Metrics ({(formData.cinematicMetrics || []).length})
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormData({
+                          ...formData,
+                          cinematicMetrics: [
+                            ...(formData.cinematicMetrics || []),
+                            { value: 'New Value', label: 'Metric Label' },
+                          ],
+                        })
+                      }
+                      className="px-2.5 py-1 bg-blue-600/30 hover:bg-blue-600/50 text-cyan-300 border border-blue-500/40 rounded-lg text-[11px] font-bold flex items-center space-x-1 cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Add Metric</span>
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {(formData.cinematicMetrics || [
                       { value: '26 DoF', label: 'Active Articulation' },
                       { value: '5.0 kg', label: 'Single Arm Payload' },
                       { value: '1,652 Wh', label: 'Battery Capacity' },
                     ]).map((met, i) => (
-                      <div key={i} className="bg-black/40 p-3 rounded-xl border border-white/10 space-y-2">
+                      <div key={i} className="bg-black/40 p-3 rounded-xl border border-white/10 space-y-2 relative">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormData({
+                              ...formData,
+                              cinematicMetrics: (formData.cinematicMetrics || []).filter((_, idx) => idx !== i),
+                            })
+                          }
+                          className="absolute top-2 right-2 text-gray-500 hover:text-red-400 cursor-pointer"
+                          title="Delete Metric"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                         <input
                           type="text"
                           value={met.value}
@@ -580,7 +676,7 @@ export default function AdminProductEditorDrawer({
                             setFormData({ ...formData, cinematicMetrics: updated });
                           }}
                           placeholder="Value"
-                          className="w-full bg-[#1b202c] border border-white/10 rounded-lg px-2.5 py-1 text-xs text-cyan-300 font-bold"
+                          className="w-full bg-[#1b202c] border border-white/10 rounded-lg px-2.5 py-1 pr-7 text-xs text-cyan-300 font-bold"
                         />
                         <input
                           type="text"
@@ -598,6 +694,150 @@ export default function AdminProductEditorDrawer({
                   </div>
                 </div>
               </div>
+
+              {/* KEY FEATURES (ADD / DELETE) */}
+              <div className="bg-[#151922] p-5 rounded-2xl border border-white/10 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-bold text-white">Key Product Features ({(formData.features || []).length})</h4>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData({
+                        ...formData,
+                        features: [
+                          ...(formData.features || []),
+                          { title: 'New Feature', description: 'Feature description.', img: formData.heroImg },
+                        ],
+                      })
+                    }
+                    className="px-3 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 text-cyan-300 border border-blue-500/40 rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Feature</span>
+                  </button>
+                </div>
+                {(formData.features || []).length === 0 ? (
+                  <p className="text-xs text-gray-400 text-center py-4 border border-dashed border-white/10 rounded-xl">
+                    No features added. Click &quot;+ Add Feature&quot; to add one.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {(formData.features || []).map((feat, fIdx) => (
+                      <div key={fIdx} className="bg-black/40 p-3.5 rounded-xl border border-white/10 space-y-2">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={feat.title}
+                            onChange={(e) => {
+                              const next = [...(formData.features || [])];
+                              next[fIdx] = { ...next[fIdx], title: e.target.value };
+                              setFormData({ ...formData, features: next });
+                            }}
+                            placeholder="Feature Title"
+                            className="flex-1 bg-[#1b202c] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white font-bold"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData({
+                                ...formData,
+                                features: (formData.features || []).filter((_, i) => i !== fIdx),
+                              })
+                            }
+                            className="text-gray-400 hover:text-red-400 p-1 cursor-pointer"
+                            title="Delete Feature"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={feat.description}
+                          onChange={(e) => {
+                            const next = [...(formData.features || [])];
+                            next[fIdx] = { ...next[fIdx], description: e.target.value };
+                            setFormData({ ...formData, features: next });
+                          }}
+                          placeholder="Feature Description"
+                          className="w-full bg-[#1b202c] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-gray-300"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* APPLICATION SCENARIO CARDS (ADD / DELETE) */}
+              <div className="bg-[#151922] p-5 rounded-2xl border border-white/10 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-bold text-white">Application Scenarios ({(formData.applications || []).length})</h4>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData({
+                        ...formData,
+                        applications: [
+                          ...(formData.applications || []),
+                          { title: 'New Application', desc: 'Deployment scenario overview.', img: formData.heroImg },
+                        ],
+                      })
+                    }
+                    className="px-3 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 text-cyan-300 border border-blue-500/40 rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Card</span>
+                  </button>
+                </div>
+                {(formData.applications || []).length === 0 ? (
+                  <p className="text-xs text-gray-400 text-center py-4 border border-dashed border-white/10 rounded-xl">
+                    No application cards. Click &quot;+ Add Card&quot; to add one.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {(formData.applications || []).map((app, aIdx) => (
+                      <div key={aIdx} className="bg-black/40 p-3.5 rounded-xl border border-white/10 space-y-2">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={app.title}
+                            onChange={(e) => {
+                              const next = [...(formData.applications || [])];
+                              next[aIdx] = { ...next[aIdx], title: e.target.value };
+                              setFormData({ ...formData, applications: next });
+                            }}
+                            placeholder="Scenario Title"
+                            className="flex-1 bg-[#1b202c] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white font-bold"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData({
+                                ...formData,
+                                applications: (formData.applications || []).filter((_, i) => i !== aIdx),
+                              })
+                            }
+                            className="text-gray-400 hover:text-red-400 p-1 cursor-pointer"
+                            title="Delete Card"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={app.desc}
+                          onChange={(e) => {
+                            const next = [...(formData.applications || [])];
+                            next[aIdx] = { ...next[aIdx], desc: e.target.value };
+                            setFormData({ ...formData, applications: next });
+                          }}
+                          placeholder="Scenario Description"
+                          className="w-full bg-[#1b202c] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-gray-300"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -607,17 +847,58 @@ export default function AdminProductEditorDrawer({
           {activeTab === 'hardware' && (
             <div className="space-y-6">
               <div className="bg-[#151922] p-5 rounded-2xl border border-white/10 space-y-4">
-                <h4 className="text-sm font-bold text-white flex items-center space-x-2">
-                  <Cpu className="w-4 h-4 text-cyan-400" />
-                  <span>Hardware Architecture (6 Cards)</span>
-                </h4>
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-bold text-white flex items-center space-x-2">
+                    <Cpu className="w-4 h-4 text-cyan-400" />
+                    <span>Hardware Architecture ({(formData.hardwareModules || []).length} Cards)</span>
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData({
+                        ...formData,
+                        hardwareModules: [
+                          ...(formData.hardwareModules || []),
+                          {
+                            title: 'New Hardware Module',
+                            subtitle: 'SUBSYSTEM SPEC',
+                            desc: 'Detailed engineering architecture description.',
+                            img: formData.heroImg || '/images/hutark-mark.png',
+                          },
+                        ],
+                      })
+                    }
+                    className="px-3 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 text-cyan-300 border border-blue-500/40 rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Card</span>
+                  </button>
+                </div>
 
                 <div className="space-y-4 max-h-[500px] overflow-y-auto no-scrollbar">
-                  {(formData.hardwareModules || []).map((mod, i) => (
-                    <div key={i} className="bg-black/40 p-4 rounded-xl border border-white/10 space-y-3">
-                      <div className="flex items-center justify-between text-xs text-cyan-400 font-bold">
-                        <span>Card #{i + 1}</span>
-                      </div>
+                  {(formData.hardwareModules || []).length === 0 ? (
+                    <div className="text-center py-8 border border-dashed border-white/10 rounded-xl text-xs text-gray-400">
+                      No hardware cards. Click &quot;+ Add Card&quot; to add one.
+                    </div>
+                  ) : (
+                    (formData.hardwareModules || []).map((mod, i) => (
+                      <div key={i} className="bg-black/40 p-4 rounded-xl border border-white/10 space-y-3">
+                        <div className="flex items-center justify-between text-xs text-cyan-400 font-bold">
+                          <span>Card #{i + 1}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData({
+                                ...formData,
+                                hardwareModules: (formData.hardwareModules || []).filter((_, idx) => idx !== i),
+                              })
+                            }
+                            className="text-gray-400 hover:text-red-400 p-1 cursor-pointer"
+                            title="Delete Hardware Card"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       <div className="grid grid-cols-2 gap-3">
                         <input
                           type="text"
@@ -665,7 +946,8 @@ export default function AdminProductEditorDrawer({
                         mediaType="image"
                       />
                     </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
             </div>
@@ -739,6 +1021,89 @@ export default function AdminProductEditorDrawer({
                     </div>
                   ))}
                 </div>
+              </div>
+
+              {/* PACKING LIST ITEMS (ADD / DELETE) */}
+              <div className="bg-[#151922] p-5 rounded-2xl border border-white/10 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-sm font-bold text-white">Packing List Items ({(formData.packingList || []).length})</h4>
+                    <p className="text-[11px] text-gray-400">Leave empty to auto-generate from product specs, or add custom items.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData({
+                        ...formData,
+                        packingList: [
+                          ...(formData.packingList || []),
+                          { name: 'New Packing Item', quantity: '×1', icon: 'toolkit' },
+                        ],
+                      })
+                    }
+                    className="px-3 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 text-cyan-300 border border-blue-500/40 rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Item</span>
+                  </button>
+                </div>
+                {(formData.packingList || []).map((item, pIdx) => (
+                  <div key={pIdx} className="grid grid-cols-12 gap-2 items-center bg-black/40 p-2.5 rounded-xl border border-white/10">
+                    <input
+                      type="text"
+                      value={item.name}
+                      onChange={(e) => {
+                        const next = [...(formData.packingList || [])];
+                        next[pIdx] = { ...next[pIdx], name: e.target.value };
+                        setFormData({ ...formData, packingList: next });
+                      }}
+                      placeholder="Item Name"
+                      className="col-span-6 bg-[#1b202c] border border-white/10 rounded-lg px-2.5 py-1 text-xs text-white"
+                    />
+                    <input
+                      type="text"
+                      value={item.quantity}
+                      onChange={(e) => {
+                        const next = [...(formData.packingList || [])];
+                        next[pIdx] = { ...next[pIdx], quantity: e.target.value };
+                        setFormData({ ...formData, packingList: next });
+                      }}
+                      placeholder="×1"
+                      className="col-span-3 bg-[#1b202c] border border-white/10 rounded-lg px-2.5 py-1 text-xs text-cyan-300 font-bold"
+                    />
+                    <select
+                      value={item.icon || 'toolkit'}
+                      onChange={(e) => {
+                        const next = [...(formData.packingList || [])];
+                        next[pIdx] = { ...next[pIdx], icon: e.target.value as any };
+                        setFormData({ ...formData, packingList: next });
+                      }}
+                      className="col-span-2 bg-[#1b202c] border border-white/10 rounded-lg px-1.5 py-1 text-[11px] text-gray-300"
+                    >
+                      <option value="robot">Robot</option>
+                      <option value="battery">Battery</option>
+                      <option value="charger">Charger</option>
+                      <option value="controller">Controller</option>
+                      <option value="certificate">Certificate</option>
+                      <option value="warranty">Warranty</option>
+                      <option value="list">Sheet</option>
+                      <option value="toolkit">Toolkit</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormData({
+                          ...formData,
+                          packingList: (formData.packingList || []).filter((_, i) => i !== pIdx),
+                        })
+                      }
+                      className="col-span-1 text-gray-400 hover:text-red-400 flex justify-center cursor-pointer"
+                      title="Delete Packing Item"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
           )}

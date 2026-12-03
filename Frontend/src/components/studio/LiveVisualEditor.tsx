@@ -31,7 +31,12 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { PRODUCTS } from '@/data/products';
-import { getProductData } from '@/services/productStore';
+import {
+  getAllProducts,
+  createProduct,
+  deleteProduct,
+  getAllSeries,
+} from '@/services/productStore';
 import {
   visualOverrideStore,
   type VisualOverrideState,
@@ -119,13 +124,13 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
   }, []);
 
   const [liveProducts, setLiveProducts] = useState(() =>
-    Object.keys(PRODUCTS).map((id) => getProductData(id))
+    Object.values(PRODUCTS)
   );
 
   useEffect(() => {
-    setLiveProducts(Object.keys(PRODUCTS).map((id) => getProductData(id)));
+    setLiveProducts(getAllProducts());
     const onProductUpdated = () => {
-      setLiveProducts(Object.keys(PRODUCTS).map((id) => getProductData(id)));
+      setLiveProducts(getAllProducts());
       setIframeNonce(Date.now());
     };
     window.addEventListener('hutark_product_updated', onProductUpdated);
@@ -368,11 +373,16 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
               ))}
             </optgroup>
             <optgroup label="Existing Robot Products">
-              {liveProducts.map((prod) => (
-                <option key={prod.id} value={`/products/${prod.id}`}>
-                  {prod.name} (/products/{prod.id})
-                </option>
-              ))}
+              {liveProducts.map((prod) => {
+                const route = PRODUCTS[prod.id]
+                  ? `/products/${prod.id}`
+                  : `/products?model=${encodeURIComponent(prod.id)}`;
+                return (
+                  <option key={prod.id} value={route}>
+                    {prod.name} ({route})
+                  </option>
+                );
+              })}
             </optgroup>
           </select>
         </div>
@@ -595,32 +605,96 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                 </div>
 
                 <div>
-                  <div className="mb-2 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    <Cpu className="h-3 w-3" />
-                    Product Pages ({Object.keys(PRODUCTS).length})
+                  <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <span className="flex items-center gap-1">
+                      <Cpu className="h-3 w-3" />
+                      Product Pages ({liveProducts.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const name = window.prompt('New Product / Robot Name (e.g. HUTARK Z1):');
+                        if (!name || !name.trim()) return;
+                        const cleanName = name.trim();
+                        const rawId =
+                          cleanName.replace(/^HUTARK\s+/i, '').replace(/[^a-zA-Z0-9_-]/g, '') ||
+                          `Robot-${Date.now().toString().slice(-4)}`;
+                        const uniqueId = liveProducts.some(
+                          (p) => p.id.toLowerCase() === rawId.toLowerCase()
+                        )
+                          ? `${rawId}-${Date.now().toString().slice(-4)}`
+                          : rawId;
+                        const series = getAllSeries()[0] || 'HUTARK A Series';
+                        await createProduct({
+                          ...PRODUCTS['G2'],
+                          id: uniqueId,
+                          name: cleanName,
+                          series,
+                          tagline: `${cleanName} Autonomous Robotics Platform`,
+                          overview: `${cleanName} is an enterprise embodied intelligence platform built on the HUTARK architecture.`,
+                        });
+                        const nextRoute = `/products?model=${encodeURIComponent(uniqueId)}`;
+                        setActiveRoute(nextRoute);
+                        setIframeTargetRoute(nextRoute);
+                        setSelectedEl(null);
+                        notify(`Added ${cleanName}`);
+                      }}
+                      className="rounded bg-blue-600/20 px-2 py-0.5 text-[10px] font-bold text-blue-300 hover:bg-blue-600/30 normal-case"
+                    >
+                      + Add Product
+                    </button>
                   </div>
                   <div className="space-y-1">
-                    {Object.values(PRODUCTS).map((prod) => {
-                      const route = `/products/${prod.id}`;
-                      return (
-                        <button
-                          key={prod.id}
-                          type="button"
-                          onClick={() => {
-                            setActiveRoute(route);
-                            setIframeTargetRoute(route);
-                            setSelectedEl(null);
-                          }}
-                          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left ${
-                            activeRoute === route
-                              ? 'bg-blue-600/20 font-semibold text-blue-300'
-                              : 'text-slate-300 hover:bg-slate-800'
-                          }`}
-                        >
-                          <span>{prod.name}</span>
-                        </button>
-                      );
-                    })}
+                    {liveProducts.length === 0 ? (
+                      <p className="rounded border border-dashed border-slate-700 p-2 text-center text-[11px] text-slate-500">
+                        No products yet. Click + Add Product above.
+                      </p>
+                    ) : (
+                      liveProducts.map((prod) => {
+                        const route = PRODUCTS[prod.id]
+                          ? `/products/${prod.id}`
+                          : `/products?model=${encodeURIComponent(prod.id)}`;
+                        return (
+                          <div
+                            key={prod.id}
+                            className={`flex items-center justify-between rounded-lg px-2 py-1 ${
+                              activeRoute === route
+                                ? 'bg-blue-600/20 font-semibold text-blue-300'
+                                : 'text-slate-300 hover:bg-slate-800'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveRoute(route);
+                                setIframeTargetRoute(route);
+                                setSelectedEl(null);
+                              }}
+                              className="flex-1 text-left truncate"
+                            >
+                              {prod.name}
+                            </button>
+                            <button
+                              type="button"
+                              title={`Delete ${prod.name}`}
+                              onClick={async () => {
+                                if (!window.confirm(`Delete "${prod.name}"?`)) return;
+                                await deleteProduct(prod.id);
+                                if (activeRoute === route) {
+                                  setActiveRoute('/products');
+                                  setIframeTargetRoute('/products');
+                                  setSelectedEl(null);
+                                }
+                                notify(`Deleted ${prod.name}`);
+                              }}
+                              className="ml-1.5 text-slate-500 hover:text-rose-400"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
                   </div>
                 </div>
               </div>
@@ -747,9 +821,16 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                   <button
                     type="button"
                     onClick={() => insertNewComponent('card')}
-                    className="col-span-2 rounded-lg border border-slate-700 bg-slate-800 p-2 text-left hover:border-blue-500"
+                    className="rounded-lg border border-slate-700 bg-slate-800 p-2 text-left hover:border-blue-500"
                   >
                     + Feature Card
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertNewComponent('card')}
+                    className="rounded-lg border border-slate-700 bg-slate-800 p-2 text-left hover:border-blue-500"
+                  >
+                    + Section Block
                   </button>
                 </div>
 
@@ -951,12 +1032,68 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="rounded-lg border border-slate-800 bg-slate-800/50 px-3 py-2">
-                  <div className="font-semibold text-white">
-                    {selectedEl.label}
+                <div className="rounded-lg border border-slate-800 bg-slate-800/50 px-3 py-2 space-y-2">
+                  <div>
+                    <div className="font-semibold text-white">
+                      {selectedEl.label}
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      ID: {selectedEl.id} • &lt;{selectedEl.tagName}&gt;
+                    </div>
                   </div>
-                  <div className="text-[10px] text-slate-400">
-                    ID: {selectedEl.id} • &lt;{selectedEl.tagName}&gt;
+                  <div className="flex items-center gap-1.5 pt-1 border-t border-slate-700/70">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const tag = selectedEl.tagName.toLowerCase();
+                        if (selectedEl.isMedia) {
+                          insertNewComponent('media', selectedEl.mediaType || 'image');
+                        } else if (tag === 'h1' || tag === 'h2') {
+                          insertNewComponent('heading');
+                        } else if (tag === 'h3' || tag === 'h4') {
+                          insertNewComponent('subheading');
+                        } else if (tag === 'button' || tag === 'a') {
+                          insertNewComponent('button');
+                        } else if (tag === 'section') {
+                          insertNewComponent('card');
+                        } else {
+                          insertNewComponent('paragraph');
+                        }
+                      }}
+                      className="flex-1 flex items-center justify-center gap-1 rounded bg-blue-600/20 border border-blue-500/40 px-2 py-1 text-[11px] font-semibold text-blue-300 hover:bg-blue-600/30"
+                    >
+                      <Plus className="h-3 w-3" />
+                      <span>Add Similar Below</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const isInserted = currentPageOverrides.inserted.some(
+                          (ins) => ins.id === selectedEl.id
+                        );
+                        if (isInserted) {
+                          visualOverrideStore.removeInsertedElement(
+                            activeRoute,
+                            selectedEl.id
+                          );
+                          refreshIframeOverrides();
+                          setSelectedEl(null);
+                          notify('Deleted inserted element');
+                        } else if (
+                          window.confirm(
+                            `Remove/hide "${selectedEl.label}" from ${activeRoute}?`
+                          )
+                        ) {
+                          applyElementPatch({ style: { hidden: true } });
+                          setSelectedEl(null);
+                          notify('Element removed from view');
+                        }
+                      }}
+                      className="flex items-center justify-center gap-1 rounded bg-rose-600/20 border border-rose-500/40 px-2.5 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-600/30"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Delete</span>
+                    </button>
                   </div>
                 </div>
 

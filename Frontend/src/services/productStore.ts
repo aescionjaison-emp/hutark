@@ -3,14 +3,43 @@ import { PRODUCTS } from '../data/products';
 
 const STORAGE_PREFIX = 'hutark_custom_product_';
 const CUSTOM_LIST_KEY = 'hutark_custom_product_ids';
+const CREATED_PRODUCTS_KEY = 'hutark_created_products';
+const DELETED_PRODUCT_IDS_KEY = 'hutark_deleted_product_ids';
+const SERIES_LIST_KEY = 'hutark_product_series';
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
+
+export const DEFAULT_SERIES_LIST = [
+  'HUTARK A Series',
+  'HUTARK X Series',
+  'HUTARK G Series',
+  'HUTARK D Series',
+  'HUTARK C Series',
+];
+
+function readJsonMap<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 /**
  * Helper to get a product merged with any local or admin modifications
  */
 export function getProductData(id: string): ProductData {
-  const defaultProduct = PRODUCTS[id] || Object.values(PRODUCTS).find(p => p.id.toLowerCase() === id.toLowerCase()) || PRODUCTS['G2'];
-  
+  const createdMap = readJsonMap<Record<string, ProductData>>(CREATED_PRODUCTS_KEY, {});
+  const createdProduct =
+    createdMap[id] ||
+    Object.values(createdMap).find((p) => p.id.toLowerCase() === id.toLowerCase());
+  const defaultProduct =
+    createdProduct ||
+    PRODUCTS[id] ||
+    Object.values(PRODUCTS).find((p) => p.id.toLowerCase() === id.toLowerCase()) ||
+    PRODUCTS['G2'];
+
   if (typeof window === 'undefined') {
     return defaultProduct;
   }
@@ -33,6 +62,140 @@ export function getProductData(id: string): ProductData {
   }
 
   return defaultProduct;
+}
+
+/**
+ * Returns all active products (built-in + admin-created, excluding deleted)
+ */
+export function getAllProducts(): ProductData[] {
+  if (typeof window === 'undefined') {
+    return Object.values(PRODUCTS);
+  }
+  const deletedIds = new Set(readJsonMap<string[]>(DELETED_PRODUCT_IDS_KEY, []));
+  const createdMap = readJsonMap<Record<string, ProductData>>(CREATED_PRODUCTS_KEY, {});
+  const mergedMap: Record<string, ProductData> = {};
+
+  Object.values(PRODUCTS).forEach((p) => {
+    if (!deletedIds.has(p.id)) {
+      mergedMap[p.id] = getProductData(p.id);
+    }
+  });
+  Object.values(createdMap).forEach((p) => {
+    if (!deletedIds.has(p.id)) {
+      mergedMap[p.id] = getProductData(p.id);
+    }
+  });
+
+  return Object.values(mergedMap);
+}
+
+/**
+ * Create a brand-new product / robot model
+ */
+export async function createProduct(product: ProductData): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  try {
+    const createdMap = readJsonMap<Record<string, ProductData>>(CREATED_PRODUCTS_KEY, {});
+    createdMap[product.id] = product;
+    localStorage.setItem(CREATED_PRODUCTS_KEY, JSON.stringify(createdMap));
+
+    const deletedIds = readJsonMap<string[]>(DELETED_PRODUCT_IDS_KEY, []).filter(
+      (id) => id !== product.id
+    );
+    localStorage.setItem(DELETED_PRODUCT_IDS_KEY, JSON.stringify(deletedIds));
+
+    if (product.series) {
+      createSeries(product.series);
+    }
+    return await saveProductData(product);
+  } catch (err) {
+    console.error('Error creating product:', err);
+    return false;
+  }
+}
+
+/**
+ * Safely delete a single product without affecting other products or its series
+ */
+export async function deleteProduct(id: string): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  try {
+    const createdMap = readJsonMap<Record<string, ProductData>>(CREATED_PRODUCTS_KEY, {});
+    if (createdMap[id]) {
+      delete createdMap[id];
+      localStorage.setItem(CREATED_PRODUCTS_KEY, JSON.stringify(createdMap));
+    }
+
+    localStorage.removeItem(`${STORAGE_PREFIX}${id}`);
+
+    const idsStr = localStorage.getItem(CUSTOM_LIST_KEY);
+    if (idsStr) {
+      const ids: string[] = JSON.parse(idsStr);
+      localStorage.setItem(CUSTOM_LIST_KEY, JSON.stringify(ids.filter((i) => i !== id)));
+    }
+
+    if (PRODUCTS[id]) {
+      const deletedIds = readJsonMap<string[]>(DELETED_PRODUCT_IDS_KEY, []);
+      if (!deletedIds.includes(id)) {
+        deletedIds.push(id);
+        localStorage.setItem(DELETED_PRODUCT_IDS_KEY, JSON.stringify(deletedIds));
+      }
+    }
+
+    window.dispatchEvent(new CustomEvent('hutark_product_updated', { detail: { all: true, deletedId: id } }));
+    return true;
+  } catch (err) {
+    console.error('Error deleting product:', err);
+    return false;
+  }
+}
+
+export function getAllSeries(): string[] {
+  if (typeof window === 'undefined') return DEFAULT_SERIES_LIST;
+  const raw = localStorage.getItem(SERIES_LIST_KEY);
+  if (raw !== null) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    } catch {}
+  }
+  return [...DEFAULT_SERIES_LIST];
+}
+
+export function saveSeriesList(series: string[]): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(SERIES_LIST_KEY, JSON.stringify(series));
+  window.dispatchEvent(new CustomEvent('hutark_product_updated', { detail: { all: true } }));
+}
+
+export function createSeries(name: string): string[] {
+  const trimmed = name.trim();
+  if (!trimmed) return getAllSeries();
+  const current = getAllSeries();
+  if (!current.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
+    const next = [...current, trimmed];
+    saveSeriesList(next);
+    return next;
+  }
+  return current;
+}
+
+export function deleteSeries(
+  name: string,
+  reassignTo?: string
+): { series: string[]; reassignedCount: number } {
+  const current = getAllSeries();
+  const nextSeries = current.filter((s) => s !== name);
+  let reassignedCount = 0;
+  if (reassignTo && reassignTo !== name) {
+    const affected = getAllProducts().filter((p) => p.series === name);
+    affected.forEach((p) => {
+      saveProductData({ ...p, series: reassignTo });
+      reassignedCount += 1;
+    });
+  }
+  saveSeriesList(nextSeries);
+  return { series: nextSeries, reassignedCount };
 }
 
 /**

@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { ProductData } from '../../types';
 import { PRODUCTS } from '../../data/products';
-import { getProductData } from '../../services/productStore';
+import { getProductData, getAllProducts } from '../../services/productStore';
 
 import ProductCinematicHero from './ProductCinematicHero';
 import ProductIntroSection from './ProductIntroSection';
@@ -44,17 +44,13 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
 
   // Collect all versions belonging to the same product series
   const seriesVersions = useMemo(() => {
-    const list = Object.values(PRODUCTS)
-      .filter((p) => p.series === currentProduct.series)
-      .map((p) => getProductData(p.id) || p);
+    const list = getAllProducts().filter((p) => p.series === currentProduct.series);
     return list.length > 0 ? list : [currentProduct];
   }, [currentProduct]);
 
   // Collect related products (same series first, then other fleet models up to 3)
   const relatedList = useMemo(() => {
-    const all = Object.values(PRODUCTS)
-      .filter((p) => p.id !== currentProduct.id)
-      .map((p) => getProductData(p.id) || p);
+    const all = getAllProducts().filter((p) => p.id !== currentProduct.id);
     const sameSeries = all.filter((p) => p.series === currentProduct.series);
     const others = all.filter((p) => p.series !== currentProduct.series);
     return [...sameSeries, ...others].slice(0, 3);
@@ -128,7 +124,7 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
               {relatedList.map((rel) => (
                 <Link
                   key={rel.id}
-                  href={`/products/${rel.id}`}
+                  href={PRODUCTS[rel.id] ? `/products/${rel.id}` : `/products?model=${encodeURIComponent(rel.id)}`}
                   className="group bg-white rounded-2xl border border-gray-200/80 hover:border-gray-300 hover:shadow-lg transition-all overflow-hidden flex flex-col"
                 >
                   <div className="relative h-56 w-full bg-[#f4f5f7] p-6 overflow-hidden">

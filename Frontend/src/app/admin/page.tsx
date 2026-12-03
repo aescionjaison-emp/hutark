@@ -75,7 +75,13 @@ import {
   isProductCustomized, 
   resetProductData, 
   exportAllCustomizations, 
-  importCustomizations 
+  importCustomizations,
+  getAllProducts,
+  createProduct,
+  deleteProduct,
+  getAllSeries,
+  createSeries,
+  deleteSeries
 } from '../../services/productStore';
 import MediaUploadZone from '../../components/admin/MediaUploadZone';
 import AdminProductEditorDrawer from '../../components/products/AdminProductEditorDrawer';
@@ -124,7 +130,41 @@ export default function AdminDashboardPage() {
   const [selectedInquiryModal, setSelectedInquiryModal] = useState<InquiryItem | null>(null);
   const [modalAdminNotes, setModalAdminNotes] = useState('');
 
-  const productList = Object.values(PRODUCTS);
+  const [productList, setProductList] = useState<ProductData[]>(() => Object.values(PRODUCTS));
+  const [seriesList, setSeriesList] = useState<string[]>(() => [
+    'HUTARK A Series',
+    'HUTARK X Series',
+    'HUTARK G Series',
+    'HUTARK D Series',
+    'HUTARK C Series',
+  ]);
+  const [showAddProductModal, setShowAddProductModal] = useState(false);
+  const [newProductForm, setNewProductForm] = useState({
+    id: '',
+    name: '',
+    series: 'HUTARK A Series',
+    tagline: '',
+    overview: '',
+    heroImg: '/images/hutark-mark.png',
+  });
+  const [showAddSeriesInput, setShowAddSeriesInput] = useState(false);
+  const [newSeriesName, setNewSeriesName] = useState('');
+  const [seriesDeleteModal, setSeriesDeleteModal] = useState<{
+    name: string;
+    affectedCount: number;
+    reassignTo: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setProductList(getAllProducts());
+    setSeriesList(getAllSeries());
+    const onProductsChanged = () => {
+      setProductList(getAllProducts());
+      setSeriesList(getAllSeries());
+    };
+    window.addEventListener('hutark_product_updated', onProductsChanged);
+    return () => window.removeEventListener('hutark_product_updated', onProductsChanged);
+  }, []);
 
   useEffect(() => {
     // Subscribe to auth state
@@ -508,7 +548,7 @@ export default function AdminDashboardPage() {
         <div className="site-container overflow-x-auto no-scrollbar">
           <nav className="flex space-x-1.5 py-1.5 border-t border-gray-100 text-xs font-semibold">
             {[
-              { id: 'products', label: 'Robot Matrix (14 Models)', icon: Cpu },
+              { id: 'products', label: `Robot Matrix (${productList.length} Models)`, icon: Cpu },
               { id: 'products_page', label: 'Products Fleet Page', icon: Layers },
               { 
                 id: 'inquiries', 
@@ -599,7 +639,7 @@ export default function AdminDashboardPage() {
                 </p>
               </div>
 
-              {/* Search & Filter */}
+              {/* Search, Add & Filter */}
               <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
                 <div className="relative flex-1 sm:w-64">
                   <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -612,23 +652,137 @@ export default function AdminDashboardPage() {
                   />
                 </div>
 
-                <div className="flex items-center space-x-1 bg-white border border-gray-200 p-1 rounded-xl text-xs">
-                  {['all', 'A Series', 'X Series', 'G Series', 'D Series', 'C Series'].map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => setSelectedSeries(s)}
-                      className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
-                        selectedSeries === s ? 'bg-brand-blue text-white shadow-sm' : 'text-gray-600 hover:text-gray-900'
-                      }`}
-                    >
-                      {s === 'all' ? 'All' : s.replace(' Series', '')}
-                    </button>
-                  ))}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewProductForm({
+                      id: '',
+                      name: '',
+                      series: seriesList[0] || 'HUTARK A Series',
+                      tagline: '',
+                      overview: '',
+                      heroImg: '/images/hutark-mark.png',
+                    });
+                    setShowAddProductModal(true);
+                  }}
+                  className="bg-brand-blue hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-sm transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Product / Robot</span>
+                </button>
               </div>
             </div>
 
+            {/* Product Series Filter & Management Bar */}
+            <div className="flex flex-wrap items-center gap-1.5 bg-white border border-gray-200 p-1.5 rounded-xl text-xs">
+              <button
+                type="button"
+                onClick={() => setSelectedSeries('all')}
+                className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
+                  selectedSeries === 'all' ? 'bg-brand-blue text-white shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                All ({productList.length})
+              </button>
+              {seriesList.map((s) => {
+                const count = productList.filter((p) => p.series === s).length;
+                return (
+                  <div key={s} className="inline-flex items-center rounded-lg overflow-hidden border border-transparent hover:border-gray-200">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSeries(s)}
+                      className={`px-2.5 py-1.5 font-medium transition-colors cursor-pointer ${
+                        selectedSeries === s ? 'bg-brand-blue text-white shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                      }`}
+                    >
+                      {s.replace('HUTARK ', '').replace(' Series', '')} ({count})
+                    </button>
+                    <button
+                      type="button"
+                      title={`Delete series "${s}"`}
+                      onClick={() => {
+                        if (count > 0) {
+                          const other = seriesList.find((item) => item !== s) || '';
+                          setSeriesDeleteModal({ name: s, affectedCount: count, reassignTo: other });
+                        } else if (confirm(`Delete empty series "${s}"?`)) {
+                          deleteSeries(s);
+                          if (selectedSeries === s) setSelectedSeries('all');
+                          setSaveNotice(`Deleted series "${s}"`);
+                          setTimeout(() => setSaveNotice(null), 2500);
+                        }
+                      }}
+                      className={`px-1.5 py-1.5 transition-colors cursor-pointer ${
+                        selectedSeries === s
+                          ? 'bg-brand-blue text-white/80 hover:text-white'
+                          : 'text-gray-400 hover:text-red-500'
+                      }`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
+
+              {showAddSeriesInput ? (
+                <div className="inline-flex items-center gap-1 ml-1">
+                  <input
+                    type="text"
+                    value={newSeriesName}
+                    onChange={(e) => setNewSeriesName(e.target.value)}
+                    placeholder="e.g. HUTARK R Series"
+                    className="bg-[#f8f9fc] border border-gray-200 rounded-lg px-2.5 py-1 text-xs text-gray-900 w-36 focus:outline-none focus:border-brand-blue"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!newSeriesName.trim()) return;
+                      createSeries(newSeriesName.trim());
+                      setNewSeriesName('');
+                      setShowAddSeriesInput(false);
+                      setSaveNotice(`Added series "${newSeriesName.trim()}"`);
+                      setTimeout(() => setSaveNotice(null), 2500);
+                    }}
+                    className="bg-brand-blue text-white px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAddSeriesInput(false);
+                      setNewSeriesName('');
+                    }}
+                    className="text-gray-400 hover:text-gray-700 p-1 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowAddSeriesInput(true)}
+                  className="ml-auto px-2.5 py-1.5 rounded-lg bg-blue-50 text-brand-blue hover:bg-blue-100 font-bold flex items-center space-x-1 transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Add Series</span>
+                </button>
+              )}
+            </div>
+
             {/* Robot Cards Grid */}
+            {filteredProducts.length === 0 ? (
+              <div className="bg-white border border-dashed border-gray-300 rounded-2xl p-10 text-center space-y-3">
+                <p className="text-sm font-semibold text-gray-700">No products or robots found in this view.</p>
+                <button
+                  type="button"
+                  onClick={() => setShowAddProductModal(true)}
+                  className="inline-flex items-center space-x-1.5 bg-brand-blue hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Product / Robot</span>
+                </button>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filteredProducts.map((prod) => {
                 const currentData = getProductData(prod.id);
@@ -703,18 +857,34 @@ export default function AdminDashboardPage() {
                       </button>
 
                       <Link
-                        href={`/products/${prod.id}`}
+                        href={PRODUCTS[prod.id] ? `/products/${prod.id}` : `/products?model=${encodeURIComponent(prod.id)}`}
                         target="_blank"
                         className="bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 p-2 rounded-xl text-xs transition-colors"
                         title="View Live Page"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                       </Link>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (confirm(`Delete "${currentData.name}"? Other products and its series will not be affected.`)) {
+                            await deleteProduct(prod.id);
+                            setSaveNotice(`Deleted "${currentData.name}".`);
+                            setTimeout(() => setSaveNotice(null), 2500);
+                          }
+                        }}
+                        className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 p-2 rounded-xl text-xs transition-colors cursor-pointer"
+                        title={`Delete ${currentData.name}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
                 );
               })}
             </div>
+            )}
           </div>
         )}
 
@@ -1826,15 +1996,64 @@ export default function AdminDashboardPage() {
 
             {/* 1. HERO SLIDESHOW */}
             <div className="bg-white border border-gray-200/90 rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
-              <h3 className="text-sm font-bold text-gray-900 flex items-center space-x-2">
-                <Play className="w-4 h-4 text-brand-blue" />
-                <span>Full-Screen Hero Slideshow ({siteContent.home.heroSlides.length} Slides)</span>
-              </h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-gray-900 flex items-center space-x-2">
+                  <Play className="w-4 h-4 text-brand-blue" />
+                  <span>Full-Screen Hero Slideshow ({siteContent.home.heroSlides.length} Slides)</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextSlide: HeroSlide = {
+                      img: '/images/hutark-mark.png',
+                      title: 'New Hero Slide',
+                      titleFormatted: 'New Hero<br />Slide',
+                      link: '/products',
+                    };
+                    setSiteContent({
+                      ...siteContent,
+                      home: {
+                        ...siteContent.home,
+                        heroSlides: [...siteContent.home.heroSlides, nextSlide],
+                      },
+                    });
+                  }}
+                  className="bg-brand-blue/10 hover:bg-brand-blue/20 text-brand-blue px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Slide</span>
+                </button>
+              </div>
 
+              {siteContent.home.heroSlides.length === 0 ? (
+                <div className="border border-dashed border-gray-300 rounded-2xl p-8 text-center space-y-2">
+                  <p className="text-xs text-gray-500">No hero slides configured.</p>
+                </div>
+              ) : (
               <div className="space-y-6">
                 {siteContent.home.heroSlides.map((slide, idx) => (
                   <div key={idx} className="bg-[#f8f9fc] border border-gray-200/80 rounded-2xl p-5 space-y-4">
-                    <span className="text-xs font-bold text-brand-blue uppercase tracking-wider">Slide 0{idx + 1}</span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-brand-blue uppercase tracking-wider">Slide 0{idx + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`Delete Hero Slide 0${idx + 1}?`)) {
+                            setSiteContent({
+                              ...siteContent,
+                              home: {
+                                ...siteContent.home,
+                                heroSlides: siteContent.home.heroSlides.filter((_, i) => i !== idx),
+                              },
+                            });
+                          }
+                        }}
+                        className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
+                        title="Delete Slide"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                       <div className="lg:col-span-6 space-y-2">
@@ -1913,19 +2132,70 @@ export default function AdminDashboardPage() {
                   </div>
                 ))}
               </div>
+              )}
             </div>
 
             {/* 2. EMBODIED INTELLIGENCE CARDS */}
             <div className="bg-white border border-gray-200/90 rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
-              <h3 className="text-sm font-bold text-gray-900 flex items-center space-x-2">
-                <Video className="w-4 h-4 text-brand-blue" />
-                <span>Embodied Intelligence Cards (3 Pillars)</span>
-              </h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-gray-900 flex items-center space-x-2">
+                  <Video className="w-4 h-4 text-brand-blue" />
+                  <span>Embodied Intelligence Cards ({siteContent.home.intelligences.length} Pillars)</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextCard: IntelligenceCard = {
+                      title: 'New Intelligence Pillar',
+                      subtitle: 'EMBODIED SYSTEM',
+                      desc: 'Core embodied intelligence capability description.',
+                      video: '',
+                      poster: '/images/hutark-mark.png',
+                    };
+                    setSiteContent({
+                      ...siteContent,
+                      home: {
+                        ...siteContent.home,
+                        intelligences: [...siteContent.home.intelligences, nextCard],
+                      },
+                    });
+                  }}
+                  className="bg-brand-blue/10 hover:bg-brand-blue/20 text-brand-blue px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Pillar</span>
+                </button>
+              </div>
 
+              {siteContent.home.intelligences.length === 0 ? (
+                <div className="border border-dashed border-gray-300 rounded-2xl p-8 text-center">
+                  <p className="text-xs text-gray-500">No intelligence pillars configured. Click &quot;+ Add Pillar&quot; to add one.</p>
+                </div>
+              ) : (
               <div className="space-y-6">
                 {siteContent.home.intelligences.map((intel, idx) => (
                   <div key={idx} className="bg-[#f8f9fc] border border-gray-200/80 rounded-2xl p-5 space-y-4">
-                    <span className="text-xs font-bold text-brand-blue uppercase tracking-wider">Pillar 0{idx + 1} — {intel.title}</span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-brand-blue uppercase tracking-wider">Pillar 0{idx + 1} — {intel.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`Delete Intelligence Pillar "${intel.title}"?`)) {
+                            setSiteContent({
+                              ...siteContent,
+                              home: {
+                                ...siteContent.home,
+                                intelligences: siteContent.home.intelligences.filter((_, i) => i !== idx),
+                              },
+                            });
+                          }
+                        }}
+                        className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
+                        title="Delete Pillar"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                       <div className="lg:col-span-6 space-y-3">
@@ -2016,7 +2286,106 @@ export default function AdminDashboardPage() {
                   </div>
                 ))}
               </div>
+              )}
             </div>
+
+            {/* 3. CORPORATE NEWS LIST */}
+            <div className="bg-white border border-gray-200/90 rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-gray-900 flex items-center space-x-2">
+                  <FileText className="w-4 h-4 text-brand-blue" />
+                  <span>Latest Corporate News ({(siteContent.home.newsList || []).length})</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextNews = {
+                      title: 'New Announcement',
+                      date: new Date().toISOString().slice(0, 10),
+                      img: '/images/hutark-mark.png',
+                      link: '/news',
+                    };
+                    setSiteContent({
+                      ...siteContent,
+                      home: {
+                        ...siteContent.home,
+                        newsList: [nextNews, ...(siteContent.home.newsList || [])],
+                      },
+                    });
+                  }}
+                  className="bg-brand-blue/10 hover:bg-brand-blue/20 text-brand-blue px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add News</span>
+                </button>
+              </div>
+              {(siteContent.home.newsList || []).length === 0 ? (
+                <div className="border border-dashed border-gray-300 rounded-2xl p-6 text-center text-xs text-gray-500">
+                  No news items. Click &quot;+ Add News&quot; to publish an article.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {(siteContent.home.newsList || []).map((news, nIdx) => (
+                    <div key={nIdx} className="bg-[#f8f9fc] border border-gray-200/80 rounded-2xl p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={news.title}
+                          onChange={(e) => {
+                            const updated = [...(siteContent.home.newsList || [])];
+                            updated[nIdx] = { ...updated[nIdx], title: e.target.value };
+                            setSiteContent({ ...siteContent, home: { ...siteContent.home, newsList: updated } });
+                          }}
+                          className="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-900 font-bold"
+                          placeholder="Article Title"
+                        />
+                        <input
+                          type="text"
+                          value={news.date}
+                          onChange={(e) => {
+                            const updated = [...(siteContent.home.newsList || [])];
+                            updated[nIdx] = { ...updated[nIdx], date: e.target.value };
+                            setSiteContent({ ...siteContent, home: { ...siteContent.home, newsList: updated } });
+                          }}
+                          className="w-28 bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-600 font-mono"
+                          placeholder="YYYY-MM-DD"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Delete news item "${news.title}"?`)) {
+                              setSiteContent({
+                                ...siteContent,
+                                home: {
+                                  ...siteContent.home,
+                                  newsList: (siteContent.home.newsList || []).filter((_, i) => i !== nIdx),
+                                },
+                              });
+                            }
+                          }}
+                          className="text-red-500 hover:text-red-700 p-1.5 cursor-pointer"
+                          title="Delete News"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={news.link}
+                        onChange={(e) => {
+                          const updated = [...(siteContent.home.newsList || [])];
+                          updated[nIdx] = { ...updated[nIdx], link: e.target.value };
+                          setSiteContent({ ...siteContent, home: { ...siteContent.home, newsList: updated } });
+                        }}
+                        className="w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-brand-blue font-mono"
+                        placeholder="/news/article-slug"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
           </div>
         )}
 
@@ -2067,10 +2436,56 @@ export default function AdminDashboardPage() {
 
               {/* Pillars */}
               <div className="space-y-4 pt-4 border-t border-gray-100">
-                <h3 className="text-sm font-bold text-gray-900">Core Technology Pillars</h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-gray-900">Core Technology Pillars ({siteContent.rd.pillars.length})</h3>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextPillar: TechPillar = {
+                        title: 'New Technology Pillar',
+                        subtitle: 'CORE ARCHITECTURE',
+                        desc: 'Technical description of this R&D subsystem.',
+                      };
+                      setSiteContent({
+                        ...siteContent,
+                        rd: { ...siteContent.rd, pillars: [...siteContent.rd.pillars, nextPillar] },
+                      });
+                    }}
+                    className="bg-brand-blue/10 hover:bg-brand-blue/20 text-brand-blue px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Pillar</span>
+                  </button>
+                </div>
+                {siteContent.rd.pillars.length === 0 ? (
+                  <div className="border border-dashed border-gray-300 rounded-2xl p-6 text-center text-xs text-gray-500">
+                    No technology pillars configured. Click &quot;+ Add Pillar&quot; to add one.
+                  </div>
+                ) : (
                 <div className="space-y-4">
                   {siteContent.rd.pillars.map((pillar, idx) => (
                     <div key={idx} className="bg-[#f8f9fc] border border-gray-200/80 rounded-2xl p-5 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-brand-blue uppercase tracking-wider">Pillar #{idx + 1}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Delete R&D Pillar "${pillar.title}"?`)) {
+                              setSiteContent({
+                                ...siteContent,
+                                rd: {
+                                  ...siteContent.rd,
+                                  pillars: siteContent.rd.pillars.filter((_, i) => i !== idx),
+                                },
+                              });
+                            }
+                          }}
+                          className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
+                          title="Delete Pillar"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <label className="block text-[11px] text-gray-500 mb-1">Pillar Title</label>
@@ -2126,6 +2541,7 @@ export default function AdminDashboardPage() {
                     </div>
                   ))}
                 </div>
+                )}
               </div>
             </div>
           </div>
@@ -3500,6 +3916,158 @@ export default function AdminDashboardPage() {
                 </button>
               </div>
             </div>
+
+            {/* NAVIGATION, FOOTER, SOCIAL & CONTACT ITEMS (ADD / DELETE) */}
+            {(
+              [
+                { key: 'navLinks', title: 'Navigation Menu Items', addLabel: 'Add Menu Item', defaultItem: { label: 'New Menu Item', href: '/products' } },
+                { key: 'footerLinks', title: 'Footer Quick Links', addLabel: 'Add Footer Item', defaultItem: { label: 'New Footer Link', href: '/about' } },
+                { key: 'socialLinks', title: 'Social Media Links', addLabel: 'Add Social Link', defaultItem: { label: 'LinkedIn', href: 'https://linkedin.com' } },
+              ] as const
+            ).map((grp) => {
+              const items = (siteContent.global[grp.key] as { label: string; href: string }[] | undefined) || [];
+              return (
+                <div key={grp.key} className="bg-white border border-gray-200/90 rounded-2xl p-6 space-y-4 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-gray-900">{grp.title} ({items.length})</h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSiteContent({
+                          ...siteContent,
+                          global: {
+                            ...siteContent.global,
+                            [grp.key]: [...items, { ...grp.defaultItem }],
+                          },
+                        })
+                      }
+                      className="bg-brand-blue/10 hover:bg-brand-blue/20 text-brand-blue px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{grp.addLabel}</span>
+                    </button>
+                  </div>
+                  {items.length === 0 ? (
+                    <p className="text-xs text-gray-500 border border-dashed border-gray-200 rounded-xl p-4 text-center">
+                      No custom items added. Click &quot;+ {grp.addLabel}&quot; to add one.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {items.map((item, idx) => (
+                        <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-[#f8f9fc] border border-gray-200/80 p-2.5 rounded-xl">
+                          <input
+                            type="text"
+                            value={item.label}
+                            onChange={(e) => {
+                              const next = [...items];
+                              next[idx] = { ...next[idx], label: e.target.value };
+                              setSiteContent({ ...siteContent, global: { ...siteContent.global, [grp.key]: next } });
+                            }}
+                            placeholder="Label"
+                            className="col-span-5 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-900 font-semibold"
+                          />
+                          <input
+                            type="text"
+                            value={item.href}
+                            onChange={(e) => {
+                              const next = [...items];
+                              next[idx] = { ...next[idx], href: e.target.value };
+                              setSiteContent({ ...siteContent, global: { ...siteContent.global, [grp.key]: next } });
+                            }}
+                            placeholder="/route or https://..."
+                            className="col-span-6 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs text-brand-blue font-mono"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = items.filter((_, i) => i !== idx);
+                              setSiteContent({ ...siteContent, global: { ...siteContent.global, [grp.key]: next } });
+                            }}
+                            className="col-span-1 text-red-500 hover:text-red-700 flex justify-center cursor-pointer"
+                            title="Delete Item"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {/* CONTACT DETAILS */}
+            <div className="bg-white border border-gray-200/90 rounded-2xl p-6 space-y-4 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-gray-900">
+                  Contact Details ({(siteContent.global.contactDetails || []).length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSiteContent({
+                      ...siteContent,
+                      global: {
+                        ...siteContent.global,
+                        contactDetails: [
+                          ...(siteContent.global.contactDetails || []),
+                          { label: 'Regional Office', value: 'contact@hutark.com', href: 'mailto:contact@hutark.com' },
+                        ],
+                      },
+                    })
+                  }
+                  className="bg-brand-blue/10 hover:bg-brand-blue/20 text-brand-blue px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Contact Detail</span>
+                </button>
+              </div>
+              {(siteContent.global.contactDetails || []).length === 0 ? (
+                <p className="text-xs text-gray-500 border border-dashed border-gray-200 rounded-xl p-4 text-center">
+                  No additional contact details. Click &quot;+ Add Contact Detail&quot; to add one.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {(siteContent.global.contactDetails || []).map((cd, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-[#f8f9fc] border border-gray-200/80 p-2.5 rounded-xl">
+                      <input
+                        type="text"
+                        value={cd.label}
+                        onChange={(e) => {
+                          const next = [...(siteContent.global.contactDetails || [])];
+                          next[idx] = { ...next[idx], label: e.target.value };
+                          setSiteContent({ ...siteContent, global: { ...siteContent.global, contactDetails: next } });
+                        }}
+                        placeholder="Label (e.g. Support)"
+                        className="col-span-4 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-900 font-semibold"
+                      />
+                      <input
+                        type="text"
+                        value={cd.value}
+                        onChange={(e) => {
+                          const next = [...(siteContent.global.contactDetails || [])];
+                          next[idx] = { ...next[idx], value: e.target.value };
+                          setSiteContent({ ...siteContent, global: { ...siteContent.global, contactDetails: next } });
+                        }}
+                        placeholder="Value (email, phone, address)"
+                        className="col-span-7 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-700"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = (siteContent.global.contactDetails || []).filter((_, i) => i !== idx);
+                          setSiteContent({ ...siteContent, global: { ...siteContent.global, contactDetails: next } });
+                        }}
+                        className="col-span-1 text-red-500 hover:text-red-700 flex justify-center cursor-pointer"
+                        title="Delete Contact Detail"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -3779,6 +4347,182 @@ export default function AdminDashboardPage() {
                 className="text-red-500 hover:text-red-700 hover:bg-red-50 text-xs font-semibold px-3 py-2 rounded-lg transition-colors cursor-pointer"
               >
                 Delete Inquiry
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ADD NEW PRODUCT / ROBOT MODAL */}
+      {showAddProductModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-gray-200 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <h3 className="text-lg font-bold text-gray-900">Add New Product / Robot</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddProductModal(false)}
+                className="text-gray-400 hover:text-gray-700 p-1 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="space-y-3.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">Product / Robot Name *</label>
+                  <input
+                    type="text"
+                    value={newProductForm.name}
+                    onChange={(e) => setNewProductForm({ ...newProductForm, name: e.target.value })}
+                    placeholder="e.g. HUTARK Z1"
+                    className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-gray-900 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">Model ID (Optional)</label>
+                  <input
+                    type="text"
+                    value={newProductForm.id}
+                    onChange={(e) => setNewProductForm({ ...newProductForm, id: e.target.value })}
+                    placeholder="Auto-generated (e.g. Z1)"
+                    className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-gray-900 font-mono"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-semibold text-gray-700 mb-1">Product Series</label>
+                <select
+                  value={newProductForm.series}
+                  onChange={(e) => setNewProductForm({ ...newProductForm, series: e.target.value })}
+                  className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-gray-900 font-semibold"
+                >
+                  {seriesList.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold text-gray-700 mb-1">Tagline</label>
+                <input
+                  type="text"
+                  value={newProductForm.tagline}
+                  onChange={(e) => setNewProductForm({ ...newProductForm, tagline: e.target.value })}
+                  placeholder="Next-Generation Embodied Robot Platform"
+                  className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-gray-900"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-gray-700 mb-1">Overview Description</label>
+                <textarea
+                  rows={2}
+                  value={newProductForm.overview}
+                  onChange={(e) => setNewProductForm({ ...newProductForm, overview: e.target.value })}
+                  placeholder="High-performance autonomous robotics system..."
+                  className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-gray-700"
+                />
+              </div>
+              <MediaUploadZone
+                label="Hero Robot Image"
+                value={newProductForm.heroImg}
+                onChange={(url) => setNewProductForm({ ...newProductForm, heroImg: url })}
+                mediaType="image"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => setShowAddProductModal(false)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const name = newProductForm.name.trim();
+                  if (!name) {
+                    alert('Please enter a Product / Robot Name.');
+                    return;
+                  }
+                  const rawId =
+                    newProductForm.id.trim() ||
+                    name.replace(/^HUTARK\s+/i, '').replace(/[^a-zA-Z0-9_-]/g, '');
+                  const uniqueId = productList.some((p) => p.id.toLowerCase() === rawId.toLowerCase())
+                    ? `${rawId}-${Date.now().toString().slice(-4)}`
+                    : rawId || `Robot-${Date.now().toString().slice(-4)}`;
+                  const template = PRODUCTS['G2'];
+                  const created: ProductData = {
+                    ...template,
+                    id: uniqueId,
+                    name,
+                    series: newProductForm.series || seriesList[0] || 'HUTARK A Series',
+                    tagline: newProductForm.tagline.trim() || `${name} Autonomous Robotics Platform`,
+                    overview:
+                      newProductForm.overview.trim() ||
+                      `${name} is an enterprise embodied intelligence platform built on the HUTARK architecture.`,
+                    heroImg: newProductForm.heroImg || '/images/hutark-mark.png',
+                    gallery: [newProductForm.heroImg || '/images/hutark-mark.png'],
+                  };
+                  await createProduct(created);
+                  setShowAddProductModal(false);
+                  setDrawerInitialTab('content');
+                  setEditingProduct(created);
+                  setSaveNotice(`Created "${created.name}"!`);
+                  setTimeout(() => setSaveNotice(null), 3000);
+                }}
+                className="bg-brand-blue hover:bg-blue-700 text-white px-5 py-2 rounded-xl text-xs font-bold shadow-sm cursor-pointer"
+              >
+                Create &amp; Customize
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SAFE SERIES DELETE & REASSIGNMENT MODAL */}
+      {seriesDeleteModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-gray-200 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 className="text-base font-bold text-gray-900">Delete Series &quot;{seriesDeleteModal.name}&quot;</h3>
+            <p className="text-xs text-gray-600 leading-relaxed">
+              This series currently contains <strong>{seriesDeleteModal.affectedCount}</strong> product(s). Deleting the series will{' '}
+              <strong>not</strong> delete those products. Choose a series to safely reassign them to:
+            </p>
+            <select
+              value={seriesDeleteModal.reassignTo}
+              onChange={(e) => setSeriesDeleteModal({ ...seriesDeleteModal, reassignTo: e.target.value })}
+              className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-900 font-semibold"
+            >
+              {seriesList
+                .filter((s) => s !== seriesDeleteModal.name)
+                .map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+            </select>
+            <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => setSeriesDeleteModal(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const { reassignedCount } = deleteSeries(
+                    seriesDeleteModal.name,
+                    seriesDeleteModal.reassignTo || undefined
+                  );
+                  if (selectedSeries === seriesDeleteModal.name) setSelectedSeries('all');
+                  setSaveNotice(`Deleted "${seriesDeleteModal.name}" (${reassignedCount} product(s) reassigned).`);
+                  setSeriesDeleteModal(null);
+                  setTimeout(() => setSaveNotice(null), 3000);
+                }}
+                className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+              >
+                Reassign &amp; Delete Series
               </button>
             </div>
           </div>
