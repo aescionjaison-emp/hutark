@@ -273,10 +273,13 @@ export const visualOverrideStore = {
     const key = normalizeRoute(route);
     const state = readStore();
     const nextDraft = { ...state.draft };
+    const nextPublished = { ...state.published };
     delete nextDraft[key];
+    delete nextPublished[key];
     const next: VisualOverrideState = {
       ...state,
       draft: nextDraft,
+      published: nextPublished,
     };
     writeStore(next);
     return next;

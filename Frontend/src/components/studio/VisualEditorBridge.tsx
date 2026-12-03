@@ -319,7 +319,10 @@ export function VisualEditorBridge() {
       } else if (el.style.display === 'none' && !ov.mediaUrl) {
         el.style.display = '';
       }
-      if (s.x || s.y || (s.scale && s.scale !== 1)) {
+      if (
+        (s.x || s.y || (s.scale && s.scale !== 1)) &&
+        !el.closest('[data-hutark-no-drag="true"]')
+      ) {
         if (el.getAttribute('data-hutark-id') === 'buy-me-button-wrapper') {
           el.style.marginLeft = `${s.x || 0}px`;
           el.style.marginTop = `${s.y || 0}px`;
@@ -654,8 +657,9 @@ export function VisualEditorBridge() {
       const tag = target.tagName.toLowerCase();
       // Don't hijack drag on top-level structural wrappers unless already selected
       if (
-        (tag === 'section' || tag === 'header' || tag === 'footer') &&
-        selectedElRef.current !== target
+        ((tag === 'section' || tag === 'header' || tag === 'footer') &&
+          selectedElRef.current !== target) ||
+        target.closest('[data-hutark-no-drag="true"]')
       ) {
         return;
       }

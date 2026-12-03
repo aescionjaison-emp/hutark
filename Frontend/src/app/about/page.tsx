@@ -1123,6 +1123,7 @@ export default function AboutPage() {
                   <div key={role.id} className="transition-colors">
                     <button
                       type="button"
+                      data-hutark-no-drag="true"
                       onClick={() => setExpandedRoleId(isOpen ? null : role.id)}
                       className="w-full py-5 sm:py-6 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left hover:bg-white/[0.02] transition-colors cursor-pointer"
                     >
