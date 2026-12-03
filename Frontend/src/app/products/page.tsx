@@ -40,8 +40,7 @@ const SERIES_FILTERS = [
   { id: 'X Series', label: 'HUTARK X Series (Wheeled-Bipedal)', count: 2 },
   { id: 'G Series', label: 'HUTARK G Series (Commercial Service)', count: 3 },
   { id: 'D Series', label: 'HUTARK D Series (Dynamic Quadruped)', count: 4 },
-  { id: 'C Series', label: 'HUTARK C Series (Industrial Facility)', count: 1 },
-  { id: 'hands', label: 'AGILINK Dexterous Hands', count: 4 }
+  { id: 'C Series', label: 'HUTARK C Series (Industrial Facility)', count: 1 }
 ];
 
 function SeriesQuerySync({ onSelectSeries }: { onSelectSeries: (seriesId: string) => void }) {
@@ -92,7 +91,6 @@ export default function ProductsPage() {
       // Tab matching (match full series string e.g. "a series" so "A" doesn't match "HUTARK")
       const matchesTab =
         activeTab === 'all' ||
-        activeTab === 'hands' ||
         product.series.toLowerCase().includes(activeTab.toLowerCase());
 
       // Search matching
@@ -202,9 +200,7 @@ export default function ProductsPage() {
               <span className="text-xs text-gray-500 font-medium">
                 Showing{' '}
                 <strong className="text-gray-900 font-bold">
-                  {activeTab === 'hands'
-                    ? content.handsList?.length || 4
-                    : filteredProducts.length}
+                  {filteredProducts.length}
                 </strong>{' '}
                 models
               </span>
@@ -240,7 +236,6 @@ export default function ProductsPage() {
       {/* =========================================================================
           PRODUCTS SHOWCASE: CARD GRID VIEW
           ========================================================================= */}
-      {activeTab !== 'hands' && (
         <section className="py-12 sm:py-16">
           <div className="site-container">
             {filteredProducts.length === 0 ? (
@@ -298,58 +293,6 @@ export default function ProductsPage() {
             )}
           </div>
         </section>
-      )}
-
-      {/* =========================================================================
-          AGILINK DEXTEROUS HANDS DEDICATED SHOWCASE (WHEN ALL OR HANDS TAB ACTIVE)
-          ========================================================================= */}
-      {(activeTab === 'all' || activeTab === 'hands') && (
-        <section className="py-16 bg-white border-t border-b border-gray-200/90">
-          <div className="site-container space-y-10">
-            <div className="max-w-3xl space-y-3">
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
-                {content.handsHeading || 'AGILINK Dexterous Hands Series'}
-              </h2>
-              <p className="text-sm text-gray-600 font-light">
-                {content.handsDesc || 'Sub-millimeter anthropomorphic 5-finger hands with multi-axis optical-tactile matrices, high-grip torque planetary drives, and zero-shot telepresence force feedback.'}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {(content.handsList && content.handsList.length > 0 ? content.handsList : []).map((hand, idx) => (
-                <Link
-                  key={hand.id || idx}
-                  href="/contact"
-                  className="group bg-white rounded-3xl overflow-hidden border border-gray-200/80 hover:border-gray-300 hover:shadow-lg transition-all flex flex-col"
-                >
-                  <div className="relative h-64 w-full bg-[#f5f6f8] flex items-center justify-center p-5 overflow-hidden">
-                    <Image
-                      src={hand.img || '/uploads/images/20261029/a8f6153c54f1851135bef57ff7a62e92.png'}
-                      alt={hand.name}
-                      fill
-                      className="object-contain p-3 group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </div>
-
-                  <div className="px-5 py-4 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <h4 className="text-base font-semibold text-gray-900 group-hover:text-[#0062c5] transition-colors truncate">
-                        {hand.name}
-                      </h4>
-                      <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">
-                        {hand.dof} · {hand.payload}
-                      </p>
-                    </div>
-                    <span className="w-8 h-8 rounded-full bg-gray-100 group-hover:bg-[#0062c5] text-gray-700 group-hover:text-white flex items-center justify-center transition-colors flex-shrink-0">
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* =========================================================================
           ENTERPRISE PROCUREMENT & EVALUATION CTA
