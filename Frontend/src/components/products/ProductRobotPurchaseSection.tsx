@@ -70,22 +70,30 @@ export default function ProductRobotPurchaseSection({
   const posX =
     viewport === 'mobile' && typeof btnCfg?.mobilePosX === 'number'
       ? btnCfg.mobilePosX
+      : viewport === 'mobile'
+      ? 35.5
       : viewport === 'tablet' && typeof btnCfg?.tabletPosX === 'number'
       ? btnCfg.tabletPosX
+      : viewport === 'tablet'
+      ? 38.0
       : basePosX;
   const posY =
     viewport === 'mobile' && typeof btnCfg?.mobilePosY === 'number'
       ? btnCfg.mobilePosY
+      : viewport === 'mobile'
+      ? 81.5
       : viewport === 'tablet' && typeof btnCfg?.tabletPosY === 'number'
       ? btnCfg.tabletPosY
+      : viewport === 'tablet'
+      ? 80.8
       : basePosY;
 
   const buttonScale = typeof product.buyButtonScale === 'number' ? product.buyButtonScale : 1.0;
   const responsiveButtonScale =
     viewport === 'mobile'
-      ? buttonScale * 0.82
+      ? buttonScale * 0.64
       : viewport === 'tablet'
-        ? buttonScale * 0.92
+        ? buttonScale * 0.84
         : buttonScale;
   const isButtonVisible = product.buyButtonVisible !== false;
   const bgImage = product.buySectionImage || "/images/products/robot_buy_me_palm_rings_1920x1080.jpg";
@@ -190,7 +198,7 @@ export default function ProductRobotPurchaseSection({
       <section
         id="robot-buy-section"
         aria-label={`Purchase ${product.name}`}
-        className="product-robot-section relative w-full h-[72svh] min-h-[480px] sm:h-[82svh] lg:h-screen lg:min-h-[100svh] overflow-hidden m-0 p-0 select-none bg-[#e8e8ea]"
+        className="product-robot-section relative w-full h-[64svh] min-h-[420px] sm:h-[78svh] lg:h-screen lg:min-h-[100svh] overflow-hidden m-0 p-0 select-none bg-[#e8e8ea]"
         style={{
           width: '100%',
           background: 'linear-gradient(135deg, #ffffff 0%, #e9e9eb 55%, #c9c9ce 100%)',
@@ -212,22 +220,18 @@ export default function ProductRobotPurchaseSection({
           style={{
             left:
               viewport === 'mobile'
-                ? '56%'
+                ? '55%'
                 : viewport === 'tablet'
-                  ? '53%'
+                  ? '52%'
                   : '50%',
             width:
-              viewport === 'mobile'
-                ? 'max(100vw, calc(72svh * (16 / 9)))'
-                : viewport === 'tablet'
-                  ? 'max(100vw, calc(82svh * (16 / 9)))'
-                  : 'max(100vw, calc(100vh * (16 / 9)))',
+              viewport === 'mobile' || viewport === 'tablet'
+                ? 'max(100vw, calc(100% * (16 / 9)))'
+                : 'max(100vw, calc(100vh * (16 / 9)))',
             height:
-              viewport === 'mobile'
-                ? 'max(72svh, calc(100vw * (9 / 16)))'
-                : viewport === 'tablet'
-                  ? 'max(82svh, calc(100vw * (9 / 16)))'
-                  : 'max(100vh, calc(100vw * (9 / 16)))',
+              viewport === 'mobile' || viewport === 'tablet'
+                ? 'max(100%, calc(100vw * (9 / 16)))'
+                : 'max(100vh, calc(100vw * (9 / 16)))',
           }}
         >
           {/* Edge-to-Edge 1920x1080 Showroom Asset with dynamic zoom and alignment */}
