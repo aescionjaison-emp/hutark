@@ -4,6 +4,7 @@ import Header from '../components/navigation/Header';
 import Footer from '../components/layout/Footer';
 import FirebaseAnalytics from '../components/shared/FirebaseAnalytics';
 import { VisualEditorBridge } from '../components/studio/VisualEditorBridge';
+import { ScrollToTopButton } from '../components/shared/ScrollToTopButton';
 
 export const metadata: Metadata = {
   title: 'HUTARK — General-Purpose Embodied Artificial Intelligence & Humanoid Robotics',
@@ -31,6 +32,7 @@ export default function RootLayout({
           {children}
         </main>
         <Footer />
+        <ScrollToTopButton />
       </body>
     </html>
   );
