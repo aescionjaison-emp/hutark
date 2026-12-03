@@ -31,6 +31,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { PRODUCTS } from '@/data/products';
+import { getProductData } from '@/services/productStore';
 import {
   visualOverrideStore,
   type VisualOverrideState,
@@ -67,7 +68,8 @@ const EXISTING_PAGES = [
   { label: 'Home Page', route: '/' },
   { label: 'About Us', route: '/about' },
   { label: 'Products Fleet', route: '/products' },
-  { label: 'R & D / Technology', route: '/technology' },
+  { label: 'R & D', route: '/rd' },
+  { label: 'Technology', route: '/technology' },
   { label: 'Contact Us', route: '/contact' },
   { label: 'News & Events', route: '/news' },
 ];
@@ -116,11 +118,22 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
     setTimeout(() => setToast(null), 2600);
   }, []);
 
+  const [liveProducts, setLiveProducts] = useState(() =>
+    Object.keys(PRODUCTS).map((id) => getProductData(id))
+  );
+
   useEffect(() => {
+    setLiveProducts(Object.keys(PRODUCTS).map((id) => getProductData(id)));
+    const onProductUpdated = () => {
+      setLiveProducts(Object.keys(PRODUCTS).map((id) => getProductData(id)));
+      setIframeNonce(Date.now());
+    };
+    window.addEventListener('hutark_product_updated', onProductUpdated);
     visualOverrideStore.hydrate().then((hydrated) => setOverrideState(hydrated));
     const unsub1 = visualOverrideStore.subscribe((next) => setOverrideState(next));
     const unsub2 = studioStore.subscribe((st) => setMediaAssets(st.mediaLibrary));
     return () => {
+      window.removeEventListener('hutark_product_updated', onProductUpdated);
       unsub1();
       unsub2();
     };
@@ -355,7 +368,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
               ))}
             </optgroup>
             <optgroup label="Existing Robot Products">
-              {Object.values(PRODUCTS).map((prod) => (
+              {liveProducts.map((prod) => (
                 <option key={prod.id} value={`/products/${prod.id}`}>
                   {prod.name} (/products/{prod.id})
                 </option>

@@ -418,7 +418,7 @@ export default function AdminDashboardPage() {
   // 2. AUTHENTICATED MASTER ADMIN STUDIO - CLEAN LIGHT ENTERPRISE UI
   // =========================================================================
   return (
-    <div className="min-h-screen bg-[#f8f9fc] text-gray-900 pt-16 pb-20">
+    <div className="min-h-screen bg-[#f8f9fc] text-gray-900 pb-20">
       {/* Save Notification Toast */}
       {saveNotice && (
         <div className="fixed top-20 right-6 z-50 bg-emerald-600 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center space-x-2 text-xs font-bold animate-fadeIn">
@@ -569,7 +569,7 @@ export default function AdminDashboardPage() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold text-gray-900">Products Fleet Showcase Page (/products)</h3>
-                  <p className="text-[11px] text-gray-500 font-light">Customize hero text, 5 KPI metrics, AGILINK dexterous hands, and procurement banner.</p>
+                  <p className="text-[11px] text-gray-500 font-light">Customize hero text, 5 KPI metrics, comparison matrix, and procurement banner.</p>
                 </div>
               </div>
               <div className="flex items-center space-x-2">
@@ -733,7 +733,7 @@ export default function AdminDashboardPage() {
                   <span>Products Fleet Page Editor (/products)</span>
                 </h2>
                 <p className="text-xs text-gray-500 font-light mt-1">
-                  Manage the public All-Products fleet showcase page: Hero headline, 5 key performance metrics, AGILINK dexterous hands portfolio, and bottom enterprise procurement CTA.
+                  Manage the public All-Products fleet showcase page: Hero headline, 5 key performance metrics, comparison matrix headings, and bottom enterprise procurement CTA.
                 </p>
               </div>
 
@@ -897,314 +897,10 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            {/* 3. DEXTEROUS HANDS SHOWCASE */}
-            <div className="bg-white border border-gray-200/90 rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
-                <div>
-                  <h3 className="text-sm font-bold text-gray-900">3. AGILINK Dexterous Hands Hardware Showcase</h3>
-                  <p className="text-[11px] text-gray-500 font-light mt-0.5">Section header and individual dexterous end-effector units</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const current = siteContent.productsPage?.handsList || [];
-                    const newHand: DexterousHandItem = {
-                      id: `hand-${Date.now()}`,
-                      name: 'OmniHand New',
-                      series: 'AGILINK Series',
-                      dof: '16 Active DoF',
-                      payload: '10.0 kg Grip Force',
-                      tactile: 'Dynamic Tactile Arrays',
-                      img: '/uploads/images/20261029/a8f6153c54f1851135bef57ff7a62e92.png',
-                      desc: 'Advanced anthropomorphic robotic hand with dense sensor arrays.',
-                      features: ['High-torque actuators', 'Integrated CAN-FD interface']
-                    };
-                    setSiteContent({
-                      ...siteContent,
-                      productsPage: {
-                        ...siteContent.productsPage,
-                        handsList: [...current, newHand]
-                      }
-                    });
-                  }}
-                  className="bg-blue-50 text-brand-blue hover:bg-blue-100 border border-blue-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 transition-colors cursor-pointer self-start"
-                >
-                  <span>+ Add Dexterous Hand</span>
-                </button>
-              </div>
-
-              {/* Section titles */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Section Tag / Subheading</label>
-                  <input
-                    type="text"
-                    value={siteContent.productsPage?.handsSubheading || ''}
-                    onChange={(e) =>
-                      setSiteContent({
-                        ...siteContent,
-                        productsPage: {
-                          ...siteContent.productsPage,
-                          handsSubheading: e.target.value
-                        }
-                      })
-                    }
-                    className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-900"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Section Heading</label>
-                  <input
-                    type="text"
-                    value={siteContent.productsPage?.handsHeading || ''}
-                    onChange={(e) =>
-                      setSiteContent({
-                        ...siteContent,
-                        productsPage: {
-                          ...siteContent.productsPage,
-                          handsHeading: e.target.value
-                        }
-                      })
-                    }
-                    className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-900 font-bold"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Section Description</label>
-                  <input
-                    type="text"
-                    value={siteContent.productsPage?.handsDesc || ''}
-                    onChange={(e) =>
-                      setSiteContent({
-                        ...siteContent,
-                        productsPage: {
-                          ...siteContent.productsPage,
-                          handsDesc: e.target.value
-                        }
-                      })
-                    }
-                    className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700 font-light"
-                  />
-                </div>
-              </div>
-
-              {/* Hands List Cards */}
-              <div className="space-y-4 pt-2">
-                {(siteContent.productsPage?.handsList || []).map((hand, hIdx) => (
-                  <div key={hand.id || hIdx} className="bg-[#f8f9fc] border border-gray-200/80 rounded-2xl p-5 space-y-4">
-                    <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-                      <div className="flex items-center space-x-3">
-                        <span className="w-6 h-6 rounded-full bg-brand-blue text-white text-[11px] font-bold flex items-center justify-center">
-                          {hIdx + 1}
-                        </span>
-                        <span className="font-bold text-sm text-gray-900">{hand.name}</span>
-                        <span className="text-[10px] bg-white text-gray-600 px-2 py-0.5 rounded-full border border-gray-200">{hand.series}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const updated = (siteContent.productsPage?.handsList || []).filter((_, i) => i !== hIdx);
-                          setSiteContent({
-                            ...siteContent,
-                            productsPage: {
-                              ...siteContent.productsPage,
-                              handsList: updated
-                            }
-                          });
-                        }}
-                        className="text-red-500 hover:text-red-700 text-xs font-semibold flex items-center space-x-1 cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                        <span>Remove</span>
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div>
-                        <label className="text-[11px] font-semibold text-gray-600 block mb-1">Hand Name</label>
-                        <input
-                          type="text"
-                          value={hand.name}
-                          onChange={(e) => {
-                            const updated = [...(siteContent.productsPage?.handsList || [])];
-                            updated[hIdx] = { ...updated[hIdx], name: e.target.value };
-                            setSiteContent({
-                              ...siteContent,
-                              productsPage: { ...siteContent.productsPage, handsList: updated }
-                            });
-                          }}
-                          className="w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-bold text-gray-900"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-[11px] font-semibold text-gray-600 block mb-1">Series Tag</label>
-                        <input
-                          type="text"
-                          value={hand.series}
-                          onChange={(e) => {
-                            const updated = [...(siteContent.productsPage?.handsList || [])];
-                            updated[hIdx] = { ...updated[hIdx], series: e.target.value };
-                            setSiteContent({
-                              ...siteContent,
-                              productsPage: { ...siteContent.productsPage, handsList: updated }
-                            });
-                          }}
-                          className="w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-700"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-[11px] font-semibold text-gray-600 block mb-1">Articulation (DoF)</label>
-                        <input
-                          type="text"
-                          value={hand.dof}
-                          onChange={(e) => {
-                            const updated = [...(siteContent.productsPage?.handsList || [])];
-                            updated[hIdx] = { ...updated[hIdx], dof: e.target.value };
-                            setSiteContent({
-                              ...siteContent,
-                              productsPage: { ...siteContent.productsPage, handsList: updated }
-                            });
-                          }}
-                          className="w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-900 font-bold"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-[11px] font-semibold text-gray-600 block mb-1">Grip Force / Payload</label>
-                        <input
-                          type="text"
-                          value={hand.payload}
-                          onChange={(e) => {
-                            const updated = [...(siteContent.productsPage?.handsList || [])];
-                            updated[hIdx] = { ...updated[hIdx], payload: e.target.value };
-                            setSiteContent({
-                              ...siteContent,
-                              productsPage: { ...siteContent.productsPage, handsList: updated }
-                            });
-                          }}
-                          className="w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-900"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-[11px] font-semibold text-gray-600 block mb-1">Tactile Sensor Spec</label>
-                        <input
-                          type="text"
-                          value={hand.tactile}
-                          onChange={(e) => {
-                            const updated = [...(siteContent.productsPage?.handsList || [])];
-                            updated[hIdx] = { ...updated[hIdx], tactile: e.target.value };
-                            setSiteContent({
-                              ...siteContent,
-                              productsPage: { ...siteContent.productsPage, handsList: updated }
-                            });
-                          }}
-                          className="w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-brand-blue font-semibold"
-                        />
-                      </div>
-
-                      <div className="md:col-span-3">
-                        <MediaUploadZone
-                          label="Hand Unit Photograph (Drag & Drop, Select from Folder, or Browse)"
-                          description="High-resolution end-effector render or photograph"
-                          value={hand.img}
-                          onChange={(url) => {
-                            const updated = [...(siteContent.productsPage?.handsList || [])];
-                            updated[hIdx] = { ...updated[hIdx], img: url };
-                            setSiteContent({
-                              ...siteContent,
-                              productsPage: { ...siteContent.productsPage, handsList: updated }
-                            });
-                          }}
-                          mediaType="image"
-                        />
-                      </div>
-
-                      <div className="md:col-span-3">
-                        <label className="text-[11px] font-semibold text-gray-600 block mb-1">Description</label>
-                        <textarea
-                          rows={2}
-                          value={hand.desc}
-                          onChange={(e) => {
-                            const updated = [...(siteContent.productsPage?.handsList || [])];
-                            updated[hIdx] = { ...updated[hIdx], desc: e.target.value };
-                            setSiteContent({
-                              ...siteContent,
-                              productsPage: { ...siteContent.productsPage, handsList: updated }
-                            });
-                          }}
-                          className="w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-700 font-light"
-                        />
-                      </div>
-
-                      <div className="md:col-span-3">
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="text-[11px] font-semibold text-gray-600">Bullet Features</label>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const updated = [...(siteContent.productsPage?.handsList || [])];
-                              const curFeat = updated[hIdx].features || [];
-                              updated[hIdx] = { ...updated[hIdx], features: [...curFeat, 'New Feature Spec'] };
-                              setSiteContent({
-                                ...siteContent,
-                                productsPage: { ...siteContent.productsPage, handsList: updated }
-                              });
-                            }}
-                            className="text-[10px] text-brand-blue hover:text-blue-700 font-bold cursor-pointer"
-                          >
-                            + Add Feature
-                          </button>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          {(hand.features || []).map((feat, fIdx) => (
-                            <div key={fIdx} className="flex items-center space-x-1.5 bg-white border border-gray-200 rounded-xl px-2.5 py-1">
-                              <input
-                                type="text"
-                                value={feat}
-                                onChange={(e) => {
-                                  const updated = [...(siteContent.productsPage?.handsList || [])];
-                                  const curFeat = [...(updated[hIdx].features || [])];
-                                  curFeat[fIdx] = e.target.value;
-                                  updated[hIdx] = { ...updated[hIdx], features: curFeat };
-                                  setSiteContent({
-                                    ...siteContent,
-                                    productsPage: { ...siteContent.productsPage, handsList: updated }
-                                  });
-                                }}
-                                className="flex-1 text-xs text-gray-700 outline-none"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const updated = [...(siteContent.productsPage?.handsList || [])];
-                                  const curFeat = (updated[hIdx].features || []).filter((_, i) => i !== fIdx);
-                                  updated[hIdx] = { ...updated[hIdx], features: curFeat };
-                                  setSiteContent({
-                                    ...siteContent,
-                                    productsPage: { ...siteContent.productsPage, handsList: updated }
-                                  });
-                                }}
-                                className="text-gray-400 hover:text-red-500 cursor-pointer"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* 4. SPEC MATRIX TABLE HEADINGS */}
+            {/* 3. SPEC MATRIX TABLE HEADINGS */}
             <div className="bg-white border border-gray-200/90 rounded-2xl p-6 sm:p-8 space-y-4 shadow-sm">
               <div className="border-b border-gray-100 pb-3">
-                <h3 className="text-sm font-bold text-gray-900">4. Comparison Matrix Section Headings</h3>
+                <h3 className="text-sm font-bold text-gray-900">3. Comparison Matrix Section Headings</h3>
                 <p className="text-[11px] text-gray-500 font-light mt-0.5">The table compares all 14 robot models dynamically; customize the header text below</p>
               </div>
 
@@ -1263,10 +959,10 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            {/* 5. BOTTOM ENTERPRISE CTA BANNER */}
+            {/* 4. BOTTOM ENTERPRISE CTA BANNER */}
             <div className="bg-white border border-gray-200/90 rounded-2xl p-6 sm:p-8 space-y-4 shadow-sm">
               <div className="border-b border-gray-100 pb-3">
-                <h3 className="text-sm font-bold text-gray-900">5. Bottom Enterprise Procurement CTA Banner</h3>
+                <h3 className="text-sm font-bold text-gray-900">4. Bottom Enterprise Procurement CTA Banner</h3>
                 <p className="text-[11px] text-gray-500 font-light mt-0.5">Customizable conversion banner at the bottom of the fleet page</p>
               </div>
 
