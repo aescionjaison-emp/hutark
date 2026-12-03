@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { FileText, Download } from 'lucide-react';
 import { ProductData } from '../../types';
+import ProductPackingList from './ProductPackingList';
 
 interface ProductSpecsMatrixProps {
   product: ProductData;
@@ -331,6 +332,9 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
             </table>
           </div>
         </div>
+
+        {/* Product-specific Packing List */}
+        <ProductPackingList product={product} />
 
         {/* Dedicated Brochures & Documentation Download Block (Target for Hero "Explore brochures & documentation ↓") */}
         <div

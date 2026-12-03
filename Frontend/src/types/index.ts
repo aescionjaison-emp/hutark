@@ -1,3 +1,9 @@
+export interface PackingListItem {
+  name: string;
+  quantity: string;
+  icon?: 'robot' | 'battery' | 'certificate' | 'warranty' | 'list' | 'toolkit' | 'controller' | 'charger';
+}
+
 export interface ProductSpec {
   label: string;
   value: string;
@@ -142,6 +148,7 @@ export interface ProductData {
   features: ProductFeature[];
   applications: { title: string; desc: string; img?: string }[];
   gallery: string[];
+  packingList?: PackingListItem[];
 }
 
 export interface NewsArticle {
