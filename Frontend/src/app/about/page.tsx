@@ -1124,9 +1124,9 @@ export default function AboutPage() {
                     <button
                       type="button"
                       onClick={() => setExpandedRoleId(isOpen ? null : role.id)}
-                      className="w-full py-5 sm:py-6 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left hover:bg-white/[0.02] transition-colors cursor-pointer"
+                      className="w-full py-5 sm:py-6 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left hover:bg-white/[0.02] transition-colors cursor-pointer"
                     >
-                      <div className="space-y-1.5">
+                      <div className="space-y-1.5 flex-1 min-w-0">
                         <h4
                           className="text-lg sm:text-xl font-medium text-white"
                           style={{
