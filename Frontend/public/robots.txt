@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/visual
+Disallow: /admin/studio
+
+Sitemap: https://hutark-1f8a5.web.app/sitemap.xml
