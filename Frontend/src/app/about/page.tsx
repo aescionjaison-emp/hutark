@@ -213,7 +213,6 @@ export default function AboutPage() {
     if (
       hIdx !== -1 &&
       typeof window !== 'undefined' &&
-      window.innerWidth >= 1024 &&
       horizontalTrackRef.current
     ) {
       const trackTop =
@@ -332,15 +331,15 @@ export default function AboutPage() {
 
       {/* =========================================================================
           02-04. WHO WE ARE -> MISSION & VISION -> OUR VALUES
-          Desktop: Sticky Horizontal Scroll Track (Left-to-Right while scrolling)
+          All Viewports (Desktop, Tablet & Mobile): Sticky Horizontal Scroll Track
           ========================================================================= */}
       {horizontalPanelIds.length > 0 && (
         <div
           ref={horizontalTrackRef}
-          className="hidden lg:block relative w-full bg-[#060d18] overflow-x-clip"
+          className="block relative w-full bg-[#060d18] overflow-x-clip"
           style={{ height: `${Math.max(1, horizontalPanelIds.length) * 100}vh` }}
         >
-          <div className="sticky top-[120px] h-[calc(100vh-120px)] w-full overflow-hidden flex items-center bg-[#060d18]">
+          <div className="sticky top-[80px] sm:top-[110px] lg:top-[120px] h-[calc(100vh-80px)] sm:h-[calc(100vh-110px)] lg:h-[calc(100vh-120px)] w-full overflow-hidden flex items-center bg-[#060d18]">
             <motion.div
               style={{ x: horizontalX }}
               className="flex h-full items-center"
@@ -360,8 +359,8 @@ export default function AboutPage() {
                       }}
                     />
                   </div>
-                  <div className="relative z-10 max-w-[1400px] w-full mx-auto px-12 flex">
-                    <div className="flex flex-col items-center mr-16 pt-1 select-none">
+                  <div className="relative z-10 max-w-[1400px] w-full mx-auto px-5 sm:px-8 lg:px-12 flex">
+                    <div className="hidden md:flex flex-col items-center mr-10 lg:mr-16 pt-1 select-none">
                       <div className="w-[1px] h-14 bg-white/15 mb-4" />
                       <span
                         className="text-[11px] font-semibold tracking-[0.28em] text-[#1890ff] uppercase"
@@ -372,13 +371,13 @@ export default function AboutPage() {
                       <div className="w-[1px] flex-1 bg-white/10 mt-4" />
                     </div>
                     <div className="flex-1 max-w-[820px]">
-                      <div className="inline-block mb-10">
-                        <h2 className="text-[clamp(28px,2.3vw,44px)] font-bold text-white leading-tight">
+                      <div className="inline-block mb-6 sm:mb-10">
+                        <h2 className="text-[clamp(24px,2.3vw,44px)] font-bold text-white leading-tight">
                           {aboutData.whoWeAreHeading || 'Who We Are'}
                         </h2>
                         <div className="h-[5px] w-3/4 bg-[#0066cc] mt-1.5" />
                       </div>
-                      <p className="text-[17px] text-white/80 leading-[1.85] font-normal">
+                      <p className="text-sm sm:text-[17px] text-white/80 leading-[1.75] sm:leading-[1.85] font-normal">
                         {aboutData.whoWeAreText || aboutData.heroDesc}
                       </p>
                     </div>
@@ -390,10 +389,10 @@ export default function AboutPage() {
               {visibility.missionVision && (
                 <section
                   id="mission-vision"
-                  className="relative w-screen shrink-0 h-full flex items-center overflow-hidden bg-[#060d18]"
+                  className="relative w-screen shrink-0 h-full flex items-center overflow-y-auto bg-[#060d18]"
                 >
-                  <div className="relative z-10 max-w-[1400px] w-full mx-auto px-12 flex">
-                    <div className="flex flex-col items-center mr-16 pt-1 select-none">
+                  <div className="relative z-10 max-w-[1400px] w-full mx-auto px-5 sm:px-8 lg:px-12 flex py-4">
+                    <div className="hidden md:flex flex-col items-center mr-10 lg:mr-16 pt-1 select-none">
                       <div className="w-[1px] h-14 bg-white/15 mb-4" />
                       <span
                         className="text-[11px] font-semibold tracking-[0.28em] text-[#1890ff] uppercase"
@@ -404,29 +403,29 @@ export default function AboutPage() {
                       <div className="w-[1px] flex-1 bg-white/10 mt-4" />
                     </div>
                     <div className="flex-1">
-                      <div className="inline-block mb-12">
-                        <h2 className="text-[clamp(28px,2.3vw,44px)] font-bold text-white leading-tight">
+                      <div className="inline-block mb-5 sm:mb-10">
+                        <h2 className="text-[clamp(24px,2.3vw,44px)] font-bold text-white leading-tight">
                           Mission &amp; Vision
                         </h2>
                         <div className="h-[5px] w-3/4 bg-[#0066cc] mt-1.5" />
                       </div>
-                      <div className="grid grid-cols-2 gap-12">
-                        <div className="border border-white/15 rounded-[12px] bg-white/[0.02] hover:border-white/30 transition-colors px-8 py-14 min-h-[260px] flex flex-col items-center justify-center text-center">
-                          <Compass className="w-10 h-10 text-white stroke-[1.4] mb-5" />
-                          <h3 className="text-[26px] font-bold text-white mb-3">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8 lg:gap-12">
+                        <div className="border border-white/15 rounded-[12px] bg-white/[0.02] hover:border-white/30 transition-colors px-5 py-6 sm:px-8 sm:py-12 min-h-[150px] sm:min-h-[240px] flex flex-col items-center justify-center text-center">
+                          <Compass className="w-8 h-8 sm:w-10 sm:h-10 text-white stroke-[1.4] mb-3 sm:mb-5" />
+                          <h3 className="text-lg sm:text-[26px] font-bold text-white mb-2 sm:mb-3">
                             {aboutData.missionTitle || 'Our Mission'}
                           </h3>
-                          <p className="text-[15px] text-white/75 max-w-md leading-relaxed">
+                          <p className="text-xs sm:text-[15px] text-white/75 max-w-md leading-relaxed">
                             {aboutData.missionStatement ||
                               'Scale safe, capable, and economically accessible general-purpose embodied intelligence to every enterprise worldwide.'}
                           </p>
                         </div>
-                        <div className="border border-white/15 rounded-[12px] bg-white/[0.02] hover:border-white/30 transition-colors px-8 py-14 min-h-[260px] flex flex-col items-center justify-center text-center">
-                          <Send className="w-10 h-10 text-white stroke-[1.4] mb-5" />
-                          <h3 className="text-[26px] font-bold text-white mb-3">
+                        <div className="border border-white/15 rounded-[12px] bg-white/[0.02] hover:border-white/30 transition-colors px-5 py-6 sm:px-8 sm:py-12 min-h-[150px] sm:min-h-[240px] flex flex-col items-center justify-center text-center">
+                          <Send className="w-8 h-8 sm:w-10 sm:h-10 text-white stroke-[1.4] mb-3 sm:mb-5" />
+                          <h3 className="text-lg sm:text-[26px] font-bold text-white mb-2 sm:mb-3">
                             {aboutData.visionTitle || 'Our Vision'}
                           </h3>
-                          <p className="text-[15px] text-white/75 max-w-md leading-relaxed">
+                          <p className="text-xs sm:text-[15px] text-white/75 max-w-md leading-relaxed">
                             {aboutData.visionStatement ||
                               'To build a global physical AI robotics ecosystem that liberates human labor and amplifies industrial productivity.'}
                           </p>
@@ -441,10 +440,10 @@ export default function AboutPage() {
               {visibility.values && visibleValues.length > 0 && (
                 <section
                   id="our-values"
-                  className="relative w-screen shrink-0 h-full flex items-center overflow-hidden bg-[#060d18]"
+                  className="relative w-screen shrink-0 h-full flex items-center overflow-y-auto bg-[#060d18]"
                 >
-                  <div className="relative z-10 max-w-[1400px] w-full mx-auto px-12 flex">
-                    <div className="flex flex-col items-center mr-16 pt-1 select-none">
+                  <div className="relative z-10 max-w-[1400px] w-full mx-auto px-5 sm:px-8 lg:px-12 flex py-4">
+                    <div className="hidden md:flex flex-col items-center mr-10 lg:mr-16 pt-1 select-none">
                       <div className="w-[1px] h-14 bg-white/15 mb-4" />
                       <span
                         className="text-[11px] font-semibold tracking-[0.28em] text-[#1890ff] uppercase"
@@ -455,13 +454,13 @@ export default function AboutPage() {
                       <div className="w-[1px] flex-1 bg-white/10 mt-4" />
                     </div>
                     <div className="flex-1">
-                      <div className="inline-block mb-10">
-                        <h2 className="text-[clamp(28px,2.3vw,44px)] font-bold text-white leading-tight">
+                      <div className="inline-block mb-6 sm:mb-10">
+                        <h2 className="text-[clamp(24px,2.3vw,44px)] font-bold text-white leading-tight">
                           {aboutData.valuesHeading || 'Our Values'}
                         </h2>
                         <div className="h-[5px] w-3/4 bg-[#0066cc] mt-1.5" />
                       </div>
-                      <div className="flex items-stretch gap-5 h-[400px]">
+                      <div className="hidden lg:flex items-stretch gap-5 h-[400px]">
                         {visibleValues.map((val, idx) => {
                           const isActive = activeValueIndex === idx;
                           const Icon = VALUE_ICONS[idx % VALUE_ICONS.length];
@@ -517,6 +516,48 @@ export default function AboutPage() {
                           );
                         })}
                       </div>
+
+                      {/* Mobile / Tablet Expandable Stack inside Horizontal Panel 3 */}
+                      <div className="lg:hidden space-y-2.5">
+                        {visibleValues.map((val, idx) => {
+                          const isActive = activeValueIndex === idx;
+                          const bullets =
+                            val.statements && val.statements.length > 0
+                              ? val.statements
+                              : [val.desc];
+
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => setActiveValueIndex(idx)}
+                              className={`w-full text-left rounded-[12px] border p-4 transition-all cursor-pointer ${
+                                isActive
+                                  ? 'border-[#3b82f6]/50 bg-[#0e2a54]/90'
+                                  : 'border-white/15 bg-white/[0.02]'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <h3 className="text-base font-bold text-white">
+                                  {val.title}
+                                </h3>
+                                <ChevronDown
+                                  className={`w-4 h-4 text-white/70 transition-transform ${
+                                    isActive ? 'rotate-180' : ''
+                                  }`}
+                                />
+                              </div>
+                              {isActive && (
+                                <ul className="mt-2.5 space-y-1.5 text-xs sm:text-sm text-white/80 leading-relaxed">
+                                  {bullets.map((line, bIdx) => (
+                                    <li key={bIdx}>· {line}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </section>
@@ -525,260 +566,6 @@ export default function AboutPage() {
           </div>
         </div>
       )}
-
-      {/* Mobile / Tablet Vertical Fallback for 02-04 */}
-      <div className="lg:hidden">
-      {/* =========================================================================
-          02. WHO WE ARE (.aboutTwo)
-          ========================================================================= */}
-      {visibility.whoWeAre && (
-        <section
-          id="who-we-are"
-          className="relative w-full py-28 sm:py-40 lg:py-48 overflow-hidden bg-[#060d18]"
-        >
-          {/* Cosmic Horizon Backdrop */}
-          <div className="absolute inset-0 z-0 pointer-events-none">
-            <div
-              className="absolute -bottom-1/3 right-[-10%] w-[110%] h-[90%] rounded-full opacity-35 blur-3xl"
-              style={{
-                background:
-                  'radial-gradient(ellipse at center, rgba(24,119,242,0.35) 0%, rgba(11,55,115,0.2) 45%, transparent 75%)',
-              }}
-            />
-          </div>
-
-          <div className="relative z-10 max-w-[1400px] mx-auto px-6 sm:px-12 flex">
-            {/* Left Vertical Rail Label */}
-            <div className="hidden md:flex flex-col items-center mr-12 lg:mr-16 pt-1 select-none">
-              <div className="w-[1px] h-14 bg-white/15 mb-4" />
-              <span
-                className="text-[11px] font-semibold tracking-[0.28em] text-[#1890ff] uppercase"
-                style={{ writingMode: 'vertical-rl' }}
-              >
-                WHO WE ARE
-              </span>
-              <div className="w-[1px] flex-1 bg-white/10 mt-4" />
-            </div>
-
-            {/* Content */}
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.25 }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="flex-1 max-w-[820px]"
-            >
-              <div className="inline-block mb-10">
-                <h2 className="text-[clamp(28px,2.3vw,44px)] font-bold text-white leading-tight">
-                  {aboutData.whoWeAreHeading || 'Who We Are'}
-                </h2>
-                <div className="h-[5px] w-3/4 bg-[#0066cc] mt-1.5" />
-              </div>
-
-              <p className="text-[15px] sm:text-[17px] text-white/80 leading-[1.85] font-normal">
-                {aboutData.whoWeAreText || aboutData.heroDesc}
-              </p>
-            </motion.div>
-          </div>
-        </section>
-      )}
-
-      {/* =========================================================================
-          03. MISSION & VISION (.aboutThree)
-          ========================================================================= */}
-      {visibility.missionVision && (
-        <section
-          id="mission-vision"
-          className="relative w-full py-24 sm:py-36 overflow-hidden bg-[#060d18]"
-        >
-          <div className="relative z-10 max-w-[1400px] mx-auto px-6 sm:px-12 flex">
-            {/* Left Vertical Rail Label */}
-            <div className="hidden md:flex flex-col items-center mr-12 lg:mr-16 pt-1 select-none">
-              <div className="w-[1px] h-14 bg-white/15 mb-4" />
-              <span
-                className="text-[11px] font-semibold tracking-[0.28em] text-[#1890ff] uppercase"
-                style={{ writingMode: 'vertical-rl' }}
-              >
-                MISSION &amp; VISION
-              </span>
-              <div className="w-[1px] flex-1 bg-white/10 mt-4" />
-            </div>
-
-            <div className="flex-1">
-              <div className="inline-block mb-12">
-                <h2 className="text-[clamp(28px,2.3vw,44px)] font-bold text-white leading-tight">
-                  Mission &amp; Vision
-                </h2>
-                <div className="h-[5px] w-3/4 bg-[#0066cc] mt-1.5" />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
-                {/* Mission Card */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: false, amount: 0.25 }}
-                  transition={{ duration: 0.65 }}
-                  className="border border-white/15 rounded-[12px] bg-white/[0.02] hover:border-white/30 transition-colors px-8 py-14 min-h-[260px] flex flex-col items-center justify-center text-center"
-                >
-                  <Compass className="w-10 h-10 text-white stroke-[1.4] mb-5" />
-                  <h3 className="text-[22px] sm:text-[26px] font-bold text-white mb-3">
-                    {aboutData.missionTitle || 'Our Mission'}
-                  </h3>
-                  <p className="text-[15px] text-white/75 max-w-md leading-relaxed">
-                    {aboutData.missionStatement ||
-                      'Scale safe, capable, and economically accessible general-purpose embodied intelligence to every enterprise worldwide.'}
-                  </p>
-                </motion.div>
-
-                {/* Vision Card */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: false, amount: 0.25 }}
-                  transition={{ duration: 0.65, delay: 0.1 }}
-                  className="border border-white/15 rounded-[12px] bg-white/[0.02] hover:border-white/30 transition-colors px-8 py-14 min-h-[260px] flex flex-col items-center justify-center text-center"
-                >
-                  <Send className="w-10 h-10 text-white stroke-[1.4] mb-5" />
-                  <h3 className="text-[22px] sm:text-[26px] font-bold text-white mb-3">
-                    {aboutData.visionTitle || 'Our Vision'}
-                  </h3>
-                  <p className="text-[15px] text-white/75 max-w-md leading-relaxed">
-                    {aboutData.visionStatement ||
-                      'To build a global physical AI robotics ecosystem that liberates human labor and amplifies industrial productivity.'}
-                  </p>
-                </motion.div>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* =========================================================================
-          04. OUR VALUES (.aboutSeven — Interactive Expanding Horizontal Panels)
-          ========================================================================= */}
-      {visibility.values && visibleValues.length > 0 && (
-        <section
-          id="our-values"
-          className="relative w-full py-24 sm:py-32 overflow-hidden bg-[#060d18]"
-        >
-          <div className="relative z-10 max-w-[1400px] mx-auto px-6 sm:px-12 flex">
-            {/* Left Vertical Rail Label */}
-            <div className="hidden md:flex flex-col items-center mr-12 lg:mr-16 pt-1 select-none">
-              <div className="w-[1px] h-14 bg-white/15 mb-4" />
-              <span
-                className="text-[11px] font-semibold tracking-[0.28em] text-[#1890ff] uppercase"
-                style={{ writingMode: 'vertical-rl' }}
-              >
-                OUR VALUES
-              </span>
-              <div className="w-[1px] flex-1 bg-white/10 mt-4" />
-            </div>
-
-            <div className="flex-1">
-              <div className="inline-block mb-12">
-                <h2 className="text-[clamp(28px,2.3vw,44px)] font-bold text-white leading-tight">
-                  {aboutData.valuesHeading || 'Our Values'}
-                </h2>
-                <div className="h-[5px] w-3/4 bg-[#0066cc] mt-1.5" />
-              </div>
-
-              {/* Desktop Expanding Accordion Panels */}
-              <div className="hidden lg:flex items-stretch gap-5 h-[420px]">
-                {visibleValues.map((val, idx) => {
-                  const isActive = activeValueIndex === idx;
-                  const Icon = VALUE_ICONS[idx % VALUE_ICONS.length];
-                  const bullets =
-                    val.statements && val.statements.length > 0 ? val.statements : [val.desc];
-
-                  return (
-                    <div
-                      key={idx}
-                      onMouseEnter={() => setActiveValueIndex(idx)}
-                      onClick={() => setActiveValueIndex(idx)}
-                      className={`rounded-[12px] border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer overflow-hidden flex flex-col ${
-                        isActive
-                          ? 'flex-[2.6] border-[#3b82f6]/50 p-9 justify-start text-left'
-                          : 'flex-1 border-white/15 bg-white/[0.02] hover:border-white/30 p-6 items-center justify-between text-center'
-                      }`}
-                      style={
-                        isActive
-                          ? {
-                              background:
-                                'linear-gradient(180deg, rgba(14,38,76,0.88) 0%, rgba(16,68,140,0.94) 100%)',
-                            }
-                          : undefined
-                      }
-                    >
-                      {isActive ? (
-                        <div className="space-y-5">
-                          <h3 className="text-[22px] font-bold text-white">{val.title}</h3>
-                          <ul className="space-y-3 text-[14px] text-white/85 leading-relaxed">
-                            {bullets.map((line, bIdx) => (
-                              <li key={bIdx} className="flex items-start gap-2">
-                                <span className="text-white/60 mt-0.5">·</span>
-                                <span>{line}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="flex-1 flex items-center justify-center">
-                            <Icon className="w-9 h-9 text-white/90 stroke-[1.5]" />
-                          </div>
-                          <h3 className="text-[16px] font-medium text-white leading-snug pb-2">
-                            {val.title}
-                          </h3>
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Mobile / Tablet Expandable Stack */}
-              <div className="lg:hidden space-y-3">
-                {visibleValues.map((val, idx) => {
-                  const isActive = activeValueIndex === idx;
-                  const bullets =
-                    val.statements && val.statements.length > 0 ? val.statements : [val.desc];
-
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setActiveValueIndex(idx)}
-                      className={`w-full text-left rounded-[12px] border p-5 transition-all cursor-pointer ${
-                        isActive
-                          ? 'border-[#3b82f6]/50 bg-[#0e2a54]/90'
-                          : 'border-white/15 bg-white/[0.02]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-bold text-white">{val.title}</h3>
-                        <ChevronDown
-                          className={`w-4 h-4 text-white/70 transition-transform ${
-                            isActive ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </div>
-                      {isActive && (
-                        <ul className="mt-3 space-y-2 text-sm text-white/80 leading-relaxed">
-                          {bullets.map((line, bIdx) => (
-                            <li key={bIdx}>· {line}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-      </div>
 
       {/* =========================================================================
           05. MILESTONES (AEVA-Matched Editorial Stage + Floating Card + Timeline Bar)
