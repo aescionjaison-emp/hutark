@@ -28,6 +28,7 @@ import {
   Trash2,
   MousePointer,
   Hand,
+  RefreshCw,
 } from 'lucide-react';
 import { PRODUCTS } from '@/data/products';
 import {
@@ -86,6 +87,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [activeRoute, setActiveRoute] = useState(initialRoute);
   const [iframeTargetRoute, setIframeTargetRoute] = useState(initialRoute);
+  const [iframeNonce, setIframeNonce] = useState<number>(() => Date.now());
   const [viewport, setViewport] = useState<ViewportMode>('desktop');
   const [leftTab, setLeftTab] = useState<LeftTab>('pages');
   const [rightTab, setRightTab] = useState<RightTab>('content');
@@ -307,7 +309,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
 
   const iframeSrc = `${iframeTargetRoute}${
     iframeTargetRoute.includes('?') ? '&' : '?'
-  }hutark_visual_edit=1`;
+  }hutark_visual_edit=1&_v=${iframeNonce}`;
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-950 text-slate-100">
@@ -452,6 +454,17 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
             className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-300 hover:text-white disabled:opacity-35"
           >
             <Redo2 className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            title="Reload Latest Live Page"
+            onClick={() => {
+              setIframeNonce(Date.now());
+              notify('Reloaded latest public page');
+            }}
+            className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-300 hover:text-white"
+          >
+            <RefreshCw className="h-4 w-4" />
           </button>
           <button
             type="button"
