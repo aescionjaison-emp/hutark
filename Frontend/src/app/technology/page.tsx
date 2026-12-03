@@ -156,7 +156,9 @@ export default function TechnologyPage() {
     }
   };
 
-  const pillars = rdContent?.pillars && rdContent.pillars.length > 0 ? rdContent.pillars : TECH_PILLARS;
+  const pillars = rdContent?.pillars ?? TECH_PILLARS;
+  const ongoingResearch = rdContent?.ongoingResearch ?? ONGOING_RESEARCH;
+  const researchRoles = rdContent?.researchRoles && rdContent.researchRoles.length > 0 ? rdContent.researchRoles : RESEARCH_ROLES;
   const pillarIcons = [Cpu, Zap, Layers, GitBranch];
 
   return (
@@ -186,15 +188,15 @@ export default function TechnologyPage() {
         <div className="site-container">
           <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
-              Ongoing Robotics Research &amp; Innovations
+              {rdContent?.ongoingHeading || 'Ongoing Robotics Research & Innovations'}
             </h2>
             <p className="text-sm sm:text-base text-gray-600 font-light">
-              Breakthrough hardware and embodied AI programs currently in active development inside HUTARK laboratories.
+              {rdContent?.ongoingDesc || 'Breakthrough hardware and embodied AI programs currently in active development inside HUTARK laboratories.'}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {ONGOING_RESEARCH.map((item, idx) => (
+            {ongoingResearch.map((item, idx) => (
               <div
                 key={idx}
                 className="group bg-white rounded-3xl border border-gray-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col"
@@ -261,10 +263,10 @@ export default function TechnologyPage() {
           <div className="bg-gradient-to-r from-gray-900 via-[#10192e] to-gray-900 text-white rounded-3xl p-8 sm:p-12 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="space-y-3 max-w-2xl">
               <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
-                Build Next-Generation Robots With Us
+                {rdContent?.ctaHeading || 'Build Next-Generation Robots With Us'}
               </h2>
               <p className="text-sm text-gray-300 font-light leading-relaxed">
-                We are looking for curious researchers, mechanical engineers, and systems builders to shape the future of physical AI.
+                {rdContent?.ctaDesc || 'We are looking for curious researchers, mechanical engineers, and systems builders to shape the future of physical AI.'}
               </p>
             </div>
 
@@ -273,7 +275,7 @@ export default function TechnologyPage() {
               onClick={() => setIsInterviewOpen(true)}
               className="inline-flex items-center justify-center gap-2 bg-[#0062c5] hover:bg-blue-600 text-white text-sm sm:text-base font-bold px-8 py-4 rounded-full shadow-lg transition-all active:scale-95 cursor-pointer flex-shrink-0"
             >
-              <span>Join with our R&amp;D team</span>
+              <span>{rdContent?.ctaButtonText || 'Join with our R&D team'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -389,7 +391,7 @@ export default function TechnologyPage() {
                           onChange={(e) => setForm({ ...form, role: e.target.value })}
                           className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#0062c5] focus:ring-2 focus:ring-blue-100 rounded-xl pl-10 pr-4 py-3 text-sm text-gray-900 outline-none"
                         >
-                          {RESEARCH_ROLES.map((r) => (
+                          {researchRoles.map((r) => (
                             <option key={r} value={r}>
                               {r}
                             </option>

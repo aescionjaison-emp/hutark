@@ -1,5 +1,8 @@
 'use client';
 
+import { NEWS_ARTICLES } from '../data/news';
+import type { NewsArticle } from '../types';
+
 export interface HeroSlide {
   title: string;
   titleFormatted: string;
@@ -117,6 +120,20 @@ export interface GlobalSiteSettings {
   contactDetails?: ContactDetailItem[];
 }
 
+export interface OngoingResearchItem {
+  title: string;
+  img: string;
+  desc: string;
+}
+
+export interface NewsPageContent {
+  badge: string;
+  heroTitle: string;
+  heroDesc: string;
+  categories: string[];
+  articles: NewsArticle[];
+}
+
 export interface FullSiteContent {
   global: GlobalSiteSettings;
   home: {
@@ -130,7 +147,14 @@ export interface FullSiteContent {
     badge: string;
     heroTitle: string;
     heroDesc: string;
+    ongoingHeading?: string;
+    ongoingDesc?: string;
+    ongoingResearch?: OngoingResearchItem[];
     pillars: TechPillar[];
+    ctaHeading?: string;
+    ctaDesc?: string;
+    ctaButtonText?: string;
+    researchRoles?: string[];
   };
   about: {
     badge: string;
@@ -164,6 +188,7 @@ export interface FullSiteContent {
     openRoles: OpenRole[];
   };
   productsPage: ProductsPageContent;
+  newsPage?: NewsPageContent;
 }
 
 export interface ProductsPageStat {
@@ -358,6 +383,41 @@ export const DEFAULT_SITE_CONTENT: FullSiteContent = {
     badge: "R & D & Innovation",
     heroTitle: "R & D: The Physical AI Architecture",
     heroDesc: "HUTARK bridges hardware engineering and artificial intelligence through Link-U OS, modular compliance actuators, and foundation physical neural models.",
+    ongoingHeading: "Ongoing Robotics Research & Innovations",
+    ongoingDesc: "Breakthrough hardware and embodied AI programs currently in active development inside HUTARK laboratories.",
+    ongoingResearch: [
+      {
+        title: "Next-Gen Vision-Language-Action (GO-3 VLA)",
+        img: "/uploads/images/20261030/3b46c5afb682b2c6798d153344ad4cc3.jpg",
+        desc: "Training robots to understand natural spoken instructions, adapt to new tools on the fly, and complete multi-step tasks without manual reprogramming."
+      },
+      {
+        title: "Sub-Millimeter Optical-Tactile Skin",
+        img: "/uploads/images/20261029/33d570751012965d2455b2f1c9a6d43d.jpg",
+        desc: "High-density fingertip sensor arrays capable of detecting 0.01 N micro-forces for delicate electronics, glass handling, and flexible cable insertion."
+      },
+      {
+        title: "High-Dynamic Whole-Body Balance",
+        img: "/uploads/images/20261029/55303dc4864d9d5c35f52263a4dd2e46.jpg",
+        desc: "Zero-shot terrain generalization enabling bipedal and wheeled-bipedal humanoids to climb stairs, cross uneven floors, and recover from external impacts at 3.8 m/s."
+      },
+      {
+        title: "Compliant Bio-Actuators & Thermal Cooling",
+        img: "/uploads/images/20261029/8abd115118551853b3212bf47db783a0.jpg",
+        desc: "Ultra-compact planetary joint drives delivering 380 N·m peak torque with integrated thermal management for quiet, continuous industrial operation."
+      }
+    ],
+    ctaHeading: "Build Next-Generation Robots With Us",
+    ctaDesc: "We are looking for curious researchers, mechanical engineers, and systems builders to shape the future of physical AI.",
+    ctaButtonText: "Join with our R&D team",
+    researchRoles: [
+      "Physical AI & Deep Learning",
+      "Robotics Hardware & Actuators",
+      "Embedded Systems & Link-U OS",
+      "Computer Vision & SLAM",
+      "Sim2Real & Physics Simulation",
+      "Human-Robot Safety & Testing"
+    ],
     pillars: [
       {
         title: "Link-U OS",
@@ -689,18 +749,43 @@ export const siteContentStore = {
           handsList: Array.isArray(parsedProductsPage.handsList) ? parsedProductsPage.handsList : DEFAULT_SITE_CONTENT.productsPage.handsList,
         };
 
+        const parsedNewsPage = parsed.newsPage || {};
+        const newsPageMerged: NewsPageContent = {
+          badge: parsedNewsPage.badge || 'Newsroom & Events',
+          heroTitle: parsedNewsPage.heroTitle || 'Latest News & Announcements',
+          heroDesc: parsedNewsPage.heroDesc || 'Stay up to date with product launches, manufacturing milestones, academic research papers, and corporate achievements.',
+          categories: Array.isArray(parsedNewsPage.categories) ? parsedNewsPage.categories : ['Events', 'Corporate', 'Achievements'],
+          articles: Array.isArray(parsedNewsPage.articles) ? parsedNewsPage.articles : NEWS_ARTICLES,
+        };
+
         return {
           global: { ...DEFAULT_SITE_CONTENT.global, ...(parsed.global || {}) },
           home: { ...DEFAULT_SITE_CONTENT.home, ...(parsed.home || {}) },
-          rd: { ...DEFAULT_SITE_CONTENT.rd, ...(parsed.rd || {}) },
+          rd: {
+            ...DEFAULT_SITE_CONTENT.rd,
+            ...(parsed.rd || {}),
+            ongoingResearch: Array.isArray(parsed.rd?.ongoingResearch) ? parsed.rd.ongoingResearch : DEFAULT_SITE_CONTENT.rd.ongoingResearch,
+            researchRoles: Array.isArray(parsed.rd?.researchRoles) ? parsed.rd.researchRoles : DEFAULT_SITE_CONTENT.rd.researchRoles,
+            pillars: Array.isArray(parsed.rd?.pillars) ? parsed.rd.pillars : DEFAULT_SITE_CONTENT.rd.pillars,
+          },
           about: aboutMerged,
-          productsPage: productsPageMerged
+          productsPage: productsPageMerged,
+          newsPage: newsPageMerged
         };
       }
     } catch (e) {
       console.warn('Failed to parse site content from localStorage:', e);
     }
-    return DEFAULT_SITE_CONTENT;
+    return {
+      ...DEFAULT_SITE_CONTENT,
+      newsPage: {
+        badge: 'Newsroom & Events',
+        heroTitle: 'Latest News & Announcements',
+        heroDesc: 'Stay up to date with product launches, manufacturing milestones, academic research papers, and corporate achievements.',
+        categories: ['Events', 'Corporate', 'Achievements'],
+        articles: NEWS_ARTICLES,
+      },
+    };
   },
 
   saveSiteContent(content: FullSiteContent): void {
@@ -720,7 +805,16 @@ export const siteContentStore = {
       localStorage.removeItem(SITE_STORAGE_KEY);
       window.dispatchEvent(new CustomEvent(SITE_CONTENT_EVENT, { detail: DEFAULT_SITE_CONTENT }));
     } catch (e) {}
-    return DEFAULT_SITE_CONTENT;
+    return {
+      ...DEFAULT_SITE_CONTENT,
+      newsPage: {
+        badge: 'Newsroom & Events',
+        heroTitle: 'Latest News & Announcements',
+        heroDesc: 'Stay up to date with product launches, manufacturing milestones, academic research papers, and corporate achievements.',
+        categories: ['Events', 'Corporate', 'Achievements'],
+        articles: NEWS_ARTICLES,
+      },
+    };
   },
 
   subscribe(callback: (content: FullSiteContent) => void): () => void {

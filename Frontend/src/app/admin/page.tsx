@@ -86,7 +86,7 @@ import {
 import MediaUploadZone from '../../components/admin/MediaUploadZone';
 import AdminProductEditorDrawer from '../../components/products/AdminProductEditorDrawer';
 
-type AdminTab = 'products' | 'products_page' | 'inquiries' | 'videos' | 'home' | 'rd' | 'about' | 'global' | 'media' | 'security';
+type AdminTab = 'products' | 'products_page' | 'inquiries' | 'videos' | 'home' | 'rd' | 'about' | 'news' | 'global' | 'media' | 'security';
 
 export default function AdminDashboardPage() {
   // Auth state
@@ -561,6 +561,7 @@ export default function AdminDashboardPage() {
               { id: 'home', label: 'Home Page Editor', icon: Home },
               { id: 'rd', label: 'R & D / Tech Editor', icon: FlaskConical },
               { id: 'about', label: 'About Page Editor', icon: Building2 },
+              { id: 'news', label: 'News & Events Editor', icon: FileText },
               { id: 'global', label: 'Global Branding & Theme', icon: Palette },
               { id: 'media', label: 'Central Media Dropzone', icon: FolderOpen },
               { id: 'security', label: 'Admin Security', icon: Key },
@@ -2404,6 +2405,20 @@ export default function AdminDashboardPage() {
             <div className="bg-white border border-gray-200/90 rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
               <div className="space-y-4">
                 <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Hero Badge</label>
+                  <input
+                    type="text"
+                    value={siteContent.rd.badge || ''}
+                    onChange={(e) =>
+                      setSiteContent({
+                        ...siteContent,
+                        rd: { ...siteContent.rd, badge: e.target.value }
+                      })
+                    }
+                    className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-900 font-semibold focus:bg-white"
+                  />
+                </div>
+                <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">Hero Section Title</label>
                   <input
                     type="text"
@@ -2542,6 +2557,214 @@ export default function AdminDashboardPage() {
                   ))}
                 </div>
                 )}
+              </div>
+            </div>
+
+            {/* Ongoing Robotics Research & Innovations */}
+            <div className="bg-white border border-gray-200/90 rounded-2xl p-6 sm:p-8 space-y-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900">
+                    Ongoing Robotics Research &amp; Innovations ({(siteContent.rd.ongoingResearch || []).length})
+                  </h3>
+                  <p className="text-[11px] text-gray-500 font-light">
+                    Manage the research highlight cards displayed on /rd and /technology.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = [
+                      ...(siteContent.rd.ongoingResearch || []),
+                      {
+                        title: 'New Research Program',
+                        img: '/images/hutark-mark.png',
+                        desc: 'Breakthrough robotics research program details.',
+                      },
+                    ];
+                    setSiteContent({ ...siteContent, rd: { ...siteContent.rd, ongoingResearch: next } });
+                  }}
+                  className="bg-brand-blue/10 hover:bg-brand-blue/20 text-brand-blue px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Research Card</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Section Heading</label>
+                  <input
+                    type="text"
+                    value={siteContent.rd.ongoingHeading || 'Ongoing Robotics Research & Innovations'}
+                    onChange={(e) =>
+                      setSiteContent({ ...siteContent, rd: { ...siteContent.rd, ongoingHeading: e.target.value } })
+                    }
+                    className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-900 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Section Description</label>
+                  <input
+                    type="text"
+                    value={siteContent.rd.ongoingDesc || ''}
+                    onChange={(e) =>
+                      setSiteContent({ ...siteContent, rd: { ...siteContent.rd, ongoingDesc: e.target.value } })
+                    }
+                    className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700"
+                  />
+                </div>
+              </div>
+
+              {(siteContent.rd.ongoingResearch || []).length === 0 ? (
+                <div className="border border-dashed border-gray-300 rounded-2xl p-6 text-center text-xs text-gray-500">
+                  No research cards. Click &quot;+ Add Research Card&quot; to add one.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {(siteContent.rd.ongoingResearch || []).map((item, idx) => (
+                    <div key={idx} className="bg-[#f8f9fc] border border-gray-200/80 rounded-2xl p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={item.title}
+                          onChange={(e) => {
+                            const next = [...(siteContent.rd.ongoingResearch || [])];
+                            next[idx] = { ...next[idx], title: e.target.value };
+                            setSiteContent({ ...siteContent, rd: { ...siteContent.rd, ongoingResearch: next } });
+                          }}
+                          className="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-900 font-bold"
+                          placeholder="Research Card Title"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Delete research card "${item.title}"?`)) {
+                              const next = (siteContent.rd.ongoingResearch || []).filter((_, i) => i !== idx);
+                              setSiteContent({ ...siteContent, rd: { ...siteContent.rd, ongoingResearch: next } });
+                            }
+                          }}
+                          className="text-red-500 hover:text-red-700 p-1.5 cursor-pointer"
+                          title="Delete Research Card"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <MediaUploadZone
+                        label="Research Card Image"
+                        value={item.img}
+                        onChange={(url) => {
+                          const next = [...(siteContent.rd.ongoingResearch || [])];
+                          next[idx] = { ...next[idx], img: url };
+                          setSiteContent({ ...siteContent, rd: { ...siteContent.rd, ongoingResearch: next } });
+                        }}
+                        mediaType="image"
+                      />
+                      <textarea
+                        rows={2}
+                        value={item.desc}
+                        onChange={(e) => {
+                          const next = [...(siteContent.rd.ongoingResearch || [])];
+                          next[idx] = { ...next[idx], desc: e.target.value };
+                          setSiteContent({ ...siteContent, rd: { ...siteContent.rd, ongoingResearch: next } });
+                        }}
+                        className="w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-700"
+                        placeholder="Research description"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* R&D Team CTA & Interview Tracks */}
+            <div className="bg-white border border-gray-200/90 rounded-2xl p-6 sm:p-8 space-y-5 shadow-sm">
+              <h3 className="text-sm font-bold text-gray-900">Join R&amp;D Team CTA &amp; Research Tracks</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">CTA Headline</label>
+                  <input
+                    type="text"
+                    value={siteContent.rd.ctaHeading || 'Build Next-Generation Robots With Us'}
+                    onChange={(e) =>
+                      setSiteContent({ ...siteContent, rd: { ...siteContent.rd, ctaHeading: e.target.value } })
+                    }
+                    className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-900 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">CTA Button Label</label>
+                  <input
+                    type="text"
+                    value={siteContent.rd.ctaButtonText || 'Join with our R&D team'}
+                    onChange={(e) =>
+                      setSiteContent({ ...siteContent, rd: { ...siteContent.rd, ctaButtonText: e.target.value } })
+                    }
+                    className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-brand-blue font-bold"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">CTA Description</label>
+                <textarea
+                  rows={2}
+                  value={siteContent.rd.ctaDesc || ''}
+                  onChange={(e) =>
+                    setSiteContent({ ...siteContent, rd: { ...siteContent.rd, ctaDesc: e.target.value } })
+                  }
+                  className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700"
+                />
+              </div>
+
+              <div className="space-y-2.5 pt-2 border-t border-gray-100">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-gray-700">
+                    Interview Research Tracks ({(siteContent.rd.researchRoles || []).length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSiteContent({
+                        ...siteContent,
+                        rd: {
+                          ...siteContent.rd,
+                          researchRoles: [...(siteContent.rd.researchRoles || []), 'New Research Track'],
+                        },
+                      })
+                    }
+                    className="bg-brand-blue/10 hover:bg-brand-blue/20 text-brand-blue px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center space-x-1 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add Track</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {(siteContent.rd.researchRoles || []).map((role, rIdx) => (
+                    <div key={rIdx} className="flex items-center gap-1.5 bg-[#f8f9fc] border border-gray-200 rounded-xl px-2.5 py-1.5">
+                      <input
+                        type="text"
+                        value={role}
+                        onChange={(e) => {
+                          const next = [...(siteContent.rd.researchRoles || [])];
+                          next[rIdx] = e.target.value;
+                          setSiteContent({ ...siteContent, rd: { ...siteContent.rd, researchRoles: next } });
+                        }}
+                        className="flex-1 bg-transparent text-xs text-gray-800 outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = (siteContent.rd.researchRoles || []).filter((_, i) => i !== rIdx);
+                          setSiteContent({ ...siteContent, rd: { ...siteContent.rd, researchRoles: next } });
+                        }}
+                        className="text-gray-400 hover:text-red-500 cursor-pointer"
+                        title="Delete Track"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -3784,6 +4007,368 @@ export default function AdminDashboardPage() {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB: NEWS & EVENTS PAGE EDITOR (/news)
+            ========================================================================= */}
+        {activeTab === 'news' && (
+          <div className="space-y-6 max-w-5xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">News &amp; Events Editor (/news)</h2>
+                <p className="text-xs text-gray-500 font-light">
+                  Manage Newsroom hero copy, filter categories, and all News &amp; Events articles.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Link
+                  href="/news"
+                  target="_blank"
+                  className="bg-gray-100 hover:bg-gray-200 text-gray-800 border border-gray-200 px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Preview /news</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleSaveSiteContent}
+                  className="bg-brand-blue hover:bg-blue-700 text-white px-5 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-sm cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save &amp; Publish</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Hero Banner */}
+            <div className="bg-white border border-gray-200/90 rounded-2xl p-6 sm:p-8 space-y-4 shadow-sm">
+              <h3 className="text-sm font-bold text-gray-900">Newsroom Hero</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Badge / Tag</label>
+                  <input
+                    type="text"
+                    value={siteContent.newsPage?.badge || 'Newsroom & Events'}
+                    onChange={(e) =>
+                      setSiteContent({
+                        ...siteContent,
+                        newsPage: { ...(siteContent.newsPage || { badge: '', heroTitle: '', heroDesc: '', categories: [], articles: [] }), badge: e.target.value },
+                      })
+                    }
+                    className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-900 font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Hero Title</label>
+                  <input
+                    type="text"
+                    value={siteContent.newsPage?.heroTitle || 'Latest News & Announcements'}
+                    onChange={(e) =>
+                      setSiteContent({
+                        ...siteContent,
+                        newsPage: { ...(siteContent.newsPage || { badge: '', heroTitle: '', heroDesc: '', categories: [], articles: [] }), heroTitle: e.target.value },
+                      })
+                    }
+                    className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-900 font-bold"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Hero Description</label>
+                <textarea
+                  rows={2}
+                  value={siteContent.newsPage?.heroDesc || ''}
+                  onChange={(e) =>
+                    setSiteContent({
+                      ...siteContent,
+                      newsPage: { ...(siteContent.newsPage || { badge: '', heroTitle: '', heroDesc: '', categories: [], articles: [] }), heroDesc: e.target.value },
+                    })
+                  }
+                  className="w-full bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700"
+                />
+              </div>
+            </div>
+
+            {/* Categories */}
+            <div className="bg-white border border-gray-200/90 rounded-2xl p-6 space-y-4 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-gray-900">
+                  News Categories ({(siteContent.newsPage?.categories || []).length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = siteContent.newsPage || { badge: 'Newsroom & Events', heroTitle: 'Latest News & Announcements', heroDesc: '', categories: [], articles: [] };
+                    setSiteContent({
+                      ...siteContent,
+                      newsPage: { ...current, categories: [...(current.categories || []), 'New Category'] },
+                    });
+                  }}
+                  className="bg-brand-blue/10 hover:bg-brand-blue/20 text-brand-blue px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Category</span>
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(siteContent.newsPage?.categories || []).map((cat, cIdx) => (
+                  <div key={cIdx} className="flex items-center gap-1.5 bg-[#f8f9fc] border border-gray-200 rounded-xl px-3 py-1.5">
+                    <input
+                      type="text"
+                      value={cat}
+                      onChange={(e) => {
+                        const current = siteContent.newsPage!;
+                        const next = [...(current.categories || [])];
+                        next[cIdx] = e.target.value;
+                        setSiteContent({ ...siteContent, newsPage: { ...current, categories: next } });
+                      }}
+                      className="bg-transparent text-xs font-semibold text-gray-800 outline-none w-28"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const current = siteContent.newsPage!;
+                        setSiteContent({
+                          ...siteContent,
+                          newsPage: { ...current, categories: (current.categories || []).filter((_, i) => i !== cIdx) },
+                        });
+                      }}
+                      className="text-gray-400 hover:text-red-500 cursor-pointer"
+                      title="Delete Category"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Articles */}
+            <div className="bg-white border border-gray-200/90 rounded-2xl p-6 sm:p-8 space-y-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-gray-900">
+                  News &amp; Events Articles ({(siteContent.newsPage?.articles || []).length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = siteContent.newsPage || { badge: 'Newsroom & Events', heroTitle: 'Latest News & Announcements', heroDesc: '', categories: ['Events', 'Corporate', 'Achievements'], articles: [] };
+                    const newArticle = {
+                      id: `news-${Date.now()}`,
+                      title: 'New HUTARK Announcement',
+                      date: new Date().toISOString().slice(0, 10),
+                      category: current.categories?.[0] || 'Corporate',
+                      summary: 'Summary of the announcement displayed on the News & Events grid.',
+                      img: '/images/hutark-mark.png',
+                      content: [
+                        {
+                          sectionHeading: 'Overview',
+                          body: ['Full article details go here.'],
+                        },
+                      ],
+                    };
+                    setSiteContent({
+                      ...siteContent,
+                      newsPage: { ...current, articles: [newArticle, ...(current.articles || [])] },
+                    });
+                  }}
+                  className="bg-brand-blue hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-sm cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Article</span>
+                </button>
+              </div>
+
+              {(siteContent.newsPage?.articles || []).length === 0 ? (
+                <div className="border border-dashed border-gray-300 rounded-2xl p-8 text-center text-xs text-gray-500">
+                  No articles yet. Click &quot;+ Add Article&quot; to publish one.
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {(siteContent.newsPage?.articles || []).map((art, aIdx) => (
+                    <div key={art.id || aIdx} className="bg-[#f8f9fc] border border-gray-200/80 rounded-2xl p-5 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-brand-blue uppercase tracking-wider">
+                          Article #{aIdx + 1} ({art.id})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Delete article "${art.title}"?`)) {
+                              const current = siteContent.newsPage!;
+                              setSiteContent({
+                                ...siteContent,
+                                newsPage: { ...current, articles: (current.articles || []).filter((_, i) => i !== aIdx) },
+                              });
+                            }
+                          }}
+                          className="text-red-500 hover:text-red-700 px-2 py-1 rounded-lg hover:bg-red-50 text-xs font-semibold flex items-center space-x-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Title</label>
+                          <input
+                            type="text"
+                            value={art.title}
+                            onChange={(e) => {
+                              const current = siteContent.newsPage!;
+                              const next = [...(current.articles || [])];
+                              next[aIdx] = { ...next[aIdx], title: e.target.value };
+                              setSiteContent({ ...siteContent, newsPage: { ...current, articles: next } });
+                            }}
+                            className="w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-900 font-bold"
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-gray-600 mb-1">Category</label>
+                            <select
+                              value={art.category}
+                              onChange={(e) => {
+                                const current = siteContent.newsPage!;
+                                const next = [...(current.articles || [])];
+                                next[aIdx] = { ...next[aIdx], category: e.target.value };
+                                setSiteContent({ ...siteContent, newsPage: { ...current, articles: next } });
+                              }}
+                              className="w-full bg-white border border-gray-200 rounded-xl px-2 py-1.5 text-xs text-gray-900"
+                            >
+                              {(siteContent.newsPage?.categories || ['Events', 'Corporate', 'Achievements']).map((c) => (
+                                <option key={c} value={c}>{c}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-semibold text-gray-600 mb-1">Date</label>
+                            <input
+                              type="text"
+                              value={art.date}
+                              onChange={(e) => {
+                                const current = siteContent.newsPage!;
+                                const next = [...(current.articles || [])];
+                                next[aIdx] = { ...next[aIdx], date: e.target.value };
+                                setSiteContent({ ...siteContent, newsPage: { ...current, articles: next } });
+                              }}
+                              className="w-full bg-white border border-gray-200 rounded-xl px-2 py-1.5 text-xs text-gray-700 font-mono"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <MediaUploadZone
+                        label="Cover Image"
+                        value={art.img}
+                        onChange={(url) => {
+                          const current = siteContent.newsPage!;
+                          const next = [...(current.articles || [])];
+                          next[aIdx] = { ...next[aIdx], img: url };
+                          setSiteContent({ ...siteContent, newsPage: { ...current, articles: next } });
+                        }}
+                        mediaType="image"
+                      />
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-gray-600 mb-1">Summary</label>
+                        <textarea
+                          rows={2}
+                          value={art.summary}
+                          onChange={(e) => {
+                            const current = siteContent.newsPage!;
+                            const next = [...(current.articles || [])];
+                            next[aIdx] = { ...next[aIdx], summary: e.target.value };
+                            setSiteContent({ ...siteContent, newsPage: { ...current, articles: next } });
+                          }}
+                          className="w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-700"
+                        />
+                      </div>
+
+                      {/* Article Sections */}
+                      <div className="space-y-2 pt-2 border-t border-gray-200">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-gray-700">
+                            Article Body Sections ({(art.content || []).length})
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const current = siteContent.newsPage!;
+                              const next = [...(current.articles || [])];
+                              next[aIdx] = {
+                                ...next[aIdx],
+                                content: [...(next[aIdx].content || []), { sectionHeading: 'New Section', body: ['Paragraph text...'] }],
+                              };
+                              setSiteContent({ ...siteContent, newsPage: { ...current, articles: next } });
+                            }}
+                            className="text-[11px] text-brand-blue hover:underline font-bold cursor-pointer"
+                          >
+                            + Add Section
+                          </button>
+                        </div>
+                        {(art.content || []).map((sec, sIdx) => (
+                          <div key={sIdx} className="bg-white border border-gray-200 rounded-xl p-3 space-y-2">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={sec.sectionHeading}
+                                onChange={(e) => {
+                                  const current = siteContent.newsPage!;
+                                  const next = [...(current.articles || [])];
+                                  const secs = [...(next[aIdx].content || [])];
+                                  secs[sIdx] = { ...secs[sIdx], sectionHeading: e.target.value };
+                                  next[aIdx] = { ...next[aIdx], content: secs };
+                                  setSiteContent({ ...siteContent, newsPage: { ...current, articles: next } });
+                                }}
+                                placeholder="Section Heading"
+                                className="flex-1 bg-[#f8f9fc] border border-gray-200 rounded-lg px-2.5 py-1 text-xs font-bold text-gray-900"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const current = siteContent.newsPage!;
+                                  const next = [...(current.articles || [])];
+                                  next[aIdx] = {
+                                    ...next[aIdx],
+                                    content: (next[aIdx].content || []).filter((_, i) => i !== sIdx),
+                                  };
+                                  setSiteContent({ ...siteContent, newsPage: { ...current, articles: next } });
+                                }}
+                                className="text-gray-400 hover:text-red-500 cursor-pointer"
+                                title="Delete Section"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                            <textarea
+                              rows={2}
+                              value={(sec.body || []).join('\n\n')}
+                              onChange={(e) => {
+                                const current = siteContent.newsPage!;
+                                const next = [...(current.articles || [])];
+                                const secs = [...(next[aIdx].content || [])];
+                                secs[sIdx] = {
+                                  ...secs[sIdx],
+                                  body: e.target.value.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean),
+                                };
+                                next[aIdx] = { ...next[aIdx], content: secs };
+                                setSiteContent({ ...siteContent, newsPage: { ...current, articles: next } });
+                              }}
+                              placeholder="Paragraphs (separate paragraphs with a blank line)"
+                              className="w-full bg-[#f8f9fc] border border-gray-200 rounded-lg px-2.5 py-1 text-xs text-gray-700"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
