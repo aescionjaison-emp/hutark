@@ -1014,18 +1014,19 @@ export default function AboutPage() {
             />
           </div>
 
-          {/* Single CEO & Leader Card */}
+          {/* Single CEO & Leader Split Layout (Image Left, Bio Right) */}
           {aboutData.ceo && (
-            <div className="max-w-[420px] mx-auto text-center">
-              <motion.div
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.45 }}
-                className="group flex flex-col"
-              >
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.45 }}
+              className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-center"
+            >
+              {/* Left: Leader Image */}
+              <div className="md:col-span-5 flex justify-center md:justify-start">
                 <div
-                  className="relative aspect-square w-full overflow-hidden bg-gradient-to-b from-[#1a2430] to-[#0c1016]"
+                  className="group relative aspect-square w-full max-w-[400px] overflow-hidden bg-gradient-to-b from-[#1a2430] to-[#0c1016]"
                   style={{
                     clipPath:
                       'polygon(0 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%)',
@@ -1035,24 +1036,35 @@ export default function AboutPage() {
                     src={aboutData.ceo.img || '/uploads/team/peng_zhihui.svg'}
                     alt={aboutData.ceo.name}
                     fill
-                    sizes="(max-width: 640px) 100vw, 420px"
+                    sizes="(max-width: 768px) 100vw, 400px"
                     className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
+              </div>
 
+              {/* Right: About Him / Executive Narrative */}
+              <div className="md:col-span-7 space-y-4 text-left">
+                <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.22em] text-[#1890ff]">
+                  Executive Leadership
+                </span>
                 <h3
-                  className="mt-4 text-xl sm:text-2xl font-medium text-white tracking-tight"
+                  className="text-2xl sm:text-4xl font-semibold text-white tracking-tight"
                   style={{
                     fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif",
                   }}
                 >
                   {aboutData.ceo.name}
                 </h3>
-                <p className="mt-1 text-xs sm:text-sm text-white/60">
-                  {aboutData.ceo.role || 'Chief Executive Officer'}
+                <p className="text-sm sm:text-base font-medium text-white/70">
+                  {aboutData.ceo.role || 'Chairman of the Board & Chief Executive Officer'}
                 </p>
-              </motion.div>
-            </div>
+                <div className="h-[2px] w-16 bg-[#0066cc]" />
+                <p className="text-sm sm:text-base text-white/80 leading-[1.85] max-w-2xl">
+                  {aboutData.ceo.bio ||
+                    'Leading HUTARK’s global vision in general-purpose embodied artificial intelligence and humanoid robotics, uniting foundation physical AI models, precision actuation, and scalable commercial manufacturing to bring intelligent machines into every enterprise worldwide.'}
+                </p>
+              </div>
+            </motion.div>
           )}
         </div>
       </section>
