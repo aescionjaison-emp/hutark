@@ -70,22 +70,14 @@ export default function ProductRobotPurchaseSection({
   const posX =
     viewport === 'mobile' && typeof btnCfg?.mobilePosX === 'number'
       ? btnCfg.mobilePosX
-      : viewport === 'mobile'
-      ? 35.5
       : viewport === 'tablet' && typeof btnCfg?.tabletPosX === 'number'
       ? btnCfg.tabletPosX
-      : viewport === 'tablet'
-      ? 38.0
       : basePosX;
   const posY =
     viewport === 'mobile' && typeof btnCfg?.mobilePosY === 'number'
       ? btnCfg.mobilePosY
-      : viewport === 'mobile'
-      ? 81.5
       : viewport === 'tablet' && typeof btnCfg?.tabletPosY === 'number'
       ? btnCfg.tabletPosY
-      : viewport === 'tablet'
-      ? 80.8
       : basePosY;
 
   const buttonScale = typeof product.buyButtonScale === 'number' ? product.buyButtonScale : 1.0;
@@ -220,18 +212,22 @@ export default function ProductRobotPurchaseSection({
           style={{
             left:
               viewport === 'mobile'
-                ? '55%'
+                ? '58%'
                 : viewport === 'tablet'
-                  ? '52%'
+                  ? '53%'
                   : '50%',
             width:
-              viewport === 'mobile' || viewport === 'tablet'
-                ? 'max(100vw, calc(100% * (16 / 9)))'
-                : 'max(100vw, calc(100vh * (16 / 9)))',
+              viewport === 'mobile'
+                ? 'max(100vw, calc(max(420px, 64svh) * (16 / 9)))'
+                : viewport === 'tablet'
+                  ? 'max(100vw, calc(78svh * (16 / 9)))'
+                  : 'max(100vw, calc(100vh * (16 / 9)))',
             height:
-              viewport === 'mobile' || viewport === 'tablet'
-                ? 'max(100%, calc(100vw * (9 / 16)))'
-                : 'max(100vh, calc(100vw * (9 / 16)))',
+              viewport === 'mobile'
+                ? 'max(420px, 64svh, calc(100vw * (9 / 16)))'
+                : viewport === 'tablet'
+                  ? 'max(78svh, calc(100vw * (9 / 16)))'
+                  : 'max(100vh, calc(100vw * (9 / 16)))',
           }}
         >
           {/* Edge-to-Edge 1920x1080 Showroom Asset with dynamic zoom and alignment */}
