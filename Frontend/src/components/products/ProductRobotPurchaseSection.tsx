@@ -81,6 +81,12 @@ export default function ProductRobotPurchaseSection({
       : basePosY;
 
   const buttonScale = typeof product.buyButtonScale === 'number' ? product.buyButtonScale : 1.0;
+  const responsiveButtonScale =
+    viewport === 'mobile'
+      ? buttonScale * 0.82
+      : viewport === 'tablet'
+        ? buttonScale * 0.92
+        : buttonScale;
   const isButtonVisible = product.buyButtonVisible !== false;
   const bgImage = product.buySectionImage || "/images/products/robot_buy_me_palm_rings_1920x1080.jpg";
   const bgZoom = typeof product.buySectionBgZoom === 'number' ? product.buySectionBgZoom : 1.0;
@@ -184,10 +190,9 @@ export default function ProductRobotPurchaseSection({
       <section
         id="robot-buy-section"
         aria-label={`Purchase ${product.name}`}
-        className="product-robot-section relative w-full w-screen h-screen min-h-screen min-h-[100vh] min-h-[100svh] overflow-hidden m-0 p-0 select-none bg-[#e8e8ea]"
+        className="product-robot-section relative w-full h-[72svh] min-h-[480px] sm:h-[82svh] lg:h-screen lg:min-h-[100svh] overflow-hidden m-0 p-0 select-none bg-[#e8e8ea]"
         style={{
           width: '100%',
-          minHeight: '100vh',
           background: 'linear-gradient(135deg, #ffffff 0%, #e9e9eb 55%, #c9c9ce 100%)',
         }}
       >
@@ -203,10 +208,26 @@ export default function ProductRobotPurchaseSection({
             while keeping the 1920x1080 coordinate system locked with 0.00px deviation.
             ========================================================================= */}
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
           style={{
-            width: 'max(100vw, calc(100vh * (16 / 9)))',
-            height: 'max(100vh, calc(100vw * (9 / 16)))',
+            left:
+              viewport === 'mobile'
+                ? '56%'
+                : viewport === 'tablet'
+                  ? '53%'
+                  : '50%',
+            width:
+              viewport === 'mobile'
+                ? 'max(100vw, calc(72svh * (16 / 9)))'
+                : viewport === 'tablet'
+                  ? 'max(100vw, calc(82svh * (16 / 9)))'
+                  : 'max(100vw, calc(100vh * (16 / 9)))',
+            height:
+              viewport === 'mobile'
+                ? 'max(72svh, calc(100vw * (9 / 16)))'
+                : viewport === 'tablet'
+                  ? 'max(82svh, calc(100vw * (9 / 16)))'
+                  : 'max(100vh, calc(100vw * (9 / 16)))',
           }}
         >
           {/* Edge-to-Edge 1920x1080 Showroom Asset with dynamic zoom and alignment */}
@@ -247,7 +268,7 @@ export default function ProductRobotPurchaseSection({
                   left: `${posX}%`,
                   top: `${posY}%`,
                   zIndex: btnCfg?.zIndex ?? 20,
-                  transform: `translate(-50%, -50%) scale(${buttonScale})`,
+                  transform: `translate(-50%, -50%) scale(${responsiveButtonScale})`,
                   transformOrigin: 'center center',
                   transition: 'left 0.2s ease, top 0.2s ease, transform 0.2s ease',
                 }}
