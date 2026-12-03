@@ -46,12 +46,21 @@ export function ScrollToTopButton() {
   }, []);
 
   useEffect(() => {
+    let rafId = 0;
+    const scheduleDetect = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        detectBackground();
+      });
+    };
     detectBackground();
-    window.addEventListener('scroll', detectBackground, { passive: true });
-    window.addEventListener('resize', detectBackground, { passive: true });
+    window.addEventListener('scroll', scheduleDetect, { passive: true });
+    window.addEventListener('resize', scheduleDetect, { passive: true });
     return () => {
-      window.removeEventListener('scroll', detectBackground);
-      window.removeEventListener('resize', detectBackground);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleDetect);
+      window.removeEventListener('resize', scheduleDetect);
     };
   }, [detectBackground, pathname]);
 

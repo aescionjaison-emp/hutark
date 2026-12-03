@@ -162,11 +162,15 @@ export function VisualEditorBridge() {
     if (typeof window === 'undefined') return;
     if (pathname?.startsWith('/admin')) return;
 
-    const nodes = assignStableIds();
     const pageData = visualOverrideStore.getPageOverrides(
       pathname || '/',
       isEditMode
     );
+    const hasOverrides =
+      Object.keys(pageData.elements).length > 0 || pageData.inserted.length > 0;
+    if (!isEditMode && !hasOverrides) return;
+
+    const nodes = assignStableIds();
     const width = window.innerWidth;
     const isMobile = width <= 768;
     const isTablet = width > 768 && width <= 1024;
@@ -478,6 +482,17 @@ export function VisualEditorBridge() {
     });
     let mutTimer: ReturnType<typeof setTimeout> | null = null;
     const observer = new MutationObserver((mutations) => {
+      const pageData = visualOverrideStore.getPageOverrides(
+        pathname || '/',
+        isEditMode
+      );
+      if (
+        !isEditMode &&
+        Object.keys(pageData.elements).length === 0 &&
+        pageData.inserted.length === 0
+      ) {
+        return;
+      }
       const hasExternalDomChange = mutations.some((m) => {
         const target = m.target as HTMLElement | null;
         return (
@@ -601,9 +616,16 @@ export function VisualEditorBridge() {
       });
     };
     syncInteractiveLocks();
-    const obs = new MutationObserver(syncInteractiveLocks);
+    let lockTimer: ReturnType<typeof setTimeout> | null = null;
+    const obs = new MutationObserver(() => {
+      if (lockTimer) clearTimeout(lockTimer);
+      lockTimer = setTimeout(syncInteractiveLocks, 150);
+    });
     obs.observe(document.body, { childList: true, subtree: true });
-    return () => obs.disconnect();
+    return () => {
+      if (lockTimer) clearTimeout(lockTimer);
+      obs.disconnect();
+    };
   }, [isEditMode, isInteractMode, pathname]);
 
   // Interactive mouse handlers when isEditMode === true
