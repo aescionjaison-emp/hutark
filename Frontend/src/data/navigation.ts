@@ -32,13 +32,6 @@ export const TECHNOLOGY_MENU: NavColumn[] = [
     ]
   },
   {
-    heading: "Models & Platforms",
-    items: [
-      { title: "Genie Studio", href: "https://genie.agibot.com", tag: "Platform" },
-      { title: "Data Service", href: "https://www.maniformer.ai/en", tag: "AI Service" },
-    ]
-  },
-  {
     heading: "HUTARK D Series",
     viewAllHref: "/products?series=D%20Series",
     viewAllLabel: "View Full D Series",
@@ -50,30 +43,11 @@ export const TECHNOLOGY_MENU: NavColumn[] = [
     ]
   },
   {
-    heading: "AGILINK Dexterous Hands",
-    viewAllHref: "/products?series=hands",
-    viewAllLabel: "View Full Hands Series",
-    items: [
-      { title: "OmniHand Ultra-T", href: "https://www.agilink-ai.com/omni-hand3-ultra-t.html", img: "/uploads/images/20261029/a8f6153c54f1851135bef57ff7a62e92.png" },
-      { title: "OmniHand Ultra", href: "https://www.agilink-ai.com/ultra-m.html", img: "/uploads/images/20261029/ab417d4fd3a44c0f004c2bdf554ff9d1.png" },
-      { title: "OmniHand", href: "https://www.agilink-ai.com/omni-hand3.html", img: "/uploads/images/20261029/a3ef97f9da1cc8fa12c180e795e0775e.png" },
-      { title: "OmniHand Lite", href: "https://www.agilink-ai.com/omni-hand3-lite.html", img: "/uploads/images/20261029/88cbcbd68744e1f44ea1359d5eda61dc.png" },
-    ]
-  },
-  {
     heading: "HUTARK C Series",
     viewAllHref: "/products?series=C%20Series",
     viewAllLabel: "View Full C Series",
     items: [
       { title: "HUTARK C5 Cleaning", href: "/products/C5", img: "/uploads/images/20251023/d59c5681d6db5d368849ac13334e98e9.png" },
-    ]
-  },
-  {
-    heading: "Documentation & Ecosystem",
-    items: [
-      { title: "Link-U OS", href: "/technology" },
-      { title: "Product Brochures", href: "/products" },
-      { title: "Security & Trust", href: "/about" },
     ]
   }
 ];

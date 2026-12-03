@@ -198,7 +198,7 @@ export default function Header() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-6 max-h-[75vh] overflow-y-auto no-scrollbar">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 max-h-[75vh] overflow-y-auto no-scrollbar">
               {TECHNOLOGY_MENU.map((col, idx) => (
                 <div key={idx} className="space-y-4">
                   <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider border-b border-gray-100 pb-2">
