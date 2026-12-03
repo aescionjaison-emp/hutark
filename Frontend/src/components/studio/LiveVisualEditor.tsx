@@ -140,6 +140,10 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
       } else if (data.type === 'HUTARK_ROUTE_CHANGED' && typeof data.route === 'string') {
         setActiveRoute(data.route);
         setSelectedEl(null);
+      } else if (data.type === 'HUTARK_DRAFT_UPDATED') {
+        visualOverrideStore.hydrate().then((hydrated) => {
+          setOverrideState(hydrated);
+        });
       }
     };
     window.addEventListener('message', onMessage);
@@ -478,11 +482,12 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
           </button>
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               try {
+                const latest = await visualOverrideStore.hydrate();
                 const next = visualOverrideStore.publishAll(
                   `Published updates on ${activeRoute}`,
-                  overrideState
+                  latest
                 );
                 setOverrideState(next);
                 refreshIframeOverrides();

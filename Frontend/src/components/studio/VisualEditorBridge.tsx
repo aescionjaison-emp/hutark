@@ -223,11 +223,23 @@ export function VisualEditorBridge() {
         return;
       }
 
-      if (ov.text !== undefined && el.children.length === 0) {
-        if (el.dataset.hutarkOrigText === undefined) {
-          el.dataset.hutarkOrigText = el.textContent || '';
+      if (ov.text !== undefined) {
+        if (el.children.length === 0) {
+          if (el.dataset.hutarkOrigText === undefined) {
+            el.dataset.hutarkOrigText = el.textContent || '';
+          }
+          el.textContent = ov.text;
+        } else {
+          const textNode = Array.from(el.childNodes).find(
+            (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()
+          ) as Text | undefined;
+          if (textNode) {
+            if (el.dataset.hutarkOrigText === undefined) {
+              el.dataset.hutarkOrigText = textNode.textContent || '';
+            }
+            textNode.textContent = ov.text;
+          }
         }
-        el.textContent = ov.text;
       }
 
       // Media replacement (including Image <-> Video swap)
@@ -294,30 +306,42 @@ export function VisualEditorBridge() {
       const s = { ...baseStyle, ...deviceStyle };
 
       el.dataset.hutarkStyled = '1';
-      if (s.backgroundColor) el.style.backgroundColor = s.backgroundColor;
+      if (s.backgroundColor)
+        el.style.setProperty('background-color', s.backgroundColor, 'important');
       if (s.backgroundGradient) {
-        el.style.backgroundImage = s.backgroundGradient;
+        el.style.setProperty('background-image', s.backgroundGradient, 'important');
       } else if (s.backgroundImage) {
-        el.style.backgroundImage = `url(${s.backgroundImage})`;
-        el.style.backgroundSize = 'cover';
-        el.style.backgroundPosition = 'center';
+        el.style.setProperty(
+          'background-image',
+          `url(${s.backgroundImage})`,
+          'important'
+        );
+        el.style.setProperty('background-size', 'cover', 'important');
+        el.style.setProperty('background-position', 'center', 'important');
       }
-      if (s.color) el.style.color = s.color;
-      if (s.fontSize) el.style.fontSize = `${s.fontSize}px`;
-      if (s.fontWeight) el.style.fontWeight = String(s.fontWeight);
-      if (s.textAlign) el.style.textAlign = s.textAlign;
-      if (s.padding !== undefined) el.style.padding = `${s.padding}px`;
+      if (s.color) el.style.setProperty('color', s.color, 'important');
+      if (s.fontSize)
+        el.style.setProperty('font-size', `${s.fontSize}px`, 'important');
+      if (s.fontWeight)
+        el.style.setProperty('font-weight', String(s.fontWeight), 'important');
+      if (s.textAlign)
+        el.style.setProperty('text-align', s.textAlign, 'important');
+      if (s.padding !== undefined)
+        el.style.setProperty('padding', `${s.padding}px`, 'important');
       if (s.borderRadius !== undefined)
-        el.style.borderRadius = `${s.borderRadius}px`;
-      if (s.opacity !== undefined) el.style.opacity = String(s.opacity);
-      if (s.blur !== undefined) el.style.filter = `blur(${s.blur}px)`;
-      if (s.width) el.style.width = s.width;
-      if (s.height) el.style.height = s.height;
-      if (s.zIndex !== undefined) el.style.zIndex = String(s.zIndex);
+        el.style.setProperty('border-radius', `${s.borderRadius}px`, 'important');
+      if (s.opacity !== undefined)
+        el.style.setProperty('opacity', String(s.opacity), 'important');
+      if (s.blur !== undefined)
+        el.style.setProperty('filter', `blur(${s.blur}px)`, 'important');
+      if (s.width) el.style.setProperty('width', s.width, 'important');
+      if (s.height) el.style.setProperty('height', s.height, 'important');
+      if (s.zIndex !== undefined)
+        el.style.setProperty('z-index', String(s.zIndex), 'important');
       if (s.hidden) {
-        el.style.display = 'none';
+        el.style.setProperty('display', 'none', 'important');
       } else if (el.style.display === 'none' && !ov.mediaUrl) {
-        el.style.display = '';
+        el.style.removeProperty('display');
       }
       if (
         (s.x || s.y || (s.scale && s.scale !== 1)) &&
@@ -445,6 +469,12 @@ export function VisualEditorBridge() {
     });
     const unsub = visualOverrideStore.subscribe(() => {
       applyAllOverrides();
+      if (isEditMode && window.parent !== window) {
+        window.parent.postMessage(
+          { type: 'HUTARK_DRAFT_UPDATED' },
+          window.location.origin
+        );
+      }
     });
     let mutTimer: ReturnType<typeof setTimeout> | null = null;
     const observer = new MutationObserver((mutations) => {
