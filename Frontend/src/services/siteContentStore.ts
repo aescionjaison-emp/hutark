@@ -639,12 +639,20 @@ export const DEFAULT_SITE_CONTENT: FullSiteContent = {
 };
 
 const SITE_STORAGE_KEY = 'hutark_site_content';
+const SITE_CONTENT_VERSION_KEY = 'hutark_site_content_version';
+const SITE_CONTENT_VERSION = '2026-12-03-v1';
 const SITE_CONTENT_EVENT = 'hutark_site_content_updated';
 
 export const siteContentStore = {
   getSiteContent(): FullSiteContent {
     if (typeof window === 'undefined') return DEFAULT_SITE_CONTENT;
     try {
+      const storedVersion = localStorage.getItem(SITE_CONTENT_VERSION_KEY);
+      if (storedVersion !== SITE_CONTENT_VERSION) {
+        localStorage.removeItem(SITE_STORAGE_KEY);
+        localStorage.setItem(SITE_CONTENT_VERSION_KEY, SITE_CONTENT_VERSION);
+        return DEFAULT_SITE_CONTENT;
+      }
       const stored = localStorage.getItem(SITE_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
@@ -683,6 +691,7 @@ export const siteContentStore = {
   saveSiteContent(content: FullSiteContent): void {
     if (typeof window === 'undefined') return;
     try {
+      localStorage.setItem(SITE_CONTENT_VERSION_KEY, SITE_CONTENT_VERSION);
       localStorage.setItem(SITE_STORAGE_KEY, JSON.stringify(content));
       window.dispatchEvent(new CustomEvent(SITE_CONTENT_EVENT, { detail: content }));
     } catch (e) {

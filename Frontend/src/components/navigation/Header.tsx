@@ -4,24 +4,16 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Globe, ChevronDown, ChevronRight, ArrowRight, Menu, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, ArrowRight, Menu, X } from 'lucide-react';
 import { TECHNOLOGY_MENU, PRODUCTS_MENU, ABOUT_MENU } from '../../data/navigation';
-import { languageStore, type SiteLang } from '../../services/languageStore';
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileActiveSubmenu, setMobileActiveSubmenu] = useState<string | null>(null);
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const [siteLang, setSiteLang] = useState<SiteLang>('en');
 
   const pathname = usePathname();
-
-  useEffect(() => {
-    setSiteLang(languageStore.getLang());
-    return languageStore.subscribe((next) => setSiteLang(next));
-  }, []);
 
   // Scroll listener matching AGIBOT reference threshold
   useEffect(() => {
@@ -40,7 +32,6 @@ export default function Header() {
   useEffect(() => {
     setActiveMenu(null);
     setMobileMenuOpen(false);
-    setLangMenuOpen(false);
   }, [pathname]);
 
   const isLightHeader = isScrolled || activeMenu !== null;
@@ -155,57 +146,8 @@ export default function Header() {
           </Link>
         </nav>
 
-        {/* RIGHT ACTIONS: LANGUAGE & INQUIRE BUTTON */}
+        {/* RIGHT ACTIONS: INQUIRE BUTTON */}
         <div className="hidden lg:flex items-center space-x-5">
-          {/* Language Selector */}
-          <div className="relative" data-no-translate="true">
-            <button
-              onClick={() => setLangMenuOpen(!langMenuOpen)}
-              className={`flex items-center space-x-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-full transition-colors ${
-                isLightHeader
-                  ? 'text-gray-700 hover:bg-gray-100'
-                  : 'text-white hover:bg-white/10'
-              }`}
-            >
-              <Globe className="w-4 h-4" />
-              <span>{siteLang === 'zh' ? '中文' : 'EN'}</span>
-              <ChevronDown className="w-3 h-3" />
-            </button>
-
-            {langMenuOpen && (
-              <div className="absolute right-0 mt-2 w-32 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 text-xs font-medium text-gray-700">
-                <button
-                  className={`w-full text-left px-4 py-2 flex items-center justify-between ${
-                    siteLang === 'en'
-                      ? 'bg-gray-50 text-gray-900 font-bold'
-                      : 'hover:bg-gray-50 text-gray-700'
-                  }`}
-                  onClick={() => {
-                    languageStore.setLang('en');
-                    setLangMenuOpen(false);
-                  }}
-                >
-                  <span>English</span>
-                  {siteLang === 'en' && <span>✓</span>}
-                </button>
-                <button
-                  className={`w-full text-left px-4 py-2 flex items-center justify-between ${
-                    siteLang === 'zh'
-                      ? 'bg-gray-50 text-gray-900 font-bold'
-                      : 'hover:bg-gray-50 text-gray-700'
-                  }`}
-                  onClick={() => {
-                    languageStore.setLang('zh');
-                    setLangMenuOpen(false);
-                  }}
-                >
-                  <span>简体中文</span>
-                  {siteLang === 'zh' && <span>✓</span>}
-                </button>
-              </div>
-            )}
-          </div>
-
           {/* Inquire CTA Button */}
           <Link
             href="/contact"
@@ -477,38 +419,7 @@ export default function Header() {
               Contact Us
             </Link>
 
-            <div className="pt-4 flex items-center gap-2" data-no-translate="true">
-              <button
-                type="button"
-                onClick={() => {
-                  languageStore.setLang('en');
-                  setMobileMenuOpen(false);
-                }}
-                className={`flex-1 py-2.5 rounded-xl text-xs font-bold border ${
-                  siteLang === 'en'
-                    ? 'bg-gray-900 text-white border-gray-900'
-                    : 'bg-white text-gray-700 border-gray-200'
-                }`}
-              >
-                English
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  languageStore.setLang('zh');
-                  setMobileMenuOpen(false);
-                }}
-                className={`flex-1 py-2.5 rounded-xl text-xs font-bold border ${
-                  siteLang === 'zh'
-                    ? 'bg-gray-900 text-white border-gray-900'
-                    : 'bg-white text-gray-700 border-gray-200'
-                }`}
-              >
-                简体中文
-              </button>
-            </div>
-
-            <div className="pt-4">
+            <div className="pt-6">
               <Link
                 href="/contact"
                 className="block w-full text-center py-3 bg-brand-blue text-white font-bold rounded-xl shadow-md text-sm"
