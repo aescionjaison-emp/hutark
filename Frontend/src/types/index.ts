@@ -6,6 +6,8 @@ export interface PackingListItem {
 
 export interface RobotVersion {
   id: string;
+  parentProductId?: string;
+  slug?: string;
   name: string;
   price?: string;
   tagline?: string;
@@ -19,9 +21,13 @@ export interface RobotVersion {
   features?: ProductFeature[];
   packingList?: PackingListItem[];
   buyButtonConfig?: BuyNowButtonConfig;
+  brochureUrl?: string;
+  documentationNote?: string;
+  configurationNote?: string;
   enquirySubject?: string;
   published?: boolean;
   isDefault?: boolean;
+  isDemo?: boolean;
   order?: number;
 }
 
@@ -171,6 +177,10 @@ export interface ProductData {
   gallery: string[];
   packingList?: PackingListItem[];
   price?: string;
+  brochureUrl?: string;
+  documentationNote?: string;
+  configurationNote?: string;
+  enquirySubject?: string;
   versions?: RobotVersion[];
 }
 

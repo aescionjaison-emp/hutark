@@ -475,7 +475,8 @@ export default function ProductCinematicHero({
                 {openAccordion === 'config' && (
                   <div className="pb-4 text-xs text-gray-600 leading-relaxed space-y-1.5">
                     <p>
-                      {product.name} ships factory-calibrated with Link-U OS, power pack, charging dock, and standard SDK access.
+                      {product.configurationNote ||
+                        `${product.name} ships factory-calibrated with Link-U OS, power pack, charging dock, and standard SDK access.`}
                     </p>
                     <p>
                       Custom end-effectors, payload mounts, and regional enterprise dispatch schedules are configured with our solutions engineering team.

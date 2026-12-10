@@ -27,6 +27,91 @@ function readJsonMap<T>(key: string, fallback: T): T {
 }
 
 /**
+ * Idempotent default child versions generator for any parent robot model.
+ * Keeps child versions strictly scoped to `product.id` (never shared across series).
+ */
+export function buildDefaultVersionsForProduct(product: ProductData): RobotVersion[] {
+  const baseImg = product.heroImg || '/images/hutark-mark.png';
+  const proImg =
+    (product.gallery && product.gallery.find((g) => g && g !== baseImg)) || baseImg;
+  const proMaxImg =
+    (product.gallery && product.gallery.find((g) => g && g !== baseImg && g !== proImg)) ||
+    proImg;
+
+  return [
+    {
+      id: `${product.id}-base`,
+      parentProductId: product.id,
+      slug: 'base',
+      name: `${product.name} — Base Version`,
+      price: product.price || 'Price on request',
+      tagline: product.tagline,
+      heroSubtitle: product.heroSubtitle || product.overview,
+      overview: product.overview,
+      heroImg: baseImg,
+      heroVideo: product.heroVideo,
+      gallery: [...(product.gallery || [])],
+      specs: [...(product.specs || [])],
+      specRows: [...(product.specRows || [])],
+      features: [...(product.features || [])],
+      buyButtonConfig: product.buyButtonConfig ? { ...product.buyButtonConfig } : undefined,
+      configurationNote: `${product.name} — Base Version ships factory-calibrated with Link-U OS, power pack, charging dock, and standard SDK access.`,
+      enquirySubject: `${product.name} — Base Version`,
+      published: true,
+      isDefault: true,
+      isDemo: true,
+      order: 0,
+    },
+    {
+      id: `${product.id}-pro`,
+      parentProductId: product.id,
+      slug: 'pro',
+      name: `${product.name} Pro`,
+      price: 'Price on request',
+      tagline: `${product.tagline} — Pro Configuration`,
+      heroSubtitle: `${product.heroSubtitle || product.overview} Configured for extended commercial deployment (demo variant).`,
+      overview: `${product.overview} (Pro demo configuration — editable in Admin Dashboard.)`,
+      heroImg: proImg,
+      heroVideo: product.heroVideo,
+      gallery: [...(product.gallery || [])],
+      specs: [...(product.specs || [])],
+      specRows: [...(product.specRows || [])],
+      features: [...(product.features || [])],
+      buyButtonConfig: product.buyButtonConfig ? { ...product.buyButtonConfig } : undefined,
+      configurationNote: `${product.name} Pro includes factory calibration, extended power endurance kit, Link-U OS Pro runtime, and commercial SDK access (demo variant).`,
+      enquirySubject: `${product.name} Pro`,
+      published: true,
+      isDefault: false,
+      isDemo: true,
+      order: 1,
+    },
+    {
+      id: `${product.id}-pro-max`,
+      parentProductId: product.id,
+      slug: 'pro-max',
+      name: `${product.name} Pro Max`,
+      price: 'Price on request',
+      tagline: `${product.tagline} — Pro Max Configuration`,
+      heroSubtitle: `${product.heroSubtitle || product.overview} Enterprise flagship configuration with full SDK & priority support (demo variant).`,
+      overview: `${product.overview} (Pro Max demo configuration — editable in Admin Dashboard.)`,
+      heroImg: proMaxImg,
+      heroVideo: product.heroVideo,
+      gallery: [...(product.gallery || [])],
+      specs: [...(product.specs || [])],
+      specRows: [...(product.specRows || [])],
+      features: [...(product.features || [])],
+      buyButtonConfig: product.buyButtonConfig ? { ...product.buyButtonConfig } : undefined,
+      configurationNote: `${product.name} Pro Max includes enterprise fleet telemetry, dual power architecture, full SDK suite, and priority deployment support (demo variant).`,
+      enquirySubject: `${product.name} Pro Max`,
+      published: true,
+      isDefault: false,
+      isDemo: true,
+      order: 2,
+    },
+  ];
+}
+
+/**
  * Helper to get a product merged with any local or admin modifications
  */
 export function getProductData(id: string): ProductData {
@@ -40,28 +125,33 @@ export function getProductData(id: string): ProductData {
     Object.values(PRODUCTS).find((p) => p.id.toLowerCase() === id.toLowerCase()) ||
     PRODUCTS['G2'];
 
+  const withDefaultVersions = (prod: ProductData): ProductData =>
+    Array.isArray(prod.versions)
+      ? prod
+      : { ...prod, versions: buildDefaultVersionsForProduct(prod) };
+
   if (typeof window === 'undefined') {
-    return defaultProduct;
+    return withDefaultVersions(defaultProduct);
   }
 
   try {
     const stored = localStorage.getItem(`${STORAGE_PREFIX}${defaultProduct.id}`);
     if (stored) {
       const parsed = JSON.parse(stored);
-      return {
+      return withDefaultVersions({
         ...defaultProduct,
         ...parsed,
         customStyles: {
           ...defaultProduct.customStyles,
           ...(parsed.customStyles || {}),
         },
-      };
+      });
     }
   } catch (err) {
     console.error('Error reading custom product from storage:', err);
   }
 
-  return defaultProduct;
+  return withDefaultVersions(defaultProduct);
 }
 
 /**
@@ -202,12 +292,19 @@ export function deleteSeries(
  * Returns published versions for a single robot model, ordered by `order`
  */
 export function getPublishedVersions(product: ProductData): RobotVersion[] {
-  const list = (product.versions || []).filter((v) => v.published !== false);
+  const source = Array.isArray(product.versions)
+    ? product.versions
+    : buildDefaultVersionsForProduct(product);
+  const list = source.filter(
+    (v) =>
+      v.published !== false &&
+      (!v.parentProductId || v.parentProductId === product.id)
+  );
   return [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
 /**
- * Resolves the active version from a URL query param or the product's default version
+ * Resolves the active version from a URL query param (by id or slug) or the product's default version
  */
 export function resolveActiveVersion(
   product: ProductData,
@@ -216,8 +313,11 @@ export function resolveActiveVersion(
   const published = getPublishedVersions(product);
   if (published.length === 0) return null;
   if (requestedVersionId) {
+    const q = requestedVersionId.trim().toLowerCase();
     const matched = published.find(
-      (v) => v.id.toLowerCase() === requestedVersionId.trim().toLowerCase()
+      (v) =>
+        v.id.toLowerCase() === q ||
+        (v.slug && v.slug.toLowerCase() === q)
     );
     if (matched) return matched;
   }
@@ -249,6 +349,10 @@ export function applyVersionToProduct(
       version.packingList && version.packingList.length > 0
         ? version.packingList
         : baseProduct.packingList,
+    brochureUrl: version.brochureUrl || baseProduct.brochureUrl,
+    documentationNote: version.documentationNote || baseProduct.documentationNote,
+    configurationNote: version.configurationNote || baseProduct.configurationNote,
+    enquirySubject: version.enquirySubject || version.name || baseProduct.enquirySubject,
     buyButtonConfig: version.buyButtonConfig
       ? { ...(baseProduct.buyButtonConfig || {}), ...version.buyButtonConfig }
       : baseProduct.buyButtonConfig,

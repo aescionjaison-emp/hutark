@@ -36,7 +36,7 @@ function VersionQuerySync({ onVersionParam }: { onVersionParam: (v: string | nul
 }
 
 export default function ProductDetailView({ product }: ProductDetailViewProps) {
-  const [baseProduct, setBaseProduct] = useState<ProductData>(product);
+  const [baseProduct, setBaseProduct] = useState<ProductData>(() => getProductData(product.id));
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
   const [openPurchaseSignal, setOpenPurchaseSignal] = useState(0);
 
@@ -84,7 +84,7 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
     setSelectedVersionId(version.id);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
-      url.searchParams.set('version', version.id);
+      url.searchParams.set('version', version.slug || version.id);
       window.history.replaceState(null, '', url.pathname + url.search);
     }
   };

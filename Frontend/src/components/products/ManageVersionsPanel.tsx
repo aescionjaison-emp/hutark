@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronUp,
   Layers,
+  Copy,
 } from 'lucide-react';
 import { ProductData, RobotVersion } from '../../types';
 import MediaUploadZone from '../admin/MediaUploadZone';
@@ -119,6 +120,21 @@ export default function ManageVersionsPanel({
     commitVersions(copy);
   };
 
+  const handleDuplicate = (ver: RobotVersion) => {
+    const copyId = `${formData.id}-copy-${Date.now().toString().slice(-4)}`;
+    const duplicated: RobotVersion = {
+      ...ver,
+      id: copyId,
+      parentProductId: formData.id,
+      slug: `${ver.slug || 'variant'}-copy`,
+      name: `${ver.name} (Copy)`,
+      isDefault: false,
+      order: versions.length,
+    };
+    commitVersions([...versions, duplicated]);
+    setExpandedId(copyId);
+  };
+
   const handleDelete = (id: string, name: string) => {
     if (!window.confirm(`Delete version "${name}" from ${formData.name}?`)) return;
     const remaining = versions.filter((v) => v.id !== id);
@@ -135,7 +151,7 @@ export default function ManageVersionsPanel({
         <div>
           <h4 className="text-sm font-bold text-white flex items-center space-x-2">
             <Layers className="w-4 h-4 text-cyan-400" />
-            <span>Manage Versions for {formData.name} ({versions.length})</span>
+            <span>Manage Product Versions for {formData.name} ({versions.length})</span>
           </h4>
           <p className="text-[11px] text-gray-400 mt-0.5">
             Only versions added here appear in {formData.name}&apos;s hero version selector. If 0 or 1 version is published, the version selector is hidden.
@@ -256,6 +272,14 @@ export default function ManageVersionsPanel({
                     </button>
                     <button
                       type="button"
+                      onClick={() => handleDuplicate(ver)}
+                      title="Duplicate Version"
+                      className="p-1.5 rounded-lg text-gray-400 hover:text-cyan-300 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleDelete(ver.id, ver.name)}
                       title="Delete Version"
                       className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 cursor-pointer"
@@ -342,6 +366,52 @@ export default function ManageVersionsPanel({
                           className="w-full bg-[#1b202c] border border-white/15 rounded-xl px-3 py-1.5 text-xs text-gray-200"
                         />
                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-gray-300 mb-1">
+                          Version Slug (URL ?version=...)
+                        </label>
+                        <input
+                          type="text"
+                          value={ver.slug || ''}
+                          onChange={(e) =>
+                            updateVersion(ver.id, { slug: e.target.value })
+                          }
+                          placeholder="e.g. pro or pro-max"
+                          className="w-full bg-[#1b202c] border border-white/15 rounded-xl px-3 py-1.5 text-xs text-cyan-300 font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-gray-300 mb-1">
+                          Documentation / Brochure URL (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={ver.brochureUrl || ''}
+                          onChange={(e) =>
+                            updateVersion(ver.id, { brochureUrl: e.target.value })
+                          }
+                          placeholder="https://... or /uploads/docs/..."
+                          className="w-full bg-[#1b202c] border border-white/15 rounded-xl px-3 py-1.5 text-xs text-gray-200 font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-300 mb-1">
+                        Configuration &amp; Delivery Details
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={ver.configurationNote || ''}
+                        onChange={(e) =>
+                          updateVersion(ver.id, { configurationNote: e.target.value })
+                        }
+                        placeholder="Ships factory-calibrated with Link-U OS, power pack, and SDK..."
+                        className="w-full bg-[#1b202c] border border-white/15 rounded-xl px-3 py-1.5 text-xs text-gray-200"
+                      />
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
