@@ -217,6 +217,12 @@ export function VisualEditorBridge() {
 
   // Detect ?hutark_visual_edit=1, ?hutark_visual_preview=1, or active iframe edit session
   useEffect(() => {
+    selectedElRef.current = null;
+    dragStateRef.current = null;
+    setSelectedBox(null);
+    setHoverBox(null);
+    setDragDropTargetId(null);
+
     if (typeof window === 'undefined') return;
     if (pathname?.startsWith('/admin')) {
       setIsEditMode(false);
@@ -258,25 +264,26 @@ export function VisualEditorBridge() {
   const applyAllOverrides = useCallback(() => {
     if (typeof window === 'undefined') return;
     if (pathname?.startsWith('/admin')) return;
+    try {
+      const useDraft = isEditMode || isPreviewDraft;
+      const pageData = visualOverrideStore.getPageOverrides(
+        pathname || '/',
+        useDraft
+      );
+      const hasOverrides =
+        Object.keys(pageData.elements).length > 0 || pageData.inserted.length > 0;
+      if (!isEditMode && !hasOverrides) return;
 
-    const useDraft = isEditMode || isPreviewDraft;
-    const pageData = visualOverrideStore.getPageOverrides(
-      pathname || '/',
-      useDraft
-    );
-    const hasOverrides =
-      Object.keys(pageData.elements).length > 0 || pageData.inserted.length > 0;
-    if (!isEditMode && !hasOverrides) return;
+      const nodes = assignStableIds();
+      const width = window.innerWidth;
+      const isMobile = width <= 768;
+      const isTablet = width > 768 && width <= 1024;
 
-    const nodes = assignStableIds();
-    const width = window.innerWidth;
-    const isMobile = width <= 768;
-    const isTablet = width > 768 && width <= 1024;
-
-    nodes.forEach((el) => {
-      const id = el.getAttribute('data-hutark-node');
-      if (!id) return;
-      const ov: ElementOverride | undefined = pageData.elements[id];
+      nodes.forEach((el) => {
+        if (!el.isConnected) return;
+        const id = el.getAttribute('data-hutark-node');
+        if (!id) return;
+        const ov: ElementOverride | undefined = pageData.elements[id];
 
       // Restore original text if reset
       if (!ov?.text && el.dataset.hutarkOrigText !== undefined) {
@@ -559,11 +566,17 @@ export function VisualEditorBridge() {
       }
 
       if (item.position === 'before') {
-        anchor.insertAdjacentElement('beforebegin', wrapper);
+        if (anchor.isConnected && anchor.parentNode) {
+          anchor.insertAdjacentElement('beforebegin', wrapper);
+        }
       } else if (item.position === 'inside') {
-        anchor.appendChild(wrapper);
+        if (anchor.isConnected) {
+          anchor.appendChild(wrapper);
+        }
       } else {
-        anchor.insertAdjacentElement('afterend', wrapper);
+        if (anchor.isConnected && anchor.parentNode) {
+          anchor.insertAdjacentElement('afterend', wrapper);
+        }
       }
     });
 
@@ -578,6 +591,9 @@ export function VisualEditorBridge() {
         { type: 'HUTARK_PAGE_TREE', route: pathname || '/', tree },
         window.location.origin
       );
+    }
+    } catch (err) {
+      console.warn('[VisualEditorBridge] applyAllOverrides skipped:', err);
     }
   }, [pathname, isEditMode, isPreviewDraft]);
 
@@ -707,7 +723,7 @@ export function VisualEditorBridge() {
           visualOverrideStore.syncFromMemory(data.state);
         }
         applyAllOverrides();
-        if (isEditMode && selectedElRef.current) {
+        if (isEditMode && selectedElRef.current && selectedElRef.current.isConnected) {
           selectDomElement(selectedElRef.current);
         }
       } else if (data.type === 'HUTARK_SET_INTERACT_MODE' && isEditMode) {
@@ -888,6 +904,11 @@ export function VisualEditorBridge() {
 
     const handleClick = (e: MouseEvent) => {
       if (isInteractMode || e.altKey || bypassClickRef.current) return;
+      const raw = e.target as HTMLElement | null;
+      if (raw?.closest('[data-hutark-editor-ui="true"]')) return;
+      if (raw?.closest('a')) {
+        e.preventDefault();
+      }
       const target = resolveTargetAtPoint(e);
       if (!target) return;
       e.preventDefault();
@@ -921,7 +942,7 @@ export function VisualEditorBridge() {
 
     const handleMouseMove = (e: MouseEvent) => {
       const ds = dragStateRef.current;
-      if (!ds || !ds.active || !selectedElRef.current) return;
+      if (!ds || !ds.active || !selectedElRef.current || !selectedElRef.current.isConnected) return;
       const dx = e.clientX - ds.startX;
       const dy = e.clientY - ds.startY;
       const el = selectedElRef.current;
@@ -973,11 +994,13 @@ export function VisualEditorBridge() {
           },
         });
       }
-      if (selectedElRef.current) selectDomElement(selectedElRef.current);
+      if (selectedElRef.current && selectedElRef.current.isConnected) {
+        selectDomElement(selectedElRef.current);
+      }
     };
 
     const handleScroll = () => {
-      if (selectedElRef.current) {
+      if (selectedElRef.current && selectedElRef.current.isConnected) {
         const r = selectedElRef.current.getBoundingClientRect();
         setSelectedBox((prev) =>
           prev
