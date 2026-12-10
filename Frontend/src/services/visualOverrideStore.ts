@@ -1,5 +1,7 @@
 'use client';
 
+import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
+import { app } from '../lib/firebase';
 import type { StudioComponent } from './studioStore';
 
 export interface ElementStyleOverride {
@@ -186,16 +188,40 @@ export const visualOverrideStore = {
 
   async hydrate(): Promise<VisualOverrideState> {
     const idb = await loadFromIdb();
-    if (idb) {
-      memoryCache = {
-        draft: idb.draft || {},
-        published: idb.published || {},
-        versions: Array.isArray(idb.versions) ? idb.versions : [],
-      };
-      window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: memoryCache }));
-      return memoryCache;
+    let next: VisualOverrideState = idb
+      ? {
+          draft: idb.draft || {},
+          published: idb.published || {},
+          versions: Array.isArray(idb.versions) ? idb.versions : [],
+        }
+      : readStore();
+
+    try {
+      if (typeof window !== 'undefined') {
+        const db = getFirestore(app);
+        const snap = await getDoc(doc(db, 'site_config', 'visual_overrides'));
+        if (snap.exists()) {
+          const data = snap.data() as {
+            published?: Record<string, PageOverrides>;
+          };
+          if (data?.published && Object.keys(data.published).length > 0) {
+            next = {
+              ...next,
+              published: {
+                ...data.published,
+                ...next.published,
+              },
+            };
+          }
+        }
+      }
+    } catch {
+      // Offline or Firestore rules fallback — IndexedDB / localStorage remains intact
     }
-    return readStore();
+
+    memoryCache = next;
+    window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: memoryCache }));
+    return memoryCache;
   },
 
   saveDraft(next: VisualOverrideState): VisualOverrideState {
@@ -347,6 +373,21 @@ export const visualOverrideStore = {
       versions: [snapshot, ...state.versions].slice(0, 30),
     };
     writeStore(next);
+    try {
+      if (typeof window !== 'undefined') {
+        const db = getFirestore(app);
+        setDoc(
+          doc(db, 'site_config', 'visual_overrides'),
+          {
+            published: publishedClone,
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        ).catch(() => {});
+      }
+    } catch {
+      // Local persistence already succeeded
+    }
     return next;
   },
 

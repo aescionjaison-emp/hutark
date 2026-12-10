@@ -98,6 +98,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
   const [activeRoute, setActiveRoute] = useState(initialRoute);
   const [iframeTargetRoute, setIframeTargetRoute] = useState(initialRoute);
   const [iframeNonce, setIframeNonce] = useState<number>(() => Date.now());
+  const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [viewport, setViewport] = useState<ViewportMode>('desktop');
   const [leftTab, setLeftTab] = useState<LeftTab>('pages');
   const [rightTab, setRightTab] = useState<RightTab>('content');
@@ -342,7 +343,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
 
   const iframeSrc = `${iframeTargetRoute}${
     iframeTargetRoute.includes('?') ? '&' : '?'
-  }hutark_visual_edit=1&_v=${iframeNonce}`;
+  }${isPreviewMode ? 'hutark_visual_preview=1' : 'hutark_visual_edit=1'}&_v=${iframeNonce}`;
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-950 text-slate-100">
@@ -512,14 +513,22 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
           >
             <History className="h-4 w-4" />
           </button>
-          <Link
-            href={activeRoute}
-            target="_blank"
-            className="hidden items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 sm:flex"
+          <button
+            type="button"
+            onClick={() => {
+              setIsPreviewMode((prev) => !prev);
+              setSelectedEl(null);
+              setIframeNonce(Date.now());
+            }}
+            className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              isPreviewMode
+                ? 'border-amber-400 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
+                : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+            }`}
           >
             <Eye className="h-3.5 w-3.5" />
-            Preview
-          </Link>
+            {isPreviewMode ? 'Exit Preview' : 'Preview'}
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -558,6 +567,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
       {/* Main Editor Body */}
       <div className="flex flex-1 overflow-hidden">
         {/* Left Sidebar */}
+        {!isPreviewMode && (
         <aside className="flex w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900">
           <div className="grid grid-cols-4 border-b border-slate-800">
             {(
@@ -984,12 +994,31 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
             )}
           </div>
         </aside>
+        )}
 
         {/* Center Live Website Canvas */}
-        <main className="flex-1 overflow-auto bg-slate-950 p-4">
+        <main className="flex-1 overflow-auto bg-slate-950 p-4 flex flex-col">
+          {isPreviewMode && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
+              <span>
+                <strong>Draft Preview:</strong> Viewing your unsaved/unpublished edits on{' '}
+                <span className="font-mono text-white">{activeRoute}</span>. Public visitors will not see these until you click <strong>Publish</strong>.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPreviewMode(false);
+                  setIframeNonce(Date.now());
+                }}
+                className="rounded-lg bg-slate-800 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-700"
+              >
+                Back to Editor
+              </button>
+            </div>
+          )}
           <div
             style={{ width: VIEWPORT_WIDTHS[viewport] }}
-            className="mx-auto h-full min-h-[78vh] overflow-hidden rounded-xl border border-slate-800 bg-white shadow-2xl transition-all"
+            className="mx-auto flex-1 min-h-[78vh] w-full overflow-hidden rounded-xl border border-slate-800 bg-white shadow-2xl transition-all"
           >
             <iframe
               ref={iframeRef}
@@ -1002,6 +1031,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
         </main>
 
         {/* Right Properties Inspector */}
+        {!isPreviewMode && (
         <aside className="flex w-80 shrink-0 flex-col border-l border-slate-800 bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2.5">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
@@ -1532,6 +1562,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
             </div>
           </div>
         </aside>
+        )}
       </div>
 
       {/* Version History Modal */}

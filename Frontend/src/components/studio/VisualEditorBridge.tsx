@@ -196,6 +196,7 @@ function rgbToHex(rgb: string): string {
 export function VisualEditorBridge() {
   const pathname = usePathname();
   const [isEditMode, setIsEditMode] = useState(false);
+  const [isPreviewDraft, setIsPreviewDraft] = useState(false);
   const [isInteractMode, setIsInteractMode] = useState(false);
   const [selectedBox, setSelectedBox] = useState<SelectedBox | null>(null);
   const [dragDropTargetId, setDragDropTargetId] = useState<string | null>(null);
@@ -218,16 +219,25 @@ export function VisualEditorBridge() {
     elementId: string;
   } | null>(null);
 
-  // Detect ?hutark_visual_edit=1 or active iframe edit session + authenticated admin
+  // Detect ?hutark_visual_edit=1, ?hutark_visual_preview=1, or active iframe edit session
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (pathname?.startsWith('/admin')) {
       setIsEditMode(false);
+      setIsPreviewDraft(false);
       return;
     }
     const params = new URLSearchParams(window.location.search);
     const wantsEdit = params.get('hutark_visual_edit') === '1';
+    const wantsPreview = params.get('hutark_visual_preview') === '1';
     const inIframe = window.self !== window.top;
+    if (wantsPreview) {
+      sessionStorage.removeItem('hutark_visual_edit_iframe');
+      setIsEditMode(false);
+      setIsPreviewDraft(adminAuth.isAuthenticated());
+      return;
+    }
+    setIsPreviewDraft(false);
     if (wantsEdit && inIframe) {
       sessionStorage.setItem('hutark_visual_edit_iframe', '1');
     } else if (!inIframe && !wantsEdit) {
@@ -253,9 +263,10 @@ export function VisualEditorBridge() {
     if (typeof window === 'undefined') return;
     if (pathname?.startsWith('/admin')) return;
 
+    const useDraft = isEditMode || isPreviewDraft;
     const pageData = visualOverrideStore.getPageOverrides(
       pathname || '/',
-      isEditMode
+      useDraft
     );
     const hasOverrides =
       Object.keys(pageData.elements).length > 0 || pageData.inserted.length > 0;
@@ -572,7 +583,7 @@ export function VisualEditorBridge() {
         window.location.origin
       );
     }
-  }, [pathname, isEditMode]);
+  }, [pathname, isEditMode, isPreviewDraft]);
 
   useEffect(() => {
     const timer = setTimeout(applyAllOverrides, 250);
@@ -592,7 +603,7 @@ export function VisualEditorBridge() {
     const observer = new MutationObserver((mutations) => {
       const pageData = visualOverrideStore.getPageOverrides(
         pathname || '/',
-        isEditMode
+        isEditMode || isPreviewDraft
       );
       if (
         !isEditMode &&
