@@ -287,6 +287,9 @@ export default function ProductCinematicHero({
               {mediaTab === 'image' ? (
                 <div className="relative w-[80%] h-[88%]">
                   <Image
+                    key={`${product.id}-hero-img-${activeImgIndex}`}
+                    data-hutark-id={`product-hero-img-${activeImgIndex}`}
+                    data-hutark-label={`${product.name} Hero Image ${activeImgIndex + 1}`}
                     src={currentImage}
                     alt={product.name}
                     fill
@@ -299,9 +302,9 @@ export default function ProductCinematicHero({
                 <div className="relative w-[84%] max-w-[620px] aspect-video rounded-2xl overflow-hidden bg-black shadow-lg">
                   {currentVideo.isDirect ? (
                     <video
-                      key={currentVideo.src}
-                      data-hutark-id="product-hero-video"
-                      data-hutark-label={`${product.name} Video`}
+                      key={`${product.id}-hero-vid-${activeVideoIndex}-${currentVideo.src}`}
+                      data-hutark-id={`product-hero-video-${activeVideoIndex}`}
+                      data-hutark-label={`${product.name} Video ${activeVideoIndex + 1}`}
                       src={currentVideo.src}
                       controls
                       autoPlay
