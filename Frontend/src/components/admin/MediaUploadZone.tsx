@@ -2,6 +2,8 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { app } from '../../lib/firebase';
 import { 
   Upload, 
   X, 
@@ -132,11 +134,13 @@ export default function MediaUploadZone({
     setIsUploading(true);
 
     try {
-      // Create local preview immediately
-      const previewUrl = URL.createObjectURL(file);
-      onChange(previewUrl);
+      // For images/videos, show instant local preview; for documents, wait for persistent URL
+      if (mediaType !== 'document') {
+        const previewUrl = URL.createObjectURL(file);
+        onChange(previewUrl);
+      }
 
-      // Attempt upload to server API
+      // 1. Attempt upload to server API (local Node dev)
       const formData = new FormData();
       formData.append('file', file);
 
@@ -155,11 +159,29 @@ export default function MediaUploadZone({
             return;
           }
         }
-      } catch (apiErr) {
-        // Local/static mode fallback
+      } catch {
+        // Static hosting fallback
       }
 
-      // If server upload fails (e.g. offline or static mode), fallback to persistent Base64 Data URL
+      // 2. Attempt upload to Firebase Storage for persistent public URL
+      try {
+        const storage = getStorage(app);
+        const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+        const folder = mediaType === 'document' ? 'brochures' : 'media';
+        const storageRef = ref(storage, `uploads/${folder}/${safeName}`);
+        await uploadBytes(storageRef, file, {
+          contentType: file.type || (mediaType === 'document' ? 'application/pdf' : undefined),
+        });
+        const downloadUrl = await getDownloadURL(storageRef);
+        onChange(downloadUrl);
+        setUrlInputValue(downloadUrl);
+        setIsUploading(false);
+        return;
+      } catch {
+        // Fallback to persistent Base64 Data URL if Firebase Storage is unavailable
+      }
+
+      // 3. Fallback to persistent Base64 Data URL (stored in IndexedDB)
       const reader = new FileReader();
       reader.onload = () => {
         const base64 = reader.result as string;
@@ -168,19 +190,13 @@ export default function MediaUploadZone({
         setIsUploading(false);
       };
       reader.onerror = () => {
-        setError('Failed to read file locally');
+        setError('Failed to read selected file.');
         setIsUploading(false);
       };
       reader.readAsDataURL(file);
-
-    } catch (err: any) {
-      console.warn('Upload API fallback to DataURL:', err);
-      const reader = new FileReader();
-      reader.onload = () => {
-        onChange(reader.result as string);
-        setIsUploading(false);
-      };
-      reader.readAsDataURL(file);
+    } catch {
+      setError('Upload failed.');
+      setIsUploading(false);
     }
   };
 

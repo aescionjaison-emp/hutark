@@ -239,12 +239,12 @@ export async function hydrateProductData(id: string): Promise<ProductData> {
     const snap = await getDoc(doc(db, 'site_config', `product_${base.id}`));
     if (snap.exists()) {
       const remote = snap.data() as ProductData;
-      if (remote && (!latest.brochureUrl || remote.brochureUrl)) {
+      if (remote) {
         latest = {
-          ...latest,
           ...remote,
-          brochureUrl: latest.brochureUrl || remote.brochureUrl,
-          customStyles: { ...latest.customStyles, ...(remote.customStyles || {}) },
+          ...latest,
+          brochureUrl: idb?.brochureUrl || remote.brochureUrl || latest.brochureUrl,
+          customStyles: { ...remote.customStyles, ...latest.customStyles },
         };
       }
     }

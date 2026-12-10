@@ -32,6 +32,8 @@ import {
 } from 'lucide-react';
 import { PRODUCTS } from '@/data/products';
 import type { ProductData } from '@/types';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { app } from '@/lib/firebase';
 import {
   getAllProducts,
   createProduct,
@@ -1038,7 +1040,15 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
               ref={iframeRef}
               key={iframeSrc}
               src={iframeSrc}
-              onLoad={() => refreshIframeOverrides(overrideState)}
+              onLoad={() => {
+                refreshIframeOverrides(overrideState);
+                if (activeProductForRoute) {
+                  iframeRef.current?.contentWindow?.postMessage(
+                    { type: 'HUTARK_PRODUCT_SYNC', product: activeProductForRoute },
+                    window.location.origin
+                  );
+                }
+              }}
               title="HUTARK Live Visual Canvas"
               className="h-full w-full border-0"
             />
@@ -1124,12 +1134,10 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                         type="file"
                         accept=".pdf,.doc,.docx,application/pdf"
                         className="hidden"
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (!file) return;
-                          const reader = new FileReader();
-                          reader.onload = async () => {
-                            const url = reader.result as string;
+                          const applyBrochureUrl = async (url: string) => {
                             const updated = {
                               ...activeProductForRoute,
                               brochureUrl: url,
@@ -1144,6 +1152,25 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                             );
                             setIframeNonce(Date.now());
                             notify(`Uploaded brochure for ${activeProductForRoute.name}`);
+                          };
+
+                          try {
+                            const storage = getStorage(app);
+                            const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+                            const storageRef = ref(storage, `uploads/brochures/${safeName}`);
+                            await uploadBytes(storageRef, file, {
+                              contentType: file.type || 'application/pdf',
+                            });
+                            const downloadUrl = await getDownloadURL(storageRef);
+                            await applyBrochureUrl(downloadUrl);
+                            return;
+                          } catch {
+                            // Fallback to IndexedDB Data URL if Firebase Storage unavailable
+                          }
+
+                          const reader = new FileReader();
+                          reader.onload = async () => {
+                            await applyBrochureUrl(reader.result as string);
                           };
                           reader.readAsDataURL(file);
                         }}
