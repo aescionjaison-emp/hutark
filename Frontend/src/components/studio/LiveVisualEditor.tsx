@@ -563,6 +563,9 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                 setOverrideState(next);
                 refreshIframeOverrides(next);
                 const synced = await visualOverrideStore.publishToFirestore(next);
+                if (activeProductForRoute) {
+                  await saveProductData(activeProductForRoute);
+                }
                 notify(
                   synced
                     ? 'Published live to HUTARK website!'
@@ -1202,10 +1205,19 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                       <button
                         type="button"
                         onClick={async () => {
-                          await saveProductData({
+                          const updated = {
                             ...activeProductForRoute,
                             brochureUrl: '',
-                          });
+                          };
+                          await saveProductData(updated);
+                          setLiveProducts((prev) =>
+                            prev.map((p) => (p.id === updated.id ? updated : p))
+                          );
+                          iframeRef.current?.contentWindow?.postMessage(
+                            { type: 'HUTARK_PRODUCT_SYNC', product: updated },
+                            window.location.origin
+                          );
+                          setIframeNonce(Date.now());
                           notify('Cleared custom brochure');
                         }}
                         className="text-slate-400 hover:text-rose-400 p-1"

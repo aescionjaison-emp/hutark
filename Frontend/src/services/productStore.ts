@@ -238,12 +238,38 @@ export async function hydrateProductData(id: string): Promise<ProductData> {
     const db = getFirestore(app);
     const snap = await getDoc(doc(db, 'site_config', `product_${base.id}`));
     if (snap.exists()) {
-      const remote = snap.data() as ProductData;
+      const remote = snap.data() as ProductData & { updatedAt?: string };
       if (remote) {
+        let remoteBrochure = remote.brochureUrl;
+        if (remoteBrochure === '__CHUNKED__') {
+          try {
+            const metaSnap = await getDoc(doc(db, 'site_config', `brochure_${base.id}_meta`));
+            if (metaSnap.exists()) {
+              const count = Number(metaSnap.data()?.chunkCount || 0);
+              const parts: string[] = [];
+              for (let i = 0; i < count; i++) {
+                const cSnap = await getDoc(doc(db, 'site_config', `brochure_${base.id}_${i}`));
+                if (cSnap.exists()) {
+                  parts.push(String(cSnap.data()?.chunk || ''));
+                }
+              }
+              remoteBrochure = parts.join('');
+            } else {
+              remoteBrochure = '';
+            }
+          } catch {
+            remoteBrochure = '';
+          }
+        }
+        const idbTs = (idb as (ProductData & { updatedAt?: string }) | null)?.updatedAt || '';
+        const remTs = remote.updatedAt || '';
+        const useRemoteBrochure = !idb || (remTs && (!idbTs || remTs >= idbTs));
         latest = {
           ...remote,
           ...latest,
-          brochureUrl: idb?.brochureUrl || remote.brochureUrl || latest.brochureUrl,
+          brochureUrl: useRemoteBrochure
+            ? remoteBrochure ?? latest.brochureUrl
+            : idb?.brochureUrl ?? remoteBrochure ?? latest.brochureUrl,
           customStyles: { ...remote.customStyles, ...latest.customStyles },
         };
       }
@@ -468,21 +494,22 @@ export async function saveProductData(product: ProductData): Promise<boolean> {
   if (typeof window === 'undefined') return false;
 
   try {
+    const stamped = { ...product, updatedAt: new Date().toISOString() } as ProductData & { updatedAt: string };
     // 1. Always update in-memory cache + IndexedDB (supports large PDF brochures)
-    productMemoryCache[product.id] = product;
-    await saveProductToIdb(product);
+    productMemoryCache[product.id] = stamped;
+    await saveProductToIdb(stamped);
 
     // 2. Save to localStorage for instant sync (gracefully handle QuotaExceededError)
     try {
-      localStorage.setItem(`${STORAGE_PREFIX}${product.id}`, JSON.stringify(product));
+      localStorage.setItem(`${STORAGE_PREFIX}${product.id}`, JSON.stringify(stamped));
     } catch {
       try {
         const compact: ProductData = {
-          ...product,
+          ...stamped,
           brochureUrl:
-            product.brochureUrl && product.brochureUrl.length > 200000
+            stamped.brochureUrl && stamped.brochureUrl.length > 200000
               ? ''
-              : product.brochureUrl,
+              : stamped.brochureUrl,
         };
         localStorage.setItem(`${STORAGE_PREFIX}${product.id}`, JSON.stringify(compact));
       } catch {
@@ -501,14 +528,37 @@ export async function saveProductData(product: ProductData): Promise<boolean> {
     } catch {}
 
     // 3. Dispatch custom browser event for live reactive rerendering without full reload
-    window.dispatchEvent(new CustomEvent('hutark_product_updated', { detail: { id: product.id, product } }));
+    window.dispatchEvent(new CustomEvent('hutark_product_updated', { detail: { id: product.id, product: stamped } }));
 
-    // 4. Sync to Firebase Firestore (if document fits within 1MB Firestore limit)
+    // 4. Sync to Firebase Firestore (await so public page sees it immediately; chunk >650KB Data URLs)
     try {
       const db = getFirestore(app);
-      setDoc(doc(db, 'site_config', `product_${product.id}`), product, {
-        merge: true,
-      }).catch(() => {});
+      const bUrl = stamped.brochureUrl || '';
+      if (bUrl.startsWith('data:') && bUrl.length > 650000) {
+        const chunkSize = 600000;
+        const chunks: string[] = [];
+        for (let i = 0; i < bUrl.length; i += chunkSize) {
+          chunks.push(bUrl.slice(i, i + chunkSize));
+        }
+        await Promise.all(
+          chunks.map((chunk, idx) =>
+            setDoc(doc(db, 'site_config', `brochure_${product.id}_${idx}`), { chunk })
+          )
+        );
+        await setDoc(doc(db, 'site_config', `brochure_${product.id}_meta`), {
+          chunkCount: chunks.length,
+          updatedAt: stamped.updatedAt,
+        });
+        await setDoc(
+          doc(db, 'site_config', `product_${product.id}`),
+          { ...stamped, brochureUrl: '__CHUNKED__' },
+          { merge: true }
+        );
+      } else {
+        await setDoc(doc(db, 'site_config', `product_${product.id}`), stamped, {
+          merge: true,
+        });
+      }
     } catch {
       // Firestore sync optional
     }
