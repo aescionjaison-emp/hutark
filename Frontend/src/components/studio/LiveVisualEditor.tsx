@@ -1130,10 +1130,18 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                           const reader = new FileReader();
                           reader.onload = async () => {
                             const url = reader.result as string;
-                            await saveProductData({
+                            const updated = {
                               ...activeProductForRoute,
                               brochureUrl: url,
-                            });
+                            };
+                            await saveProductData(updated);
+                            setLiveProducts((prev) =>
+                              prev.map((p) => (p.id === updated.id ? updated : p))
+                            );
+                            iframeRef.current?.contentWindow?.postMessage(
+                              { type: 'HUTARK_PRODUCT_SYNC', product: updated },
+                              window.location.origin
+                            );
                             setIframeNonce(Date.now());
                             notify(`Uploaded brochure for ${activeProductForRoute.name}`);
                           };
@@ -1147,10 +1155,18 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                       type="text"
                       value={activeProductForRoute.brochureUrl || ''}
                       onChange={async (e) => {
-                        await saveProductData({
+                        const updated = {
                           ...activeProductForRoute,
                           brochureUrl: e.target.value,
-                        });
+                        };
+                        await saveProductData(updated);
+                        setLiveProducts((prev) =>
+                          prev.map((p) => (p.id === updated.id ? updated : p))
+                        );
+                        iframeRef.current?.contentWindow?.postMessage(
+                          { type: 'HUTARK_PRODUCT_SYNC', product: updated },
+                          window.location.origin
+                        );
                       }}
                       placeholder="Paste brochure PDF URL or upload above"
                       className="flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] text-slate-200 font-mono"

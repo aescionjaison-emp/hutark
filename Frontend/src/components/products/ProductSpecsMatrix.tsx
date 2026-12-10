@@ -538,7 +538,9 @@ export default function ProductSpecsMatrix({
                 {product.name} Technical Brochure &amp; Datasheet
               </h4>
               <p className="mt-1 text-xs sm:text-sm text-[#555555]">
-                Download full specifications, dimensions, payload curves, and SDK integration details.
+                {product.brochureUrl
+                  ? 'Custom product brochure uploaded and ready for download.'
+                  : 'Download full specifications, dimensions, payload curves, and SDK integration details.'}
               </p>
             </div>
           </div>

@@ -1,3 +1,5 @@
+import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
+import { app } from '../lib/firebase';
 import { ProductData, RobotVersion } from '../types';
 import { PRODUCTS } from '../data/products';
 
@@ -7,6 +9,61 @@ const CREATED_PRODUCTS_KEY = 'hutark_created_products';
 const DELETED_PRODUCT_IDS_KEY = 'hutark_deleted_product_ids';
 const SERIES_LIST_KEY = 'hutark_product_series';
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
+const IDB_NAME = 'hutark_products_db';
+const IDB_STORE = 'products';
+
+const productMemoryCache: Record<string, ProductData> = {};
+
+function openProductIdb(): Promise<IDBDatabase | null> {
+  if (typeof window === 'undefined' || !('indexedDB' in window)) {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    try {
+      const req = window.indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function saveProductToIdb(product: ProductData): Promise<void> {
+  const db = await openProductIdb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(product, product.id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+async function loadProductFromIdb(id: string): Promise<ProductData | null> {
+  const db = await openProductIdb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(id);
+      req.onsuccess = () => resolve((req.result as ProductData) || null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
 
 export const DEFAULT_SERIES_LIST = [
   'HUTARK A Series',
@@ -134,11 +191,15 @@ export function getProductData(id: string): ProductData {
     return withDefaultVersions(defaultProduct);
   }
 
+  if (productMemoryCache[defaultProduct.id]) {
+    return withDefaultVersions(productMemoryCache[defaultProduct.id]);
+  }
+
   try {
     const stored = localStorage.getItem(`${STORAGE_PREFIX}${defaultProduct.id}`);
     if (stored) {
       const parsed = JSON.parse(stored);
-      return withDefaultVersions({
+      const merged = withDefaultVersions({
         ...defaultProduct,
         ...parsed,
         customStyles: {
@@ -146,12 +207,53 @@ export function getProductData(id: string): ProductData {
           ...(parsed.customStyles || {}),
         },
       });
+      productMemoryCache[defaultProduct.id] = merged;
+      return merged;
     }
   } catch (err) {
     console.error('Error reading custom product from storage:', err);
   }
 
   return withDefaultVersions(defaultProduct);
+}
+
+/**
+ * Hydrate a product from IndexedDB & Firebase Firestore (handles large PDF brochures)
+ */
+export async function hydrateProductData(id: string): Promise<ProductData> {
+  const base = getProductData(id);
+  if (typeof window === 'undefined') return base;
+
+  let latest = base;
+  const idb = await loadProductFromIdb(base.id);
+  if (idb) {
+    latest = {
+      ...base,
+      ...idb,
+      customStyles: { ...base.customStyles, ...(idb.customStyles || {}) },
+    };
+  }
+
+  try {
+    const db = getFirestore(app);
+    const snap = await getDoc(doc(db, 'site_config', `product_${base.id}`));
+    if (snap.exists()) {
+      const remote = snap.data() as ProductData;
+      if (remote && (!latest.brochureUrl || remote.brochureUrl)) {
+        latest = {
+          ...latest,
+          ...remote,
+          brochureUrl: latest.brochureUrl || remote.brochureUrl,
+          customStyles: { ...latest.customStyles, ...(remote.customStyles || {}) },
+        };
+      }
+    }
+  } catch {
+    // Offline or Firestore rules fallback
+  }
+
+  productMemoryCache[base.id] = latest;
+  return latest;
 }
 
 /**
@@ -366,21 +468,52 @@ export async function saveProductData(product: ProductData): Promise<boolean> {
   if (typeof window === 'undefined') return false;
 
   try {
-    // 1. Save to localStorage for instant local reactivity & offline persistence
-    localStorage.setItem(`${STORAGE_PREFIX}${product.id}`, JSON.stringify(product));
-    
-    // Maintain list of customized IDs
-    const idsStr = localStorage.getItem(CUSTOM_LIST_KEY);
-    const ids: string[] = idsStr ? JSON.parse(idsStr) : [];
-    if (!ids.includes(product.id)) {
-      ids.push(product.id);
-      localStorage.setItem(CUSTOM_LIST_KEY, JSON.stringify(ids));
+    // 1. Always update in-memory cache + IndexedDB (supports large PDF brochures)
+    productMemoryCache[product.id] = product;
+    await saveProductToIdb(product);
+
+    // 2. Save to localStorage for instant sync (gracefully handle QuotaExceededError)
+    try {
+      localStorage.setItem(`${STORAGE_PREFIX}${product.id}`, JSON.stringify(product));
+    } catch {
+      try {
+        const compact: ProductData = {
+          ...product,
+          brochureUrl:
+            product.brochureUrl && product.brochureUrl.length > 200000
+              ? ''
+              : product.brochureUrl,
+        };
+        localStorage.setItem(`${STORAGE_PREFIX}${product.id}`, JSON.stringify(compact));
+      } catch {
+        // Full product including large PDF remains safely in IndexedDB & memoryCache
+      }
     }
 
-    // 2. Dispatch custom browser event for live reactive rerendering without full reload
+    // Maintain list of customized IDs
+    try {
+      const idsStr = localStorage.getItem(CUSTOM_LIST_KEY);
+      const ids: string[] = idsStr ? JSON.parse(idsStr) : [];
+      if (!ids.includes(product.id)) {
+        ids.push(product.id);
+        localStorage.setItem(CUSTOM_LIST_KEY, JSON.stringify(ids));
+      }
+    } catch {}
+
+    // 3. Dispatch custom browser event for live reactive rerendering without full reload
     window.dispatchEvent(new CustomEvent('hutark_product_updated', { detail: { id: product.id, product } }));
 
-    // 3. Sync to Backend REST API asynchronously if accessible
+    // 4. Sync to Firebase Firestore (if document fits within 1MB Firestore limit)
+    try {
+      const db = getFirestore(app);
+      setDoc(doc(db, 'site_config', `product_${product.id}`), product, {
+        merge: true,
+      }).catch(() => {});
+    } catch {
+      // Firestore sync optional
+    }
+
+    // 5. Sync to Backend REST API asynchronously if accessible
     try {
       fetch(`${BACKEND_URL}/api/products/${product.id}`, {
         method: 'PUT',

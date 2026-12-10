@@ -9,6 +9,7 @@ import { ProductData, RobotVersion } from '../../types';
 import { PRODUCTS } from '../../data/products';
 import {
   getProductData,
+  hydrateProductData,
   getAllProducts,
   getPublishedVersions,
   resolveActiveVersion,
@@ -45,17 +46,33 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
     if (loaded) {
       setBaseProduct(loaded);
     }
+    hydrateProductData(product.id).then((hydrated) => {
+      if (hydrated) setBaseProduct(hydrated);
+    });
 
     const handleUpdate = (e: any) => {
       if (e.detail?.id === product.id || e.detail?.all) {
-        const refreshed = getProductData(product.id);
-        if (refreshed) setBaseProduct(refreshed);
+        if (e.detail?.product && e.detail?.id === product.id) {
+          setBaseProduct(e.detail.product);
+        } else {
+          const refreshed = getProductData(product.id);
+          if (refreshed) setBaseProduct(refreshed);
+        }
+      }
+    };
+
+    const handleParentMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === 'HUTARK_PRODUCT_SYNC' && e.data?.product?.id === product.id) {
+        setBaseProduct(e.data.product);
       }
     };
 
     window.addEventListener('hutark_product_updated', handleUpdate);
+    window.addEventListener('message', handleParentMsg);
     return () => {
       window.removeEventListener('hutark_product_updated', handleUpdate);
+      window.removeEventListener('message', handleParentMsg);
     };
   }, [product.id]);
 
