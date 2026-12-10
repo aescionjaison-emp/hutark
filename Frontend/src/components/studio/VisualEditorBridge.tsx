@@ -818,6 +818,7 @@ export function VisualEditorBridge() {
       if (direct) {
         const tag = direct.tagName.toLowerCase();
         if (
+          direct.hasAttribute('data-hutark-id') ||
           tag === 'img' ||
           tag === 'video' ||
           tag === 'button' ||

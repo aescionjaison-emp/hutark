@@ -1,14 +1,30 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Mail, ArrowUp, X } from 'lucide-react';
+import { siteContentStore } from '@/services/siteContentStore';
 
 export default function Footer() {
   const pathname = usePathname();
   const [activeQrModal, setActiveQrModal] = useState<string | null>(null);
+  const [contactEmails, setContactEmails] = useState<string[]>(['sales@hutark.com']);
+
+  useEffect(() => {
+    const syncEmails = () => {
+      const sc = siteContentStore.getSiteContent();
+      const list =
+        sc.global.contactEmails && sc.global.contactEmails.length > 0
+          ? sc.global.contactEmails.filter((e) => e && e.trim() !== '')
+          : [sc.global.contactEmail || 'sales@hutark.com'];
+      setContactEmails(list.length > 0 ? list : ['sales@hutark.com']);
+    };
+    syncEmails();
+    window.addEventListener('hutark_site_content_updated', syncEmails);
+    return () => window.removeEventListener('hutark_site_content_updated', syncEmails);
+  }, []);
 
   if (pathname?.startsWith('/admin/visual') || pathname?.startsWith('/admin/studio')) return null;
 
@@ -145,13 +161,18 @@ export default function Footer() {
           <div className="space-y-4">
             <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Contact & Support</h4>
             <div className="space-y-3">
-              <a
-                href="mailto:sales@hutark.com"
-                className="flex items-center space-x-2 text-sm text-gray-300 hover:text-white transition-colors group"
-              >
-                <Mail className="w-4 h-4 text-brand-blue" />
-                <span>sales@hutark.com</span>
-              </a>
+              {contactEmails.map((email, idx) => (
+                <a
+                  key={`${email}-${idx}`}
+                  href={`mailto:${email}`}
+                  data-hutark-id={`footer-email-${idx}`}
+                  data-hutark-label={`Footer Email ${idx + 1}`}
+                  className="flex items-center space-x-2 text-sm text-gray-300 hover:text-white transition-colors group"
+                >
+                  <Mail className="w-4 h-4 text-brand-blue shrink-0" />
+                  <span>{email}</span>
+                </a>
+              ))}
               <Link
                 href="/contact"
                 className="inline-block mt-2 text-xs font-semibold uppercase tracking-wider bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-full transition-colors"

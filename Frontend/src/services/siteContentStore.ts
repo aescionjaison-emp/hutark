@@ -112,6 +112,7 @@ export interface GlobalSiteSettings {
   fontFamily: string;
   accentColor: string;
   contactEmail: string;
+  contactEmails?: string[];
   contactPhone: string;
   footerCopyright: string;
   navLinks?: LinkItem[];
@@ -306,6 +307,7 @@ export const DEFAULT_SITE_CONTENT: FullSiteContent = {
     fontFamily: 'Inter, system-ui, sans-serif',
     accentColor: '#0062c5',
     contactEmail: 'sales@hutark.com',
+    contactEmails: ['sales@hutark.com'],
     contactPhone: '+86 (021) 8000-8888',
     footerCopyright: 'Copyright © 2023-2026 HUTARK Innovation Technology Co., Ltd. All rights reserved.'
   },

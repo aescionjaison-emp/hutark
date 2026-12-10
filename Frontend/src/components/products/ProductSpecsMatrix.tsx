@@ -428,13 +428,15 @@ export default function ProductSpecsMatrix({
                   }}
                 >
                   <div />
-                  {comparisonColumns.map((col) => (
+                  {comparisonColumns.map((col, cIdx) => (
                     <div key={col.id} className="flex flex-col items-center text-center px-3">
                       <div className="relative w-full h-40 sm:h-44 lg:h-48 bg-white">
                         <Image
                           src={col.img}
                           alt={col.name}
                           fill
+                          data-hutark-id={`specs-col-img-${cIdx}`}
+                          data-hutark-label={`${col.name} Spec Image`}
                           sizes="(max-width: 768px) 45vw, 24vw"
                           className="object-contain object-center"
                         />
@@ -444,14 +446,22 @@ export default function ProductSpecsMatrix({
                 </div>
 
                 {/* Compact Sticky Comparison Version Header + Neat Rows & Columns Box */}
-                <div className="rounded-xl border border-gray-200 bg-white overflow-x-clip">
+                <div
+                  data-hutark-id="specs-comparison-box"
+                  data-hutark-label="Specifications Comparison Box"
+                  className="rounded-xl border border-gray-200 bg-white overflow-x-clip"
+                >
                   <div
                     className="sticky top-20 z-20 bg-[#f6f7f9] border-b border-gray-200 rounded-t-xl grid items-stretch"
                     style={{
                       gridTemplateColumns: `minmax(160px, 1.15fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
                     }}
                   >
-                    <div className="px-4 py-3.5 flex items-center text-xs font-bold uppercase tracking-wider text-[#555555] border-r border-gray-200">
+                    <div
+                      data-hutark-id="specs-header-param"
+                      data-hutark-label="Parameter Header"
+                      className="px-4 py-3.5 flex items-center text-xs font-bold uppercase tracking-wider text-[#555555] border-r border-gray-200"
+                    >
                       Parameter
                     </div>
                     {comparisonColumns.map((col, cIdx) => {
@@ -464,6 +474,8 @@ export default function ProductSpecsMatrix({
                           }`}
                         >
                           <div
+                            data-hutark-id={`specs-col-name-${cIdx}`}
+                            data-hutark-label={`${col.name} Column Title`}
                             className={`text-sm sm:text-base font-bold tracking-tight ${
                               isHeroActive ? 'text-[#111111]' : 'text-[#1d1d1f]'
                             }`}
@@ -471,7 +483,11 @@ export default function ProductSpecsMatrix({
                             {col.name}
                           </div>
                           {col.designation && (
-                            <div className="text-[11px] text-[#6e6e73] mt-0.5">
+                            <div
+                              data-hutark-id={`specs-col-price-${cIdx}`}
+                              data-hutark-label={`${col.name} Subtitle`}
+                              className="text-[11px] text-[#6e6e73] mt-0.5"
+                            >
                               {col.designation}
                             </div>
                           )}
@@ -482,9 +498,13 @@ export default function ProductSpecsMatrix({
 
                   {/* Strict Text-Only Technical Specifications Rows & Columns */}
                   <div className="divide-y divide-gray-200">
-                    {visibleGroups.map((group) => (
+                    {visibleGroups.map((group, gIdx) => (
                       <div key={group.category}>
-                        <div className="bg-[#f1f3f6] border-b border-gray-200 px-4 py-2.5 text-xs sm:text-sm font-bold text-[#111111] tracking-tight">
+                        <div
+                          data-hutark-id={`specs-cat-${gIdx}`}
+                          data-hutark-label={`${group.category} Category`}
+                          className="bg-[#f1f3f6] border-b border-gray-200 px-4 py-2.5 text-xs sm:text-sm font-bold text-[#111111] tracking-tight"
+                        >
                           {group.category}
                         </div>
                         <div className="divide-y divide-gray-200">
@@ -496,12 +516,18 @@ export default function ProductSpecsMatrix({
                                 gridTemplateColumns: `minmax(160px, 1.15fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
                               }}
                             >
-                              <div className="px-4 py-3.5 text-xs sm:text-sm font-medium text-[#444444] border-r border-gray-200 flex items-center">
+                              <div
+                                data-hutark-id={`specs-row-${gIdx}-${rIdx}-label`}
+                                data-hutark-label={`${row.item} Label`}
+                                className="px-4 py-3.5 text-xs sm:text-sm font-medium text-[#444444] border-r border-gray-200 flex items-center"
+                              >
                                 {row.item}
                               </div>
                               {row.values.map((val, vIdx) => (
                                 <div
                                   key={vIdx}
+                                  data-hutark-id={`specs-row-${gIdx}-${rIdx}-val-${vIdx}`}
+                                  data-hutark-label={`${row.item} (${comparisonColumns[vIdx]?.name || vIdx + 1})`}
                                   className={`px-4 py-3.5 text-xs sm:text-sm font-normal text-[#111111] text-center leading-relaxed flex items-center justify-center ${
                                     vIdx < row.values.length - 1 ? 'border-r border-gray-200' : ''
                                   }`}
