@@ -59,6 +59,7 @@ interface SelectedElementInfo {
   mediaType?: 'image' | 'video';
   mediaUrl?: string;
   text?: string;
+  href?: string;
   computedStyle: {
     color: string;
     backgroundColor: string;
@@ -1155,8 +1156,27 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                     ) : (
                       <p className="text-slate-400">
                         This container has nested elements. Click an inner text
-                        node or use Style / Position tabs.
+                        node, image, video, or button, or use Media / Style / Position tabs.
                       </p>
+                    )}
+
+                    {(selectedEl.tagName === 'a' ||
+                      selectedEl.tagName === 'button' ||
+                      selectedEl.href !== undefined) && (
+                      <label className="block space-y-1">
+                        <span className="text-slate-400">
+                          Button / Link Target URL (href)
+                        </span>
+                        <input
+                          type="text"
+                          value={currentOverride?.href ?? selectedEl.href ?? ''}
+                          onChange={(e) =>
+                            applyElementPatch({ href: e.target.value })
+                          }
+                          placeholder="/products or https://..."
+                          className="w-full rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs text-blue-300 font-mono"
+                        />
+                      </label>
                     )}
                   </div>
                 )}

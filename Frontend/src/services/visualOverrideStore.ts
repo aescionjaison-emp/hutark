@@ -31,6 +31,7 @@ export interface ElementOverride {
   label?: string;
   tagName?: string;
   text?: string;
+  href?: string;
   mediaType?: 'image' | 'video';
   mediaUrl?: string;
   objectFit?: 'cover' | 'contain';

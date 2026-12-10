@@ -19,6 +19,7 @@ interface SelectedBox {
   mediaType?: 'image' | 'video';
   mediaUrl?: string;
   text?: string;
+  href?: string;
   computedStyle: {
     color: string;
     backgroundColor: string;
@@ -39,7 +40,97 @@ export interface PageTreeNode {
 }
 
 const EDITABLE_SELECTOR =
-  'header, footer, main section, main h1, main h2, main h3, main h4, main p, main button, main a, img, video, main iframe, [data-hutark-id]';
+  'header, header a, header button, footer, footer a, footer button, main section, main h1, main h2, main h3, main h4, main h5, main h6, main p, main span, main li, main td, main th, main figcaption, main blockquote, main button, main a, img, video, main iframe, [data-hutark-id]';
+
+function extractEditableText(el: HTMLElement): string | undefined {
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'img' || tag === 'video' || tag === 'iframe' || tag === 'section' || tag === 'header' || tag === 'footer') {
+    return undefined;
+  }
+  if (el.children.length === 0) {
+    return el.textContent || '';
+  }
+  const hasBr = Array.from(el.children).some((c) => c.tagName.toLowerCase() === 'br');
+  if (hasBr) {
+    const parts: string[] = [];
+    el.childNodes.forEach((node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        parts.push(node.textContent || '');
+      } else if ((node as HTMLElement).tagName?.toLowerCase() === 'br') {
+        parts.push('\n');
+      } else {
+        parts.push(node.textContent || '');
+      }
+    });
+    return parts.join('').trim();
+  }
+  const textSpan = Array.from(el.querySelectorAll<HTMLElement>('span')).find(
+    (sp) => sp.children.length === 0 && (sp.textContent || '').trim().length > 0
+  );
+  if (textSpan) return textSpan.textContent || '';
+  const textNode = Array.from(el.childNodes).find(
+    (n) => n.nodeType === Node.TEXT_NODE && (n.textContent || '').trim().length > 0
+  );
+  if (textNode) return textNode.textContent || '';
+  if (tag === 'button' || tag === 'a' || /^h[1-6]$/.test(tag) || tag === 'p') {
+    return (el.textContent || '').trim();
+  }
+  return undefined;
+}
+
+function applyEditableText(el: HTMLElement, newText: string): void {
+  if (el.children.length === 0) {
+    if (el.dataset.hutarkOrigText === undefined) {
+      el.dataset.hutarkOrigText = el.textContent || '';
+    }
+    el.textContent = newText;
+    return;
+  }
+  const hasBr = Array.from(el.children).some((c) => c.tagName.toLowerCase() === 'br');
+  if (hasBr || newText.includes('\n')) {
+    if (el.dataset.hutarkOrigHtml === undefined) {
+      el.dataset.hutarkOrigHtml = el.innerHTML;
+    }
+    el.textContent = '';
+    const lines = newText.split('\n');
+    lines.forEach((line, idx) => {
+      if (idx > 0) el.appendChild(document.createElement('br'));
+      el.appendChild(document.createTextNode(line));
+    });
+    return;
+  }
+  const textSpan = Array.from(el.querySelectorAll<HTMLElement>('span')).find(
+    (sp) => sp.children.length === 0 && (sp.textContent || '').trim().length > 0
+  );
+  if (textSpan) {
+    if (textSpan.dataset.hutarkOrigText === undefined) {
+      textSpan.dataset.hutarkOrigText = textSpan.textContent || '';
+    }
+    textSpan.textContent = newText;
+    return;
+  }
+  const textNode = Array.from(el.childNodes).find(
+    (n) => n.nodeType === Node.TEXT_NODE && (n.textContent || '').trim().length > 0
+  ) as Text | undefined;
+  if (textNode) {
+    if (el.dataset.hutarkOrigText === undefined) {
+      el.dataset.hutarkOrigText = textNode.textContent || '';
+    }
+    textNode.textContent = newText;
+    return;
+  }
+  // Preserve leading/trailing SVG icon if present on button/link
+  const svgChild = el.querySelector('svg');
+  if (svgChild) {
+    const span = document.createElement('span');
+    span.textContent = newText;
+    el.textContent = '';
+    el.appendChild(span);
+    el.appendChild(svgChild);
+    return;
+  }
+  el.textContent = newText;
+}
 
 function getFriendlyLabel(el: HTMLElement): string {
   const custom = el.getAttribute('data-hutark-label');
@@ -228,21 +319,18 @@ export function VisualEditorBridge() {
       }
 
       if (ov.text !== undefined) {
-        if (el.children.length === 0) {
-          if (el.dataset.hutarkOrigText === undefined) {
-            el.dataset.hutarkOrigText = el.textContent || '';
+        applyEditableText(el, ov.text);
+      }
+
+      if (ov.href !== undefined) {
+        const tag = el.tagName.toLowerCase();
+        if (tag === 'a') {
+          if (el.dataset.hutarkOrigHref === undefined) {
+            el.dataset.hutarkOrigHref = el.getAttribute('href') || '';
           }
-          el.textContent = ov.text;
-        } else {
-          const textNode = Array.from(el.childNodes).find(
-            (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()
-          ) as Text | undefined;
-          if (textNode) {
-            if (el.dataset.hutarkOrigText === undefined) {
-              el.dataset.hutarkOrigText = textNode.textContent || '';
-            }
-            textNode.textContent = ov.text;
-          }
+          el.setAttribute('href', ov.href);
+        } else if (tag === 'button') {
+          el.setAttribute('data-hutark-href', ov.href);
         }
       }
 
@@ -297,6 +385,26 @@ export function VisualEditorBridge() {
             vid.playsInline = true;
             vid.load();
             vid.play().catch(() => {});
+          }
+        } else {
+          // Container element (section, header, footer, etc.) media replacement
+          if (targetType === 'image') {
+            el.style.setProperty('background-image', `url(${ov.mediaUrl})`, 'important');
+            el.style.setProperty('background-size', ov.objectFit || 'cover', 'important');
+            el.style.setProperty('background-position', 'center', 'important');
+            const bgImg = el.querySelector<HTMLImageElement>('img');
+            if (bgImg) {
+              bgImg.removeAttribute('srcset');
+              bgImg.setAttribute('src', ov.mediaUrl);
+            }
+          } else if (targetType === 'video') {
+            const bgVid = el.querySelector<HTMLVideoElement>('video');
+            if (bgVid) {
+              bgVid.setAttribute('src', ov.mediaUrl);
+              bgVid.querySelectorAll('source').forEach((s) => s.setAttribute('src', ov.mediaUrl!));
+              bgVid.load();
+              bgVid.play().catch(() => {});
+            }
           }
         }
       }
@@ -543,7 +651,13 @@ export function VisualEditorBridge() {
             (el as HTMLVideoElement | HTMLImageElement).currentSrc ||
             ''
           : undefined,
-        text: el.children.length === 0 ? el.textContent || '' : undefined,
+        text: extractEditableText(el),
+        href:
+          tag === 'a'
+            ? el.getAttribute('href') || ''
+            : tag === 'button'
+              ? el.getAttribute('data-hutark-href') || ''
+              : undefined,
         computedStyle: {
           color: rgbToHex(cs.color),
           backgroundColor: rgbToHex(cs.backgroundColor),
@@ -630,7 +744,24 @@ export function VisualEditorBridge() {
 
   // Interactive mouse handlers when isEditMode === true
   useEffect(() => {
-    if (!isEditMode) return;
+    if (!isEditMode) {
+      const onPublicBtnClick = (e: MouseEvent) => {
+        const btn = (e.target as HTMLElement | null)?.closest<HTMLElement>(
+          'button[data-hutark-href]'
+        );
+        const href = btn?.getAttribute('data-hutark-href');
+        if (href && href.trim()) {
+          e.preventDefault();
+          if (href.startsWith('http://') || href.startsWith('https://')) {
+            window.open(href, '_blank', 'noopener,noreferrer');
+          } else {
+            window.location.href = href;
+          }
+        }
+      };
+      document.addEventListener('click', onPublicBtnClick);
+      return () => document.removeEventListener('click', onPublicBtnClick);
+    }
 
     const resolveTargetAtPoint = (
       e: MouseEvent | DragEvent
@@ -641,15 +772,24 @@ export function VisualEditorBridge() {
         '[data-hutark-id="buy-me-button-wrapper"]'
       );
       if (buyBtnWrapper) return buyBtnWrapper;
+      const directAction = raw.closest<HTMLElement>(
+        'button[data-hutark-node], a[data-hutark-node]'
+      );
+      if (directAction) return directAction;
+
       const direct = raw.closest<HTMLElement>('[data-hutark-node]');
       if (direct) {
         const tag = direct.tagName.toLowerCase();
         if (
           tag === 'img' ||
           tag === 'video' ||
-          tag === 'button' ||
-          tag === 'a' ||
           tag === 'p' ||
+          tag === 'span' ||
+          tag === 'li' ||
+          tag === 'td' ||
+          tag === 'th' ||
+          tag === 'figcaption' ||
+          tag === 'blockquote' ||
           /^h[1-6]$/.test(tag)
         ) {
           return direct;
