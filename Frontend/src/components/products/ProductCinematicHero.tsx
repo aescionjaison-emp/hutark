@@ -60,21 +60,39 @@ export default function ProductCinematicHero({
   // Build video list for Videos tab
   const videoItems = useMemo(() => {
     const items: Array<{ src: string; isDirect: boolean; title: string }> = [];
+    const seen = new Set<string>();
 
     const addVideo = (src: string | undefined, title: string) => {
       if (!src || src.trim() === '') return;
       const hv = src.trim();
+      if (seen.has(hv)) return;
+      seen.add(hv);
+      const cleanPath = hv.split('?')[0].split('#')[0].toLowerCase();
+      const isYouTubeUrl =
+        hv.toLowerCase().includes('youtube.com') ||
+        hv.toLowerCase().includes('youtu.be');
       const isDirect =
-        hv.endsWith('.mp4') ||
-        hv.endsWith('.webm') ||
-        hv.endsWith('.mov') ||
-        hv.includes('/uploads/') ||
-        hv.startsWith('/static/') ||
-        hv.startsWith('data:video');
-      if (isDirect) {
-        items.push({ src: hv, isDirect: true, title });
-      }
+        !isYouTubeUrl &&
+        (cleanPath.endsWith('.mp4') ||
+          cleanPath.endsWith('.webm') ||
+          cleanPath.endsWith('.mov') ||
+          cleanPath.endsWith('.m4v') ||
+          cleanPath.endsWith('.ogg') ||
+          hv.includes('/uploads/') ||
+          hv.startsWith('/static/') ||
+          hv.startsWith('data:video') ||
+          hv.startsWith('blob:') ||
+          hv.includes('firebasestorage.googleapis.com'));
+      items.push({ src: hv, isDirect, title });
     };
+
+    if (product.heroVideos && product.heroVideos.length > 0) {
+      product.heroVideos.forEach((hvItem, idx) => {
+        if (hvItem?.url) {
+          addVideo(hvItem.url, hvItem.title || `${product.name} Video ${idx + 1}`);
+        }
+      });
+    }
 
     addVideo(product.heroVideo, `${product.name} Overview`);
     addVideo(product.cinematicVideo, `${product.name} Showcase`);
@@ -306,8 +324,8 @@ export default function ProductCinematicHero({
               )}
             </div>
 
-            {/* Thumbnail Strip */}
-            {galleryImages.length > 0 && (
+            {/* Thumbnail Strip (Images) or Video Slide Pills (Videos) */}
+            {mediaTab === 'image' && galleryImages.length > 0 && (
               <div className="mt-4 flex items-center justify-center gap-2.5 flex-wrap">
                 {galleryImages.map((imgSrc, idx) => {
                   const isActive = mediaTab === 'image' && activeImgIndex === idx;
@@ -333,6 +351,27 @@ export default function ProductCinematicHero({
                         sizes="56px"
                         className="object-contain p-1"
                       />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {mediaTab === 'videos' && videoItems.length > 1 && (
+              <div className="mt-4 flex items-center justify-center gap-2 flex-wrap">
+                {videoItems.map((vid, idx) => {
+                  const isActive = activeVideoIndex === idx;
+                  return (
+                    <button
+                      key={`${vid.src}-${idx}`}
+                      type="button"
+                      onClick={() => setActiveVideoIndex(idx)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-[#1a1a1a] text-white shadow-sm'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      {vid.title || `Video ${idx + 1}`}
                     </button>
                   );
                 })}

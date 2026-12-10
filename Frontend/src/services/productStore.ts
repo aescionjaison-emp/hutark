@@ -469,6 +469,10 @@ export function applyVersionToProduct(
     overview: version.overview || baseProduct.overview,
     heroImg: version.heroImg || baseProduct.heroImg,
     heroVideo: version.heroVideo || baseProduct.heroVideo,
+    heroVideos:
+      version.heroVideos && version.heroVideos.length > 0
+        ? version.heroVideos
+        : baseProduct.heroVideos,
     gallery: version.gallery && version.gallery.length > 0 ? version.gallery : baseProduct.gallery,
     specs: version.specs && version.specs.length > 0 ? version.specs : baseProduct.specs,
     specRows: version.specRows && version.specRows.length > 0 ? version.specRows : baseProduct.specRows,

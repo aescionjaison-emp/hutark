@@ -15,6 +15,7 @@ export interface RobotVersion {
   overview?: string;
   heroImg?: string;
   heroVideo?: string;
+  heroVideos?: Array<{ title?: string; url: string }>;
   gallery?: string[];
   specs?: ProductSpec[];
   specRows?: SpecRowItem[];
@@ -134,6 +135,7 @@ export interface ProductData {
   heroImg: string;
   heroBannerBg?: string;
   heroVideo?: string;
+  heroVideos?: Array<{ title?: string; url: string }>;
   cinematicHeading?: string;
   cinematicSubheading?: string;
   cinematicDesc?: string;

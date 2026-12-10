@@ -1238,6 +1238,161 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                     )}
                   </div>
                 </div>
+
+                {/* Per-Product Hero Video Slides (Visual Editor) */}
+                {(() => {
+                  const heroSlides =
+                    activeProductForRoute.heroVideos && activeProductForRoute.heroVideos.length > 0
+                      ? activeProductForRoute.heroVideos
+                      : activeProductForRoute.heroVideo
+                        ? [
+                            {
+                              title: `${activeProductForRoute.name} Overview`,
+                              url: activeProductForRoute.heroVideo,
+                            },
+                          ]
+                        : [
+                            {
+                              title: `${activeProductForRoute.name} Locomotion`,
+                              url: '/static/index/en/video/index2/index2_One-v1.mp4',
+                            },
+                          ];
+
+                  const syncHeroSlides = async (
+                    nextSlides: Array<{ title?: string; url: string }>,
+                    msg?: string
+                  ) => {
+                    const updated = {
+                      ...activeProductForRoute,
+                      heroVideos: nextSlides,
+                      heroVideo: nextSlides[0]?.url || activeProductForRoute.heroVideo,
+                    };
+                    await saveProductData(updated);
+                    setLiveProducts((prev) =>
+                      prev.map((p) => (p.id === updated.id ? updated : p))
+                    );
+                    iframeRef.current?.contentWindow?.postMessage(
+                      { type: 'HUTARK_PRODUCT_SYNC', product: updated },
+                      window.location.origin
+                    );
+                    if (msg) notify(msg);
+                  };
+
+                  return (
+                    <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-emerald-300 truncate">
+                          Hero Video Slides ({heroSlides.length})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            syncHeroSlides(
+                              [
+                                ...heroSlides,
+                                {
+                                  title: `${activeProductForRoute.name} Video ${heroSlides.length + 1}`,
+                                  url: '/static/index/en/video/index2/index2_One-v1.mp4',
+                                },
+                              ],
+                              'Added new hero video slide'
+                            )
+                          }
+                          className="shrink-0 rounded bg-emerald-600 hover:bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer"
+                        >
+                          + Add Video
+                        </button>
+                      </div>
+                      <div className="space-y-2 max-h-56 overflow-y-auto pr-0.5">
+                        {heroSlides.map((slide, sIdx) => (
+                          <div
+                            key={`ve-hero-vid-${sIdx}`}
+                            className="rounded border border-slate-700/80 bg-slate-900/80 p-2 space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <input
+                                type="text"
+                                value={slide.title || ''}
+                                onChange={(e) => {
+                                  const next = [...heroSlides];
+                                  next[sIdx] = { ...slide, title: e.target.value };
+                                  syncHeroSlides(next);
+                                }}
+                                placeholder={`Video ${sIdx + 1} title`}
+                                className="flex-1 rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-[10px] text-slate-200"
+                              />
+                              <label className="shrink-0 rounded bg-slate-700 hover:bg-slate-600 px-1.5 py-0.5 text-[9px] font-semibold text-white cursor-pointer">
+                                Upload
+                                <input
+                                  type="file"
+                                  accept="video/*"
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    e.target.value = '';
+                                    if (!file) return;
+                                    const applyUrl = async (url: string) => {
+                                      const next = [...heroSlides];
+                                      next[sIdx] = { ...slide, url };
+                                      await syncHeroSlides(
+                                        next,
+                                        `Updated Hero Video ${sIdx + 1}`
+                                      );
+                                    };
+                                    try {
+                                      const storage = getStorage(app);
+                                      const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+                                      const storageRef = ref(storage, `uploads/videos/${safeName}`);
+                                      await uploadBytes(storageRef, file, {
+                                        contentType: file.type || 'video/mp4',
+                                      });
+                                      const downloadUrl = await getDownloadURL(storageRef);
+                                      await applyUrl(downloadUrl);
+                                      return;
+                                    } catch {
+                                      // Fallback to local Data URL
+                                    }
+                                    const reader = new FileReader();
+                                    reader.onload = async () => {
+                                      await applyUrl(reader.result as string);
+                                    };
+                                    reader.readAsDataURL(file);
+                                  }}
+                                />
+                              </label>
+                              {heroSlides.length > 1 && (
+                                <button
+                                  type="button"
+                                  title="Delete video slide"
+                                  onClick={() =>
+                                    syncHeroSlides(
+                                      heroSlides.filter((_, i) => i !== sIdx),
+                                      `Removed Hero Video ${sIdx + 1}`
+                                    )
+                                  }
+                                  className="text-slate-400 hover:text-rose-400 p-0.5"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              )}
+                            </div>
+                            <input
+                              type="text"
+                              value={slide.url || ''}
+                              onChange={(e) => {
+                                const next = [...heroSlides];
+                                next[sIdx] = { ...slide, url: e.target.value };
+                                syncHeroSlides(next);
+                              }}
+                              placeholder="MP4 or YouTube URL"
+                              className="w-full rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-[10px] text-slate-300 font-mono"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
             {!selectedEl ? (

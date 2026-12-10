@@ -1130,6 +1130,102 @@ export default function AdminProductEditorDrawer({
               ========================================================================= */}
           {activeTab === 'videos' && (
             <div className="space-y-6">
+              {/* SECTION 0: PRODUCT HERO VIDEO GALLERY SLIDES */}
+              {(() => {
+                const heroSlides =
+                  formData.heroVideos && formData.heroVideos.length > 0
+                    ? formData.heroVideos
+                    : formData.heroVideo
+                      ? [{ title: `${formData.name} Overview`, url: formData.heroVideo }]
+                      : [];
+                const updateHeroSlides = (nextSlides: Array<{ title?: string; url: string }>) => {
+                  setFormData({
+                    ...formData,
+                    heroVideos: nextSlides,
+                    heroVideo: nextSlides[0]?.url || formData.heroVideo,
+                  });
+                };
+                return (
+                  <div className="bg-[#151922] border border-emerald-500/30 p-6 rounded-2xl space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <h4 className="text-sm font-bold text-white flex items-center space-x-2">
+                          <Video className="w-4 h-4 text-emerald-400" />
+                          <span>Product Hero Video Slides ({heroSlides.length})</span>
+                        </h4>
+                        <p className="text-[11px] text-gray-400 mt-1">
+                          Edit or add video slides shown in the Hero &quot;Videos&quot; tab on the product page.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateHeroSlides([
+                            ...heroSlides,
+                            {
+                              title: `${formData.name} Video ${heroSlides.length + 1}`,
+                              url: '/static/index/en/video/index2/index2_One-v1.mp4',
+                            },
+                          ])
+                        }
+                        className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Video Slide</span>
+                      </button>
+                    </div>
+                    {heroSlides.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-white/10 p-4 text-center text-xs text-gray-500">
+                        No custom hero video slides yet. Click &quot;+ Add Video Slide&quot; to add one.
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {heroSlides.map((slide, sIdx) => (
+                          <div
+                            key={`hero-vid-${sIdx}`}
+                            className="rounded-xl border border-white/10 bg-[#1b202c]/50 p-4 space-y-3"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <input
+                                type="text"
+                                value={slide.title || ''}
+                                onChange={(e) => {
+                                  const next = [...heroSlides];
+                                  next[sIdx] = { ...slide, title: e.target.value };
+                                  updateHeroSlides(next);
+                                }}
+                                placeholder={`Video Slide #${sIdx + 1} Title`}
+                                className="flex-1 bg-[#151922] border border-white/15 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-400"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateHeroSlides(heroSlides.filter((_, i) => i !== sIdx))
+                                }
+                                className="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-[11px] font-semibold"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                            <MediaUploadZone
+                              label={`Hero Video Slide #${sIdx + 1}`}
+                              value={slide.url || ''}
+                              onChange={(url) => {
+                                const next = [...heroSlides];
+                                next[sIdx] = { ...slide, url };
+                                updateHeroSlides(next);
+                              }}
+                              mediaType="video"
+                              allowUrlToggle={true}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               {/* SECTION 1: HERO WATCH VIDEO MODAL */}
               <div className="bg-[#151922] border border-blue-500/30 p-6 rounded-2xl space-y-4">
                 <div>
