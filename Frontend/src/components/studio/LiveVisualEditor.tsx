@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { PRODUCTS } from '@/data/products';
 import type { ProductData } from '@/types';
+import { siteContentStore } from '@/services/siteContentStore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { app } from '@/lib/firebase';
 import {
@@ -1139,6 +1140,36 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                     <button
                       type="button"
                       onClick={() => {
+                        if (
+                          selectedEl.id.startsWith('footer-email-') ||
+                          selectedEl.href?.startsWith('mailto:')
+                        ) {
+                          const sc = siteContentStore.getSiteContent();
+                          const existing =
+                            sc.global.contactEmails && sc.global.contactEmails.length > 0
+                              ? sc.global.contactEmails
+                              : [sc.global.contactEmail || 'sales@hutark.com'];
+                          const candidate = existing.includes('support@hutark.com')
+                            ? `info${existing.length}@hutark.com`
+                            : 'support@hutark.com';
+                          const nextEmails = [...existing, candidate];
+                          const nextContent = {
+                            ...sc,
+                            global: {
+                              ...sc.global,
+                              contactEmails: nextEmails,
+                              contactEmail: nextEmails[0] || sc.global.contactEmail,
+                            },
+                          };
+                          siteContentStore.saveSiteContent(nextContent);
+                          iframeRef.current?.contentWindow?.postMessage(
+                            { type: 'HUTARK_SITE_CONTENT_SYNC', content: nextContent },
+                            window.location.origin
+                          );
+                          setTimeout(() => refreshIframeOverrides(), 120);
+                          notify(`Added ${candidate} to Footer`);
+                          return;
+                        }
                         const tag = selectedEl.tagName.toLowerCase();
                         if (selectedEl.isMedia) {
                           insertNewComponent('media', selectedEl.mediaType || 'image');
@@ -1162,6 +1193,36 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                     <button
                       type="button"
                       onClick={() => {
+                        if (selectedEl.id.startsWith('footer-email-')) {
+                          const idx = Number(selectedEl.id.replace('footer-email-', ''));
+                          const sc = siteContentStore.getSiteContent();
+                          const existing =
+                            sc.global.contactEmails && sc.global.contactEmails.length > 0
+                              ? sc.global.contactEmails
+                              : [sc.global.contactEmail || 'sales@hutark.com'];
+                          if (existing.length > 1 && !Number.isNaN(idx) && idx >= 0 && idx < existing.length) {
+                            if (window.confirm(`Remove "${existing[idx]}" from Footer?`)) {
+                              const nextEmails = existing.filter((_, i) => i !== idx);
+                              const nextContent = {
+                                ...sc,
+                                global: {
+                                  ...sc.global,
+                                  contactEmails: nextEmails,
+                                  contactEmail: nextEmails[0] || sc.global.contactEmail,
+                                },
+                              };
+                              siteContentStore.saveSiteContent(nextContent);
+                              iframeRef.current?.contentWindow?.postMessage(
+                                { type: 'HUTARK_SITE_CONTENT_SYNC', content: nextContent },
+                                window.location.origin
+                              );
+                              setSelectedEl(null);
+                              setTimeout(() => refreshIframeOverrides(), 120);
+                              notify('Removed Footer Email');
+                            }
+                            return;
+                          }
+                        }
                         const isInserted = currentPageOverrides.inserted.some(
                           (ins) => ins.id === selectedEl.id
                         );

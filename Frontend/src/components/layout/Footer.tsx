@@ -21,9 +21,22 @@ export default function Footer() {
           : [sc.global.contactEmail || 'sales@hutark.com'];
       setContactEmails(list.length > 0 ? list : ['sales@hutark.com']);
     };
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === 'HUTARK_SITE_CONTENT_SYNC' && e.data?.content) {
+        siteContentStore.saveSiteContent(e.data.content);
+        syncEmails();
+      }
+    };
     syncEmails();
     window.addEventListener('hutark_site_content_updated', syncEmails);
-    return () => window.removeEventListener('hutark_site_content_updated', syncEmails);
+    window.addEventListener('storage', syncEmails);
+    window.addEventListener('message', onMessage);
+    return () => {
+      window.removeEventListener('hutark_site_content_updated', syncEmails);
+      window.removeEventListener('storage', syncEmails);
+      window.removeEventListener('message', onMessage);
+    };
   }, []);
 
   if (pathname?.startsWith('/admin/visual') || pathname?.startsWith('/admin/studio')) return null;
