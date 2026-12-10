@@ -72,9 +72,6 @@ function extractEditableText(el: HTMLElement): string | undefined {
     (n) => n.nodeType === Node.TEXT_NODE && (n.textContent || '').trim().length > 0
   );
   if (textNode) return textNode.textContent || '';
-  if (tag === 'button' || tag === 'a' || /^h[1-6]$/.test(tag) || tag === 'p') {
-    return (el.textContent || '').trim();
-  }
   return undefined;
 }
 
@@ -87,16 +84,21 @@ function applyEditableText(el: HTMLElement, newText: string): void {
     return;
   }
   const hasBr = Array.from(el.children).some((c) => c.tagName.toLowerCase() === 'br');
-  if (hasBr || newText.includes('\n')) {
-    if (el.dataset.hutarkOrigHtml === undefined) {
-      el.dataset.hutarkOrigHtml = el.innerHTML;
+  if (hasBr) {
+    // Update existing TEXT_NODEs in place without destroying React-managed <br> nodes
+    const textNodes = Array.from(el.childNodes).filter(
+      (n) => n.nodeType === Node.TEXT_NODE
+    ) as Text[];
+    if (textNodes.length > 0) {
+      const lines = newText.split('\n');
+      textNodes.forEach((tn, idx) => {
+        if (idx < textNodes.length - 1) {
+          tn.textContent = lines[idx] ?? '';
+        } else {
+          tn.textContent = lines.slice(idx).join(' ');
+        }
+      });
     }
-    el.textContent = '';
-    const lines = newText.split('\n');
-    lines.forEach((line, idx) => {
-      if (idx > 0) el.appendChild(document.createElement('br'));
-      el.appendChild(document.createTextNode(line));
-    });
     return;
   }
   const textSpan = Array.from(el.querySelectorAll<HTMLElement>('span')).find(
@@ -119,17 +121,7 @@ function applyEditableText(el: HTMLElement, newText: string): void {
     textNode.textContent = newText;
     return;
   }
-  // Preserve leading/trailing SVG icon if present on button/link
-  const svgChild = el.querySelector('svg');
-  if (svgChild) {
-    const span = document.createElement('span');
-    span.textContent = newText;
-    el.textContent = '';
-    el.appendChild(span);
-    el.appendChild(svgChild);
-    return;
-  }
-  el.textContent = newText;
+  // Never wipe React-managed child DOM nodes on multi-element containers
 }
 
 function getFriendlyLabel(el: HTMLElement): string {
@@ -790,17 +782,14 @@ export function VisualEditorBridge() {
         '[data-hutark-id="buy-me-button-wrapper"]'
       );
       if (buyBtnWrapper) return buyBtnWrapper;
-      const directAction = raw.closest<HTMLElement>(
-        'button[data-hutark-node], a[data-hutark-node]'
-      );
-      if (directAction) return directAction;
-
       const direct = raw.closest<HTMLElement>('[data-hutark-node]');
       if (direct) {
         const tag = direct.tagName.toLowerCase();
         if (
           tag === 'img' ||
           tag === 'video' ||
+          tag === 'button' ||
+          tag === 'a' ||
           tag === 'p' ||
           tag === 'span' ||
           tag === 'li' ||
