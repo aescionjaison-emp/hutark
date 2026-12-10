@@ -118,7 +118,11 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
       <ProductFeatureSlider product={currentProduct} />
 
       {/* SECTION 04: PRODUCT SPECIFICATIONS (.A3Ultra_Five) */}
-      <ProductSpecsMatrix product={currentProduct} />
+      <ProductSpecsMatrix
+        product={currentProduct}
+        modelVersions={modelVersions}
+        activeVersionId={activeVersion?.id || null}
+      />
 
       {/* SECTION 06: BUY ME SECTION */}
       <ProductRobotPurchaseSection

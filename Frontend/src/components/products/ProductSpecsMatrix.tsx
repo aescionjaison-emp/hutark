@@ -4,59 +4,137 @@ import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { FileText, Download } from 'lucide-react';
-import { ProductData } from '../../types';
+import { ProductData, RobotVersion, SpecRowItem } from '../../types';
 import ProductPackingList from './ProductPackingList';
 
 interface ProductSpecsMatrixProps {
   product: ProductData;
+  modelVersions?: RobotVersion[];
+  activeVersionId?: string | null;
 }
 
-export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps) {
+const DEFAULT_FALLBACK_SPECS: SpecRowItem[] = [
+  { category: 'Basic Parameters', item: 'Total Height', value: '165 – 172 cm' },
+  { category: 'Basic Parameters', item: 'Total System Weight', value: '58 – 65 kg (Including Battery)' },
+  { category: 'Basic Parameters', item: 'Active Degrees of Freedom (DoF)', value: '38 – 44 Active DoF' },
+  { category: 'Basic Parameters', item: 'Operating Temperature', value: '-10°C to +45°C' },
+  { category: 'Basic Parameters', item: 'Enclosure Protection Rating', value: 'IP54 / Industrial Splashproof' },
+  { category: 'Arm & Manipulation', item: 'Degrees of Freedom Per Arm', value: '7-DoF (Spherical Wrist)' },
+  { category: 'Arm & Manipulation', item: 'Single Arm Rated Payload', value: '4.5 – 5.5 kg' },
+  { category: 'Arm & Manipulation', item: 'Dual Arm Combined Payload', value: '10.0 – 12.0 kg' },
+  { category: 'Arm & Manipulation', item: 'Arm Maximum Reach', value: '850 mm' },
+  { category: 'Arm & Manipulation', item: 'Trajectory Repeatability', value: '±0.03 mm' },
+  { category: 'Chassis & Mobility', item: 'Drive Architecture', value: 'Omnidirectional Dual-Wheel Drive / Bipedal Hybrid' },
+  { category: 'Chassis & Mobility', item: 'Maximum Travel Speed', value: 'Up to 3.8 m/s' },
+  { category: 'Chassis & Mobility', item: 'Turning Radius', value: '0 mm (360° In-Place Rotation)' },
+  { category: 'Chassis & Mobility', item: 'Obstacle Crossing Ability', value: '15 cm Step / 35 mm Gap' },
+  { category: 'Battery & Energy', item: 'Nominal Voltage & Capacity', value: '48 V / 30 Ah (1440 Wh)' },
+  { category: 'Battery & Energy', item: 'Continuous Operating Runtime', value: '4.5 – 6.0 Hours' },
+  { category: 'Battery & Energy', item: 'Charging Time', value: '1.2 Hours Fast-Charge (Hot-Swappable)' },
+  { category: 'Perception & Compute', item: 'Primary AI Compute Unit', value: 'Up to 700 TOPS Heterogeneous Compute' },
+  { category: 'Perception & Compute', item: 'Vision Sensors', value: 'Dual Stereo RGB-D Cameras + 360° Solid-State LiDAR' },
+  { category: 'Perception & Compute', item: 'Real-Time Bus & OS', value: 'EtherCAT (1000 Hz) / Link-U OS' },
+];
+
+export default function ProductSpecsMatrix({
+  product,
+  modelVersions,
+  activeVersionId,
+}: ProductSpecsMatrixProps) {
   const allSpecs = useMemo(() => {
     if (product.specRows && product.specRows.length > 0) {
       return product.specRows;
     }
-
-    return [
-      { category: 'Basic Parameters', item: 'Total Height', value: '165 – 172 cm' },
-      { category: 'Basic Parameters', item: 'Total System Weight', value: '58 – 65 kg (Including Battery)' },
-      { category: 'Basic Parameters', item: 'Active Degrees of Freedom (DoF)', value: '38 – 44 Active DoF' },
-      { category: 'Basic Parameters', item: 'Operating Temperature', value: '-10°C to +45°C' },
-      { category: 'Basic Parameters', item: 'Enclosure Protection Rating', value: 'IP54 / Industrial Splashproof' },
-
-      { category: 'Arm & Manipulation', item: 'Degrees of Freedom Per Arm', value: '7-DoF (Spherical Wrist)' },
-      { category: 'Arm & Manipulation', item: 'Single Arm Rated Payload', value: '4.5 – 5.5 kg' },
-      { category: 'Arm & Manipulation', item: 'Dual Arm Combined Payload', value: '10.0 – 12.0 kg' },
-      { category: 'Arm & Manipulation', item: 'Arm Maximum Reach', value: '850 mm' },
-      { category: 'Arm & Manipulation', item: 'Trajectory Repeatability', value: '±0.03 mm' },
-
-      { category: 'Chassis & Mobility', item: 'Drive Architecture', value: 'Omnidirectional Dual-Wheel Drive / Bipedal Hybrid' },
-      { category: 'Chassis & Mobility', item: 'Maximum Travel Speed', value: 'Up to 3.8 m/s' },
-      { category: 'Chassis & Mobility', item: 'Turning Radius', value: '0 mm (360° In-Place Rotation)' },
-      { category: 'Chassis & Mobility', item: 'Obstacle Crossing Ability', value: '15 cm Step / 35 mm Gap' },
-
-      { category: 'Battery & Energy', item: 'Nominal Voltage & Capacity', value: '48 V / 30 Ah (1440 Wh)' },
-      { category: 'Battery & Energy', item: 'Continuous Operating Runtime', value: '4.5 – 6.0 Hours' },
-      { category: 'Battery & Energy', item: 'Charging Time', value: '1.2 Hours Fast-Charge (Hot-Swappable)' },
-
-      { category: 'Perception & Compute', item: 'Primary AI Compute Unit', value: 'Up to 700 TOPS Heterogeneous Compute' },
-      { category: 'Perception & Compute', item: 'Vision Sensors', value: 'Dual Stereo RGB-D Cameras + 360° Solid-State LiDAR' },
-      { category: 'Perception & Compute', item: 'Real-Time Bus & OS', value: 'EtherCAT (1000 Hz) / Link-U OS' },
-    ];
+    return DEFAULT_FALLBACK_SPECS;
   }, [product.specRows]);
 
+  // Build side-by-side columns from published versions of THIS parent robot only
+  const comparisonColumns = useMemo(() => {
+    if (modelVersions && modelVersions.length > 0) {
+      return modelVersions.map((ver) => ({
+        id: ver.id,
+        name: ver.name,
+        designation: ver.price || product.price || '',
+        img: ver.heroImg || product.heroImg || '/images/hutark-mark.png',
+        specRows:
+          ver.specRows && ver.specRows.length > 0 ? ver.specRows : allSpecs,
+      }));
+    }
+    return [
+      {
+        id: product.id,
+        name: product.name,
+        designation: product.price || '',
+        img: product.heroImg || '/images/hutark-mark.png',
+        specRows: allSpecs,
+      },
+    ];
+  }, [modelVersions, product, allSpecs]);
+
+  // Normalize and align matching categories & parameters across all version columns
+  const groupedComparison = useMemo(() => {
+    const categoryOrder: string[] = [];
+    const categoryMap = new Map<
+      string,
+      {
+        categoryLabel: string;
+        paramOrder: string[];
+        params: Map<string, { itemLabel: string; values: Record<string, string> }>;
+      }
+    >();
+
+    comparisonColumns.forEach((col) => {
+      col.specRows.forEach((row) => {
+        const rawCat = (row.category || 'General').trim();
+        const catKey = rawCat.toLowerCase();
+        if (!categoryMap.has(catKey)) {
+          categoryOrder.push(catKey);
+          categoryMap.set(catKey, {
+            categoryLabel: rawCat,
+            paramOrder: [],
+            params: new Map(),
+          });
+        }
+        const catEntry = categoryMap.get(catKey)!;
+        const rawItem = (row.item || '').trim();
+        if (!rawItem) return;
+        const itemKey = rawItem.toLowerCase();
+        if (!catEntry.params.has(itemKey)) {
+          catEntry.paramOrder.push(itemKey);
+          catEntry.params.set(itemKey, { itemLabel: rawItem, values: {} });
+        }
+        catEntry.params.get(itemKey)!.values[col.id] = row.value || '—';
+      });
+    });
+
+    return categoryOrder.map((catKey) => {
+      const catEntry = categoryMap.get(catKey)!;
+      return {
+        category: catEntry.categoryLabel,
+        rows: catEntry.paramOrder.map((pKey) => {
+          const p = catEntry.params.get(pKey)!;
+          return {
+            item: p.itemLabel,
+            values: comparisonColumns.map((col) => p.values[col.id] || '—'),
+          };
+        }),
+      };
+    });
+  }, [comparisonColumns]);
+
   const categories = useMemo(() => {
-    const set = new Set<string>();
-    allSpecs.forEach((s) => set.add(s.category));
-    return ['All', ...Array.from(set)];
-  }, [allSpecs]);
+    return ['All Specifications', ...groupedComparison.map((g) => g.category)];
+  }, [groupedComparison]);
 
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [activeCategory, setActiveCategory] = useState('All Specifications');
 
-  const filteredSpecs = useMemo(() => {
-    if (activeCategory === 'All') return allSpecs;
-    return allSpecs.filter((s) => s.category === activeCategory);
-  }, [allSpecs, activeCategory]);
+  const visibleGroups = useMemo(() => {
+    if (activeCategory === 'All Specifications') return groupedComparison;
+    const filtered = groupedComparison.filter(
+      (g) => g.category.toLowerCase() === activeCategory.toLowerCase()
+    );
+    return filtered.length > 0 ? filtered : groupedComparison;
+  }, [groupedComparison, activeCategory]);
 
   const diagramImg = product.matchingListImg || product.heroImg;
   const hardwareModules = useMemo(() => {
@@ -258,78 +336,169 @@ export default function ProductSpecsMatrix({ product }: ProductSpecsMatrixProps)
         </motion.div>
       )}
 
-      {/* Single Unified Row & Column Specification Box */}
-      <div className="max-w-[1200px] w-[90%] mx-auto">
+      {/* Apple-Inspired Side-by-Side Robot Version Comparison */}
+      <div className="max-w-[1280px] w-[92%] mx-auto">
+        <div className="mb-10 text-center lg:text-left">
+          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111111]">
+            Technical Specifications
+          </h3>
+          <p className="mt-2 text-sm text-[#6e6e73]">
+            Compare {product.name.replace(/\s+(—\s+)?(Base Version|Pro Max|Pro)$/i, '')} configurations side by side.
+          </p>
+        </div>
+
+        {/* Mobile Category Selector */}
         {categories.length > 2 && (
-          <div className="flex justify-center mb-8">
-            <div className="inline-flex flex-wrap items-center justify-center gap-1.5 bg-[#f4f5f7] p-1.5 rounded-full border border-gray-200/80">
+          <div className="lg:hidden mb-6">
+            <label htmlFor="spec-category-select" className="sr-only">
+              Filter specification category
+            </label>
+            <select
+              id="spec-category-select"
+              value={activeCategory}
+              onChange={(e) => setActiveCategory(e.target.value)}
+              className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-[#111111] focus:outline-none focus:border-[#111111]"
+            >
               {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setActiveCategory(cat)}
-                  className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all cursor-pointer ${
-                    activeCategory === cat
-                      ? 'bg-[#111111] text-white shadow-sm'
-                      : 'text-[#555555] hover:text-[#111111] hover:bg-white/70'
-                  }`}
-                >
+                <option key={cat} value={cat}>
                   {cat}
-                </button>
+                </option>
               ))}
-            </div>
+            </select>
           </div>
         )}
 
-        <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-          <div className="bg-[#1b1f27] text-white text-center py-4 px-6">
-            <h4 className="text-sm sm:text-base font-semibold tracking-wide">
-              {product.name} — Technical Specifications
-            </h4>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#f3f5f8] border-b border-gray-200 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-600">
-                  <th className="py-3.5 px-5 border-r border-gray-200 w-[24%]">Category</th>
-                  <th className="py-3.5 px-5 border-r border-gray-200 w-[36%]">Parameter</th>
-                  <th className="py-3.5 px-5 w-[40%]">Specification</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(
-                  filteredSpecs.reduce<Record<string, typeof filteredSpecs>>((acc, spec) => {
-                    const key = spec.category || 'General';
-                    if (!acc[key]) acc[key] = [];
-                    acc[key].push(spec);
-                    return acc;
-                  }, {})
-                ).map(([categoryName, items]) =>
-                  items.map((spec, idx) => (
-                    <tr
-                      key={`${categoryName}-${idx}`}
-                      className="border-b border-gray-200 last:border-b-0 odd:bg-white even:bg-[#fafbfc] hover:bg-blue-50/30 transition-colors"
+        <div className="lg:grid lg:grid-cols-12 lg:gap-10 items-start">
+          {/* Sticky Left Category Navigation (Desktop, Text-Only) */}
+          {categories.length > 2 && (
+            <aside
+              aria-label="Specification categories"
+              className="hidden lg:block lg:col-span-3 sticky top-28 self-start pr-4"
+            >
+              <nav className="flex flex-col space-y-1">
+                {categories.map((cat) => {
+                  const isActive = activeCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setActiveCategory(cat)}
+                      className={`text-left py-2 pl-3 text-sm transition-colors cursor-pointer border-l-2 ${
+                        isActive
+                          ? 'border-[#111111] text-[#111111] font-semibold'
+                          : 'border-transparent text-[#6e6e73] hover:text-[#111111] font-normal'
+                      }`}
                     >
-                      {idx === 0 && (
-                        <td
-                          rowSpan={items.length}
-                          className="py-4 px-5 border-r border-gray-200 bg-[#f7f8fa] text-xs sm:text-sm font-semibold text-gray-800 align-middle"
+                      {cat}
+                    </button>
+                  );
+                })}
+              </nav>
+            </aside>
+          )}
+
+          {/* Right Comparison Columns */}
+          <div className={categories.length > 2 ? 'lg:col-span-9' : 'lg:col-span-12'}>
+            <div className="overflow-x-auto">
+              <div
+                style={{
+                  minWidth:
+                    comparisonColumns.length >= 3
+                      ? '680px'
+                      : comparisonColumns.length === 2
+                      ? '520px'
+                      : '100%',
+                }}
+              >
+                {/* Top Robot Images & Version Header (Clean White, No Decorative Cards) */}
+                <div
+                  className="grid items-end gap-6 pb-8"
+                  style={{
+                    gridTemplateColumns: `minmax(150px, 1.1fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
+                  }}
+                >
+                  <div />
+                  {comparisonColumns.map((col) => (
+                    <div key={col.id} className="flex flex-col items-center text-center">
+                      <div className="relative w-full h-44 sm:h-52 lg:h-56 bg-white">
+                        <Image
+                          src={col.img}
+                          alt={col.name}
+                          fill
+                          sizes="(max-width: 768px) 45vw, 24vw"
+                          className="object-contain object-bottom"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Compact Sticky Comparison Version Header */}
+                <div
+                  className="sticky top-20 z-20 bg-white/95 backdrop-blur-sm border-y border-gray-200 py-3.5 grid items-center gap-6"
+                  style={{
+                    gridTemplateColumns: `minmax(150px, 1.1fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
+                  }}
+                >
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#6e6e73]">
+                    Parameter
+                  </div>
+                  {comparisonColumns.map((col) => {
+                    const isHeroActive = activeVersionId === col.id;
+                    return (
+                      <div key={col.id} className="text-center px-1">
+                        <div
+                          className={`text-sm sm:text-base font-bold tracking-tight ${
+                            isHeroActive ? 'text-[#111111]' : 'text-[#1d1d1f]'
+                          }`}
                         >
-                          {categoryName}
-                        </td>
-                      )}
-                      <td className="py-3.5 px-5 border-r border-gray-200 text-xs sm:text-sm text-gray-700 font-medium">
-                        {spec.item}
-                      </td>
-                      <td className="py-3.5 px-5 text-xs sm:text-sm text-[#111111] font-semibold">
-                        {spec.value}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                          {col.name}
+                        </div>
+                        {col.designation && (
+                          <div className="text-[11px] text-[#6e6e73] mt-0.5">
+                            {col.designation}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Strict Text-Only Technical Specifications Rows */}
+                <div className="divide-y divide-gray-200/80">
+                  {visibleGroups.map((group) => (
+                    <div key={group.category} className="py-6">
+                      <h4 className="text-base sm:text-lg font-bold text-[#111111] tracking-tight mb-4">
+                        {group.category}
+                      </h4>
+                      <div className="divide-y divide-gray-200/70 border-t border-gray-200/70">
+                        {group.rows.map((row, rIdx) => (
+                          <div
+                            key={`${group.category}-${rIdx}`}
+                            className="grid items-baseline gap-6 py-3.5"
+                            style={{
+                              gridTemplateColumns: `minmax(150px, 1.1fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
+                            }}
+                          >
+                            <div className="text-xs sm:text-sm font-medium text-[#6e6e73] pr-2">
+                              {row.item}
+                            </div>
+                            {row.values.map((val, vIdx) => (
+                              <div
+                                key={vIdx}
+                                className="text-xs sm:text-sm font-normal text-[#111111] text-center leading-relaxed"
+                              >
+                                {val}
+                              </div>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 

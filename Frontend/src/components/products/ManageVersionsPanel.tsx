@@ -13,6 +13,8 @@ import {
   ChevronUp,
   Layers,
   Copy,
+  Table,
+  ExternalLink,
 } from 'lucide-react';
 import { ProductData, RobotVersion } from '../../types';
 import MediaUploadZone from '../admin/MediaUploadZone';
@@ -582,6 +584,217 @@ export default function ManageVersionsPanel({
           })}
         </div>
       )}
+
+      {/* Side-by-Side Spreadsheet Specification Editor */}
+      {versions.length > 0 && (() => {
+        const matrixKeys: { category: string; item: string }[] = [];
+        const seen = new Set<string>();
+        versions.forEach((v) => {
+          (v.specRows || []).forEach((r) => {
+            const cat = (r.category || 'General').trim();
+            const item = (r.item || '').trim();
+            if (!item) return;
+            const k = `${cat.toLowerCase()}::${item.toLowerCase()}`;
+            if (!seen.has(k)) {
+              seen.add(k);
+              matrixKeys.push({ category: cat, item });
+            }
+          });
+        });
+
+        const updateMatrixCell = (
+          cat: string,
+          item: string,
+          versionId: string,
+          newValue: string
+        ) => {
+          commitVersions(
+            versions.map((v) => {
+              if (v.id !== versionId) return v;
+              const rows = [...(v.specRows || [])];
+              const idx = rows.findIndex(
+                (r) =>
+                  (r.category || 'General').trim().toLowerCase() === cat.toLowerCase() &&
+                  (r.item || '').trim().toLowerCase() === item.toLowerCase()
+              );
+              if (idx >= 0) {
+                rows[idx] = { ...rows[idx], value: newValue };
+              } else {
+                rows.push({ category: cat, item, value: newValue });
+              }
+              return { ...v, specRows: rows };
+            })
+          );
+        };
+
+        const renameMatrixRow = (
+          oldCat: string,
+          oldItem: string,
+          newCat: string,
+          newItem: string
+        ) => {
+          commitVersions(
+            versions.map((v) => ({
+              ...v,
+              specRows: (v.specRows || []).map((r) =>
+                (r.category || 'General').trim().toLowerCase() === oldCat.toLowerCase() &&
+                (r.item || '').trim().toLowerCase() === oldItem.toLowerCase()
+                  ? { ...r, category: newCat, item: newItem }
+                  : r
+              ),
+            }))
+          );
+        };
+
+        const deleteMatrixRow = (cat: string, item: string) => {
+          if (!window.confirm(`Remove "${item}" (${cat}) from all versions?`)) return;
+          commitVersions(
+            versions.map((v) => ({
+              ...v,
+              specRows: (v.specRows || []).filter(
+                (r) =>
+                  !(
+                    (r.category || 'General').trim().toLowerCase() === cat.toLowerCase() &&
+                    (r.item || '').trim().toLowerCase() === item.toLowerCase()
+                  )
+              ),
+            }))
+          );
+        };
+
+        const addMatrixRow = (defaultCategory = 'Basic Parameters') => {
+          const itemLabel = `New Parameter ${matrixKeys.length + 1}`;
+          commitVersions(
+            versions.map((v) => ({
+              ...v,
+              specRows: [
+                ...(v.specRows || []),
+                { category: defaultCategory, item: itemLabel, value: '—' },
+              ],
+            }))
+          );
+        };
+
+        return (
+          <div className="bg-[#151922] p-5 rounded-2xl border border-white/10 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 className="text-sm font-bold text-white flex items-center space-x-2">
+                  <Table className="w-4 h-4 text-cyan-400" />
+                  <span>Side-by-Side Specification Comparison Matrix</span>
+                </h4>
+                <p className="text-[11px] text-gray-400 mt-0.5">
+                  Edit technical specification values for all versions side by side. Changes sync directly to the public comparison table.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => addMatrixRow('Basic Parameters')}
+                  className="px-3 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 text-cyan-300 border border-blue-500/40 rounded-xl text-xs font-bold flex items-center space-x-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Parameter</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const catName = window.prompt('New Specification Category Name:', 'Environmental Conditions');
+                    if (catName && catName.trim()) addMatrixRow(catName.trim());
+                  }}
+                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold flex items-center space-x-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Category</span>
+                </button>
+                <a
+                  href={`/products/${formData.id}#specifications-section`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-bold flex items-center space-x-1"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Preview Comparison</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/30">
+              <table className="w-full text-left border-collapse min-w-[680px]">
+                <thead>
+                  <tr className="border-b border-white/10 bg-white/5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                    <th className="py-2.5 px-3 w-36">Category</th>
+                    <th className="py-2.5 px-3 w-44">Parameter</th>
+                    {versions.map((v) => (
+                      <th key={v.id} className="py-2.5 px-3 text-cyan-300">
+                        {v.name}
+                      </th>
+                    ))}
+                    <th className="py-2.5 px-2 w-10 text-center">Del</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5 text-xs">
+                  {matrixKeys.map((mk, idx) => (
+                    <tr key={`${mk.category}-${mk.item}-${idx}`} className="hover:bg-white/5">
+                      <td className="p-2">
+                        <input
+                          type="text"
+                          value={mk.category}
+                          onChange={(e) =>
+                            renameMatrixRow(mk.category, mk.item, e.target.value, mk.item)
+                          }
+                          className="w-full bg-[#1b202c] border border-white/10 rounded px-2 py-1 text-[11px] text-gray-300"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <input
+                          type="text"
+                          value={mk.item}
+                          onChange={(e) =>
+                            renameMatrixRow(mk.category, mk.item, mk.category, e.target.value)
+                          }
+                          className="w-full bg-[#1b202c] border border-white/10 rounded px-2 py-1 text-[11px] text-white font-semibold"
+                        />
+                      </td>
+                      {versions.map((v) => {
+                        const match = (v.specRows || []).find(
+                          (r) =>
+                            (r.category || 'General').trim().toLowerCase() ===
+                              mk.category.toLowerCase() &&
+                            (r.item || '').trim().toLowerCase() === mk.item.toLowerCase()
+                        );
+                        return (
+                          <td key={v.id} className="p-2">
+                            <input
+                              type="text"
+                              value={match?.value || ''}
+                              placeholder="—"
+                              onChange={(e) =>
+                                updateMatrixCell(mk.category, mk.item, v.id, e.target.value)
+                              }
+                              className="w-full bg-[#1b202c] border border-white/10 rounded px-2 py-1 text-[11px] text-cyan-200"
+                            />
+                          </td>
+                        );
+                      })}
+                      <td className="p-2 text-center">
+                        <button
+                          type="button"
+                          onClick={() => deleteMatrixRow(mk.category, mk.item)}
+                          className="text-gray-500 hover:text-red-400 cursor-pointer"
+                          title="Delete parameter from all versions"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
