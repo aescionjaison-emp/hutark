@@ -162,9 +162,18 @@ export default function ProductCinematicHero({
   };
 
   const handleDownloadBrochure = () => {
-    const existingUrl = (product as ProductData & { brochureUrl?: string }).brochureUrl;
+    const existingUrl = product.brochureUrl;
     if (existingUrl) {
-      window.open(existingUrl, '_blank', 'noopener,noreferrer');
+      if (existingUrl.startsWith('data:') || existingUrl.startsWith('blob:') || existingUrl.startsWith('/')) {
+        const link = document.createElement('a');
+        link.href = existingUrl;
+        link.download = `${product.id}-Brochure.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } else {
+        window.open(existingUrl, '_blank', 'noopener,noreferrer');
+      }
       return;
     }
 

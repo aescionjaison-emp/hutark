@@ -370,36 +370,30 @@ export default function ManageVersionsPanel({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-gray-300 mb-1">
-                          Version Slug (URL ?version=...)
-                        </label>
-                        <input
-                          type="text"
-                          value={ver.slug || ''}
-                          onChange={(e) =>
-                            updateVersion(ver.id, { slug: e.target.value })
-                          }
-                          placeholder="e.g. pro or pro-max"
-                          className="w-full bg-[#1b202c] border border-white/15 rounded-xl px-3 py-1.5 text-xs text-cyan-300 font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-gray-300 mb-1">
-                          Documentation / Brochure URL (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          value={ver.brochureUrl || ''}
-                          onChange={(e) =>
-                            updateVersion(ver.id, { brochureUrl: e.target.value })
-                          }
-                          placeholder="https://... or /uploads/docs/..."
-                          className="w-full bg-[#1b202c] border border-white/15 rounded-xl px-3 py-1.5 text-xs text-gray-200 font-mono"
-                        />
-                      </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-300 mb-1">
+                        Version Slug (URL ?version=...)
+                      </label>
+                      <input
+                        type="text"
+                        value={ver.slug || ''}
+                        onChange={(e) =>
+                          updateVersion(ver.id, { slug: e.target.value })
+                        }
+                        placeholder="e.g. pro or pro-max"
+                        className="w-full bg-[#1b202c] border border-white/15 rounded-xl px-3 py-1.5 text-xs text-cyan-300 font-mono"
+                      />
                     </div>
+
+                    <MediaUploadZone
+                      label="Version Brochure / Datasheet (PDF or URL)"
+                      description="Upload a version-specific brochure file or paste a PDF URL"
+                      value={ver.brochureUrl || ''}
+                      onChange={(url) =>
+                        updateVersion(ver.id, { brochureUrl: url })
+                      }
+                      mediaType="document"
+                    />
 
                     <div>
                       <label className="block text-[11px] font-semibold text-gray-300 mb-1">

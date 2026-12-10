@@ -21,7 +21,7 @@ interface MediaUploadZoneProps {
   onChange: (url: string) => void;
   label?: string;
   description?: string;
-  mediaType?: 'image' | 'video' | 'any';
+  mediaType?: 'image' | 'video' | 'document' | 'any';
   placeholder?: string;
   allowUrlToggle?: boolean;
 }
@@ -115,9 +115,14 @@ export default function MediaUploadZone({
   const isMatchingMediaType = (file: File): boolean => {
     const isImg = file.type.startsWith('image/') || /\.(png|jpe?g|webp|svg|gif|bmp|avif)$/i.test(file.name);
     const isVid = file.type.startsWith('video/') || /\.(mp4|webm|mov|ogg|m4v|avi)$/i.test(file.name);
+    const isDoc =
+      file.type === 'application/pdf' ||
+      file.type.includes('word') ||
+      /\.(pdf|docx?|txt|html)$/i.test(file.name);
 
     if (mediaType === 'image') return isImg;
     if (mediaType === 'video') return isVid;
+    if (mediaType === 'document') return isDoc;
     return isImg || isVid;
   };
 
@@ -280,7 +285,14 @@ export default function MediaUploadZone({
       ? 'image/*'
       : mediaType === 'video'
       ? 'video/*'
+      : mediaType === 'document'
+      ? '.pdf,.doc,.docx,.txt,.html,application/pdf'
       : 'image/*,video/*';
+
+  const isDocPreview =
+    mediaType === 'document' ||
+    value.startsWith('data:application/pdf') ||
+    /\.(pdf|docx?)$/i.test(value);
 
   return (
     <div className="space-y-2">
@@ -290,6 +302,8 @@ export default function MediaUploadZone({
           <label className="text-xs font-semibold text-gray-700 flex items-center space-x-1.5">
             {mediaType === 'video' ? (
               <Film className="w-3.5 h-3.5 text-blue-600" />
+            ) : mediaType === 'document' ? (
+              <FileText className="w-3.5 h-3.5 text-blue-600" />
             ) : (
               <ImageIcon className="w-3.5 h-3.5 text-blue-600" />
             )}
@@ -355,7 +369,19 @@ export default function MediaUploadZone({
           {/* If media is present, display preview */}
           {value ? (
             <div className="relative group border border-gray-200 rounded-xl overflow-hidden bg-gray-50">
-              {isVideo(value) ? (
+              {isDocPreview ? (
+                <div className="relative w-full py-6 px-4 bg-white flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 flex-shrink-0">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-gray-900">Brochure / Document Attached</div>
+                    <div className="text-[11px] text-gray-500 truncate">
+                      {value.startsWith('data:') ? 'Uploaded PDF / Document (Ready for Download)' : value}
+                    </div>
+                  </div>
+                </div>
+              ) : isVideo(value) ? (
                 isYouTube(value) ? (
                   <div className="relative w-full aspect-video bg-black">
                     <iframe

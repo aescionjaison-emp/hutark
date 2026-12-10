@@ -37,6 +37,7 @@ import {
   createProduct,
   deleteProduct,
   getAllSeries,
+  saveProductData,
 } from '@/services/productStore';
 import AdminProductEditorDrawer from '@/components/products/AdminProductEditorDrawer';
 import {
@@ -1092,22 +1093,86 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
 
           <div className="flex-1 overflow-y-auto p-4 text-xs">
             {activeProductForRoute && (
-              <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-amber-300 truncate">
-                    {activeProductForRoute.name} Versions ({(activeProductForRoute.versions || []).length})
+              <div className="mb-3 space-y-2">
+                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-amber-300 truncate">
+                      {activeProductForRoute.name} Versions ({(activeProductForRoute.versions || []).length})
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      Add, edit, reorder, or publish model versions
+                    </div>
                   </div>
-                  <div className="text-[10px] text-slate-400">
-                    Add, edit, reorder, or publish model versions
+                  <button
+                    type="button"
+                    onClick={() => setVersionsDrawerProduct(activeProductForRoute)}
+                    className="shrink-0 rounded-lg bg-amber-500 hover:bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 cursor-pointer"
+                  >
+                    Manage Versions
+                  </button>
+                </div>
+
+                {/* Per-Product Brochure Upload (Visual Editor) */}
+                <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-blue-300 truncate">
+                      Product Brochure (PDF / URL)
+                    </span>
+                    <label className="shrink-0 rounded bg-blue-600 hover:bg-blue-500 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer">
+                      Upload PDF
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx,application/pdf"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = async () => {
+                            const url = reader.result as string;
+                            await saveProductData({
+                              ...activeProductForRoute,
+                              brochureUrl: url,
+                            });
+                            setIframeNonce(Date.now());
+                            notify(`Uploaded brochure for ${activeProductForRoute.name}`);
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={activeProductForRoute.brochureUrl || ''}
+                      onChange={async (e) => {
+                        await saveProductData({
+                          ...activeProductForRoute,
+                          brochureUrl: e.target.value,
+                        });
+                      }}
+                      placeholder="Paste brochure PDF URL or upload above"
+                      className="flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] text-slate-200 font-mono"
+                    />
+                    {activeProductForRoute.brochureUrl && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await saveProductData({
+                            ...activeProductForRoute,
+                            brochureUrl: '',
+                          });
+                          notify('Cleared custom brochure');
+                        }}
+                        className="text-slate-400 hover:text-rose-400 p-1"
+                        title="Remove brochure"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setVersionsDrawerProduct(activeProductForRoute)}
-                  className="shrink-0 rounded-lg bg-amber-500 hover:bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 cursor-pointer"
-                >
-                  Manage Versions
-                </button>
               </div>
             )}
             {!selectedEl ? (

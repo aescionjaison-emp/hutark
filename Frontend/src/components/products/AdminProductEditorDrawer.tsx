@@ -607,6 +607,16 @@ export default function AdminProductEditorDrawer({
                     className="w-full bg-[#1b202c] border border-white/15 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                   />
                 </div>
+
+                <div className="pt-2 border-t border-white/10">
+                  <MediaUploadZone
+                    label="Product Brochure / Datasheet (PDF or URL)"
+                    description="Upload a separate downloadable brochure for this product"
+                    value={formData.brochureUrl || ''}
+                    onChange={(url) => setFormData({ ...formData, brochureUrl: url })}
+                    mediaType="document"
+                  />
+                </div>
               </div>
 
               {/* CINEMATIC INTELLIGENCE SECTION */}
