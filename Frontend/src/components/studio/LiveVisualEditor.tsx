@@ -181,6 +181,8 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
         setSelectedEl(data.element as SelectedElementInfo);
         if (data.element.isMedia) {
           setRightTab('media');
+        } else {
+          setRightTab((prev) => (prev === 'media' ? 'content' : prev));
         }
       } else if (data.type === 'HUTARK_ROUTE_CHANGED' && typeof data.route === 'string') {
         setActiveRoute(data.route);
@@ -1115,286 +1117,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 text-xs">
-            {activeProductForRoute && (
-              <div className="mb-3 space-y-2">
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-bold text-amber-300 truncate">
-                      {activeProductForRoute.name} Versions ({(activeProductForRoute.versions || []).length})
-                    </div>
-                    <div className="text-[10px] text-slate-400">
-                      Add, edit, reorder, or publish model versions
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setVersionsDrawerProduct(activeProductForRoute)}
-                    className="shrink-0 rounded-lg bg-amber-500 hover:bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 cursor-pointer"
-                  >
-                    Manage Versions
-                  </button>
-                </div>
-
-                {/* Per-Product Brochure Upload (Visual Editor) */}
-                <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-2.5 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-blue-300 truncate">
-                      Product Brochure (PDF / URL)
-                    </span>
-                    <label className="shrink-0 rounded bg-blue-600 hover:bg-blue-500 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer">
-                      Upload PDF
-                      <input
-                        type="file"
-                        accept=".pdf,.doc,.docx,application/pdf"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = '';
-                          if (!file) return;
-                          const applyBrochureUrl = async (url: string) => {
-                            const updated = {
-                              ...activeProductForRoute,
-                              brochureUrl: url,
-                            };
-                            await saveProductData(updated);
-                            setLiveProducts((prev) =>
-                              prev.map((p) => (p.id === updated.id ? updated : p))
-                            );
-                            iframeRef.current?.contentWindow?.postMessage(
-                              { type: 'HUTARK_PRODUCT_SYNC', product: updated },
-                              window.location.origin
-                            );
-                            notify(`Uploaded brochure for ${activeProductForRoute.name}`);
-                          };
-
-                          try {
-                            const storage = getStorage(app);
-                            const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-                            const storageRef = ref(storage, `uploads/brochures/${safeName}`);
-                            await uploadBytes(storageRef, file, {
-                              contentType: file.type || 'application/pdf',
-                            });
-                            const downloadUrl = await getDownloadURL(storageRef);
-                            await applyBrochureUrl(downloadUrl);
-                            return;
-                          } catch {
-                            // Fallback to IndexedDB Data URL if Firebase Storage unavailable
-                          }
-
-                          const reader = new FileReader();
-                          reader.onload = async () => {
-                            await applyBrochureUrl(reader.result as string);
-                          };
-                          reader.readAsDataURL(file);
-                        }}
-                      />
-                    </label>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      value={activeProductForRoute.brochureUrl || ''}
-                      onChange={async (e) => {
-                        const updated = {
-                          ...activeProductForRoute,
-                          brochureUrl: e.target.value,
-                        };
-                        await saveProductData(updated);
-                        setLiveProducts((prev) =>
-                          prev.map((p) => (p.id === updated.id ? updated : p))
-                        );
-                        iframeRef.current?.contentWindow?.postMessage(
-                          { type: 'HUTARK_PRODUCT_SYNC', product: updated },
-                          window.location.origin
-                        );
-                      }}
-                      placeholder="Paste brochure PDF URL or upload above"
-                      className="flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] text-slate-200 font-mono"
-                    />
-                    {activeProductForRoute.brochureUrl && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const updated = {
-                            ...activeProductForRoute,
-                            brochureUrl: '',
-                          };
-                          await saveProductData(updated);
-                          setLiveProducts((prev) =>
-                            prev.map((p) => (p.id === updated.id ? updated : p))
-                          );
-                          iframeRef.current?.contentWindow?.postMessage(
-                            { type: 'HUTARK_PRODUCT_SYNC', product: updated },
-                            window.location.origin
-                          );
-                          notify('Cleared custom brochure');
-                        }}
-                        className="text-slate-400 hover:text-rose-400 p-1"
-                        title="Remove brochure"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Per-Product Hero Video Slides (Visual Editor) */}
-                {(() => {
-                  const heroSlides =
-                    activeProductForRoute.heroVideos && activeProductForRoute.heroVideos.length > 0
-                      ? activeProductForRoute.heroVideos
-                      : activeProductForRoute.heroVideo
-                        ? [
-                            {
-                              title: `${activeProductForRoute.name} Overview`,
-                              url: activeProductForRoute.heroVideo,
-                            },
-                          ]
-                        : [
-                            {
-                              title: `${activeProductForRoute.name} Locomotion`,
-                              url: '/static/index/en/video/index2/index2_One-v1.mp4',
-                            },
-                          ];
-
-                  const syncHeroSlides = async (
-                    nextSlides: Array<{ title?: string; url: string }>,
-                    msg?: string
-                  ) => {
-                    const updated = {
-                      ...activeProductForRoute,
-                      heroVideos: nextSlides,
-                      heroVideo: nextSlides[0]?.url || activeProductForRoute.heroVideo,
-                    };
-                    await saveProductData(updated);
-                    setLiveProducts((prev) =>
-                      prev.map((p) => (p.id === updated.id ? updated : p))
-                    );
-                    iframeRef.current?.contentWindow?.postMessage(
-                      { type: 'HUTARK_PRODUCT_SYNC', product: updated },
-                      window.location.origin
-                    );
-                    if (msg) notify(msg);
-                  };
-
-                  return (
-                    <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-emerald-300 truncate">
-                          Hero Video Slides ({heroSlides.length})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            syncHeroSlides(
-                              [
-                                ...heroSlides,
-                                {
-                                  title: `${activeProductForRoute.name} Video ${heroSlides.length + 1}`,
-                                  url: '/static/index/en/video/index2/index2_One-v1.mp4',
-                                },
-                              ],
-                              'Added new hero video slide'
-                            )
-                          }
-                          className="shrink-0 rounded bg-emerald-600 hover:bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer"
-                        >
-                          + Add Video
-                        </button>
-                      </div>
-                      <div className="space-y-2 max-h-56 overflow-y-auto pr-0.5">
-                        {heroSlides.map((slide, sIdx) => (
-                          <div
-                            key={`ve-hero-vid-${sIdx}`}
-                            className="rounded border border-slate-700/80 bg-slate-900/80 p-2 space-y-1.5"
-                          >
-                            <div className="flex items-center justify-between gap-1.5">
-                              <input
-                                type="text"
-                                value={slide.title || ''}
-                                onChange={(e) => {
-                                  const next = [...heroSlides];
-                                  next[sIdx] = { ...slide, title: e.target.value };
-                                  syncHeroSlides(next);
-                                }}
-                                placeholder={`Video ${sIdx + 1} title`}
-                                className="flex-1 rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-[10px] text-slate-200"
-                              />
-                              <label className="shrink-0 rounded bg-slate-700 hover:bg-slate-600 px-1.5 py-0.5 text-[9px] font-semibold text-white cursor-pointer">
-                                Upload
-                                <input
-                                  type="file"
-                                  accept="video/*"
-                                  className="hidden"
-                                  onChange={async (e) => {
-                                    const file = e.target.files?.[0];
-                                    e.target.value = '';
-                                    if (!file) return;
-                                    const applyUrl = async (url: string) => {
-                                      const next = [...heroSlides];
-                                      next[sIdx] = { ...slide, url };
-                                      await syncHeroSlides(
-                                        next,
-                                        `Updated Hero Video ${sIdx + 1}`
-                                      );
-                                    };
-                                    try {
-                                      const storage = getStorage(app);
-                                      const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-                                      const storageRef = ref(storage, `uploads/videos/${safeName}`);
-                                      await uploadBytes(storageRef, file, {
-                                        contentType: file.type || 'video/mp4',
-                                      });
-                                      const downloadUrl = await getDownloadURL(storageRef);
-                                      await applyUrl(downloadUrl);
-                                      return;
-                                    } catch {
-                                      // Fallback to local Data URL
-                                    }
-                                    const reader = new FileReader();
-                                    reader.onload = async () => {
-                                      await applyUrl(reader.result as string);
-                                    };
-                                    reader.readAsDataURL(file);
-                                  }}
-                                />
-                              </label>
-                              {heroSlides.length > 1 && (
-                                <button
-                                  type="button"
-                                  title="Delete video slide"
-                                  onClick={() =>
-                                    syncHeroSlides(
-                                      heroSlides.filter((_, i) => i !== sIdx),
-                                      `Removed Hero Video ${sIdx + 1}`
-                                    )
-                                  }
-                                  className="text-slate-400 hover:text-rose-400 p-0.5"
-                                >
-                                  <X className="h-3 w-3" />
-                                </button>
-                              )}
-                            </div>
-                            <input
-                              type="text"
-                              value={slide.url || ''}
-                              onChange={(e) => {
-                                const next = [...heroSlides];
-                                next[sIdx] = { ...slide, url: e.target.value };
-                                syncHeroSlides(next);
-                              }}
-                              placeholder="MP4 or YouTube URL"
-                              className="w-full rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-[10px] text-slate-300 font-mono"
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            )}
+          <div className="flex-1 overflow-y-auto p-4 text-xs space-y-4">
             {!selectedEl ? (
               <div className="rounded-xl border border-slate-800 bg-slate-800/30 p-4 text-center text-slate-400">
                 Click any heading, paragraph, button, image, video, card, or
@@ -1492,57 +1215,20 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                     {(selectedEl.tagName === 'a' ||
                       selectedEl.tagName === 'button' ||
                       selectedEl.href !== undefined) && (
-                      <div className="space-y-2">
-                        <label className="block space-y-1">
-                          <span className="text-slate-400">
-                            Button / Link Target URL (href)
-                          </span>
-                          <input
-                            type="text"
-                            value={currentOverride?.href ?? selectedEl.href ?? ''}
-                            onChange={(e) =>
-                              applyElementPatch({ href: e.target.value })
-                            }
-                            placeholder="/products or https://..."
-                            className="w-full rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs text-blue-300 font-mono"
-                          />
-                        </label>
-                        {(currentOverride?.href ?? selectedEl.href ?? '').trim() !== '' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const rawHref = (
-                                currentOverride?.href ??
-                                selectedEl.href ??
-                                ''
-                              ).trim();
-                              if (!rawHref) return;
-                              if (
-                                rawHref.startsWith('http://') ||
-                                rawHref.startsWith('https://')
-                              ) {
-                                window.open(rawHref, '_blank', 'noopener,noreferrer');
-                                return;
-                              }
-                              const nextRoute = rawHref.startsWith('/')
-                                ? rawHref
-                                : `/${rawHref}`;
-                              setActiveRoute(nextRoute);
-                              setIframeTargetRoute(nextRoute);
-                              setSelectedEl(null);
-                              setIframeNonce(Date.now());
-                              notify(`Opened ${nextRoute}`);
-                            }}
-                            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-blue-500/40 bg-blue-600/20 px-3 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-600/30"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            <span>
-                              Open / View Page (
-                              {(currentOverride?.href ?? selectedEl.href ?? '').trim()})
-                            </span>
-                          </button>
-                        )}
-                      </div>
+                      <label className="block space-y-1">
+                        <span className="text-slate-400">
+                          Button / Link Target URL (href)
+                        </span>
+                        <input
+                          type="text"
+                          value={currentOverride?.href ?? selectedEl.href ?? ''}
+                          onChange={(e) =>
+                            applyElementPatch({ href: e.target.value })
+                          }
+                          placeholder="/products or https://..."
+                          className="w-full rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs text-blue-300 font-mono"
+                        />
+                      </label>
                     )}
                   </div>
                 )}
@@ -1875,6 +1561,296 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                   </div>
                 )}
               </div>
+            )}
+
+            {activeProductForRoute && (
+              <details
+                key={`prod-panel-${activeProductForRoute.id}-${selectedEl ? 'collapsed' : 'open'}`}
+                open={!selectedEl}
+                className="rounded-xl border border-slate-700/80 bg-slate-800/30 p-2.5"
+              >
+                <summary className="cursor-pointer select-none text-[11px] font-bold text-slate-200 flex items-center justify-between">
+                  <span>{activeProductForRoute.name} Settings (Versions, Brochure, Videos)</span>
+                  <span className="text-[10px] text-slate-400">Toggle</span>
+                </summary>
+                <div className="mt-2.5 space-y-2">
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold text-amber-300 truncate">
+                        Versions ({(activeProductForRoute.versions || []).length})
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        Add, edit, reorder, or publish
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setVersionsDrawerProduct(activeProductForRoute)}
+                      className="shrink-0 rounded-lg bg-amber-500 hover:bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 cursor-pointer"
+                    >
+                      Manage Versions
+                    </button>
+                  </div>
+
+                  {/* Per-Product Brochure Upload (Visual Editor) */}
+                  <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-2.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-blue-300 truncate">
+                        Product Brochure (PDF / URL)
+                      </span>
+                      <label className="shrink-0 rounded bg-blue-600 hover:bg-blue-500 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer">
+                        Upload PDF
+                        <input
+                          type="file"
+                          accept=".pdf,.doc,.docx,application/pdf"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (!file) return;
+                            const applyBrochureUrl = async (url: string) => {
+                              const updated = {
+                                ...activeProductForRoute,
+                                brochureUrl: url,
+                              };
+                              await saveProductData(updated);
+                              setLiveProducts((prev) =>
+                                prev.map((p) => (p.id === updated.id ? updated : p))
+                              );
+                              iframeRef.current?.contentWindow?.postMessage(
+                                { type: 'HUTARK_PRODUCT_SYNC', product: updated },
+                                window.location.origin
+                              );
+                              notify(`Uploaded brochure for ${activeProductForRoute.name}`);
+                            };
+
+                            try {
+                              const storage = getStorage(app);
+                              const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+                              const storageRef = ref(storage, `uploads/brochures/${safeName}`);
+                              await uploadBytes(storageRef, file, {
+                                contentType: file.type || 'application/pdf',
+                              });
+                              const downloadUrl = await getDownloadURL(storageRef);
+                              await applyBrochureUrl(downloadUrl);
+                              return;
+                            } catch {
+                              // Fallback to IndexedDB Data URL if Firebase Storage unavailable
+                            }
+
+                            const reader = new FileReader();
+                            reader.onload = async () => {
+                              await applyBrochureUrl(reader.result as string);
+                            };
+                            reader.readAsDataURL(file);
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={activeProductForRoute.brochureUrl || ''}
+                        onChange={async (e) => {
+                          const updated = {
+                            ...activeProductForRoute,
+                            brochureUrl: e.target.value,
+                          };
+                          await saveProductData(updated);
+                          setLiveProducts((prev) =>
+                            prev.map((p) => (p.id === updated.id ? updated : p))
+                          );
+                          iframeRef.current?.contentWindow?.postMessage(
+                            { type: 'HUTARK_PRODUCT_SYNC', product: updated },
+                            window.location.origin
+                          );
+                        }}
+                        placeholder="Paste brochure PDF URL or upload above"
+                        className="flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] text-slate-200 font-mono"
+                      />
+                      {activeProductForRoute.brochureUrl && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const updated = {
+                              ...activeProductForRoute,
+                              brochureUrl: '',
+                            };
+                            await saveProductData(updated);
+                            setLiveProducts((prev) =>
+                              prev.map((p) => (p.id === updated.id ? updated : p))
+                            );
+                            iframeRef.current?.contentWindow?.postMessage(
+                              { type: 'HUTARK_PRODUCT_SYNC', product: updated },
+                              window.location.origin
+                            );
+                            notify('Cleared custom brochure');
+                          }}
+                          className="text-slate-400 hover:text-rose-400 p-1"
+                          title="Remove brochure"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Per-Product Hero Video Slides (Visual Editor) */}
+                  {(() => {
+                    const heroSlides =
+                      activeProductForRoute.heroVideos && activeProductForRoute.heroVideos.length > 0
+                        ? activeProductForRoute.heroVideos
+                        : activeProductForRoute.heroVideo
+                          ? [
+                              {
+                                title: `${activeProductForRoute.name} Overview`,
+                                url: activeProductForRoute.heroVideo,
+                              },
+                            ]
+                          : [
+                              {
+                                title: `${activeProductForRoute.name} Locomotion`,
+                                url: '/static/index/en/video/index2/index2_One-v1.mp4',
+                              },
+                            ];
+
+                    const syncHeroSlides = async (
+                      nextSlides: Array<{ title?: string; url: string }>,
+                      msg?: string
+                    ) => {
+                      const updated = {
+                        ...activeProductForRoute,
+                        heroVideos: nextSlides,
+                        heroVideo: nextSlides[0]?.url || activeProductForRoute.heroVideo,
+                      };
+                      await saveProductData(updated);
+                      setLiveProducts((prev) =>
+                        prev.map((p) => (p.id === updated.id ? updated : p))
+                      );
+                      iframeRef.current?.contentWindow?.postMessage(
+                        { type: 'HUTARK_PRODUCT_SYNC', product: updated },
+                        window.location.origin
+                      );
+                      if (msg) notify(msg);
+                    };
+
+                    return (
+                      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-emerald-300 truncate">
+                            Hero Video Slides ({heroSlides.length})
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              syncHeroSlides(
+                                [
+                                  ...heroSlides,
+                                  {
+                                    title: `${activeProductForRoute.name} Video ${heroSlides.length + 1}`,
+                                    url: '/static/index/en/video/index2/index2_One-v1.mp4',
+                                  },
+                                ],
+                                'Added new hero video slide'
+                              )
+                            }
+                            className="shrink-0 rounded bg-emerald-600 hover:bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer"
+                          >
+                            + Add Video
+                          </button>
+                        </div>
+                        <div className="space-y-2 max-h-56 overflow-y-auto pr-0.5">
+                          {heroSlides.map((slide, sIdx) => (
+                            <div
+                              key={`ve-hero-vid-${sIdx}`}
+                              className="rounded border border-slate-700/80 bg-slate-900/80 p-2 space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between gap-1.5">
+                                <input
+                                  type="text"
+                                  value={slide.title || ''}
+                                  onChange={(e) => {
+                                    const next = [...heroSlides];
+                                    next[sIdx] = { ...slide, title: e.target.value };
+                                    syncHeroSlides(next);
+                                  }}
+                                  placeholder={`Video ${sIdx + 1} title`}
+                                  className="flex-1 rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-[10px] text-slate-200"
+                                />
+                                <label className="shrink-0 rounded bg-slate-700 hover:bg-slate-600 px-1.5 py-0.5 text-[9px] font-semibold text-white cursor-pointer">
+                                  Upload
+                                  <input
+                                    type="file"
+                                    accept="video/*"
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      const file = e.target.files?.[0];
+                                      e.target.value = '';
+                                      if (!file) return;
+                                      const applyUrl = async (url: string) => {
+                                        const next = [...heroSlides];
+                                        next[sIdx] = { ...slide, url };
+                                        await syncHeroSlides(
+                                          next,
+                                          `Updated Hero Video ${sIdx + 1}`
+                                        );
+                                      };
+                                      try {
+                                        const storage = getStorage(app);
+                                        const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+                                        const storageRef = ref(storage, `uploads/videos/${safeName}`);
+                                        await uploadBytes(storageRef, file, {
+                                          contentType: file.type || 'video/mp4',
+                                        });
+                                        const downloadUrl = await getDownloadURL(storageRef);
+                                        await applyUrl(downloadUrl);
+                                        return;
+                                      } catch {
+                                        // Fallback to local Data URL
+                                      }
+                                      const reader = new FileReader();
+                                      reader.onload = async () => {
+                                        await applyUrl(reader.result as string);
+                                      };
+                                      reader.readAsDataURL(file);
+                                    }}
+                                  />
+                                </label>
+                                {heroSlides.length > 1 && (
+                                  <button
+                                    type="button"
+                                    title="Delete video slide"
+                                    onClick={() =>
+                                      syncHeroSlides(
+                                        heroSlides.filter((_, i) => i !== sIdx),
+                                        `Removed Hero Video ${sIdx + 1}`
+                                      )
+                                    }
+                                    className="text-slate-400 hover:text-rose-400 p-0.5"
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </div>
+                              <input
+                                type="text"
+                                value={slide.url || ''}
+                                onChange={(e) => {
+                                  const next = [...heroSlides];
+                                  next[sIdx] = { ...slide, url: e.target.value };
+                                  syncHeroSlides(next);
+                                }}
+                                placeholder="MP4 or YouTube URL"
+                                className="w-full rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-[10px] text-slate-300 font-mono"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </details>
             )}
 
             <div className="mt-6 border-t border-slate-800 pt-4">
