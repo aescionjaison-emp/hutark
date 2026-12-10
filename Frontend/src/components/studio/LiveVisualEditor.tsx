@@ -1215,20 +1215,57 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                     {(selectedEl.tagName === 'a' ||
                       selectedEl.tagName === 'button' ||
                       selectedEl.href !== undefined) && (
-                      <label className="block space-y-1">
-                        <span className="text-slate-400">
-                          Button / Link Target URL (href)
-                        </span>
-                        <input
-                          type="text"
-                          value={currentOverride?.href ?? selectedEl.href ?? ''}
-                          onChange={(e) =>
-                            applyElementPatch({ href: e.target.value })
-                          }
-                          placeholder="/products or https://..."
-                          className="w-full rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs text-blue-300 font-mono"
-                        />
-                      </label>
+                      <div className="space-y-2">
+                        <label className="block space-y-1">
+                          <span className="text-slate-400">
+                            Button / Link Target URL (href)
+                          </span>
+                          <input
+                            type="text"
+                            value={currentOverride?.href ?? selectedEl.href ?? ''}
+                            onChange={(e) =>
+                              applyElementPatch({ href: e.target.value })
+                            }
+                            placeholder="/products or https://..."
+                            className="w-full rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs text-blue-300 font-mono"
+                          />
+                        </label>
+                        {(currentOverride?.href ?? selectedEl.href ?? '').trim() !== '' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const rawHref = (
+                                currentOverride?.href ??
+                                selectedEl.href ??
+                                ''
+                              ).trim();
+                              if (!rawHref) return;
+                              if (
+                                rawHref.startsWith('http://') ||
+                                rawHref.startsWith('https://')
+                              ) {
+                                window.open(rawHref, '_blank', 'noopener,noreferrer');
+                                return;
+                              }
+                              const nextRoute = rawHref.startsWith('/')
+                                ? rawHref
+                                : `/${rawHref}`;
+                              setActiveRoute(nextRoute);
+                              setIframeTargetRoute(nextRoute);
+                              setSelectedEl(null);
+                              setIframeNonce(Date.now());
+                              notify(`Opened ${nextRoute}`);
+                            }}
+                            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-blue-500/40 bg-blue-600/20 px-3 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-600/30"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>
+                              Open / View Page (
+                              {(currentOverride?.href ?? selectedEl.href ?? '').trim()})
+                            </span>
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
