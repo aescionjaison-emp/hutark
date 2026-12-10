@@ -1,4 +1,4 @@
-import { ProductData } from '../types';
+import { ProductData, RobotVersion } from '../types';
 import { PRODUCTS } from '../data/products';
 
 const STORAGE_PREFIX = 'hutark_custom_product_';
@@ -196,6 +196,63 @@ export function deleteSeries(
   }
   saveSeriesList(nextSeries);
   return { series: nextSeries, reassignedCount };
+}
+
+/**
+ * Returns published versions for a single robot model, ordered by `order`
+ */
+export function getPublishedVersions(product: ProductData): RobotVersion[] {
+  const list = (product.versions || []).filter((v) => v.published !== false);
+  return [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+/**
+ * Resolves the active version from a URL query param or the product's default version
+ */
+export function resolveActiveVersion(
+  product: ProductData,
+  requestedVersionId?: string | null
+): RobotVersion | null {
+  const published = getPublishedVersions(product);
+  if (published.length === 0) return null;
+  if (requestedVersionId) {
+    const matched = published.find(
+      (v) => v.id.toLowerCase() === requestedVersionId.trim().toLowerCase()
+    );
+    if (matched) return matched;
+  }
+  return published.find((v) => v.isDefault) || published[0] || null;
+}
+
+/**
+ * Merges a selected RobotVersion onto the base robot model without altering its model ID
+ */
+export function applyVersionToProduct(
+  baseProduct: ProductData,
+  version?: RobotVersion | null
+): ProductData {
+  if (!version) return baseProduct;
+  return {
+    ...baseProduct,
+    name: version.name || baseProduct.name,
+    price: version.price !== undefined && version.price !== '' ? version.price : baseProduct.price,
+    tagline: version.tagline || baseProduct.tagline,
+    heroSubtitle: version.heroSubtitle || baseProduct.heroSubtitle,
+    overview: version.overview || baseProduct.overview,
+    heroImg: version.heroImg || baseProduct.heroImg,
+    heroVideo: version.heroVideo || baseProduct.heroVideo,
+    gallery: version.gallery && version.gallery.length > 0 ? version.gallery : baseProduct.gallery,
+    specs: version.specs && version.specs.length > 0 ? version.specs : baseProduct.specs,
+    specRows: version.specRows && version.specRows.length > 0 ? version.specRows : baseProduct.specRows,
+    features: version.features && version.features.length > 0 ? version.features : baseProduct.features,
+    packingList:
+      version.packingList && version.packingList.length > 0
+        ? version.packingList
+        : baseProduct.packingList,
+    buyButtonConfig: version.buyButtonConfig
+      ? { ...(baseProduct.buyButtonConfig || {}), ...version.buyButtonConfig }
+      : baseProduct.buyButtonConfig,
+  };
 }
 
 /**

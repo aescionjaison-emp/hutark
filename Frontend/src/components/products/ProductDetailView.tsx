@@ -1,12 +1,19 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
-import { ProductData } from '../../types';
+import { ProductData, RobotVersion } from '../../types';
 import { PRODUCTS } from '../../data/products';
-import { getProductData, getAllProducts } from '../../services/productStore';
+import {
+  getProductData,
+  getAllProducts,
+  getPublishedVersions,
+  resolveActiveVersion,
+  applyVersionToProduct,
+} from '../../services/productStore';
 
 import ProductCinematicHero from './ProductCinematicHero';
 import ProductIntroSection from './ProductIntroSection';
@@ -19,20 +26,30 @@ interface ProductDetailViewProps {
   relatedProducts: ProductData[];
 }
 
+function VersionQuerySync({ onVersionParam }: { onVersionParam: (v: string | null) => void }) {
+  const searchParams = useSearchParams();
+  const versionParam = searchParams.get('version');
+  useEffect(() => {
+    onVersionParam(versionParam ? versionParam.trim() : null);
+  }, [versionParam, onVersionParam]);
+  return null;
+}
+
 export default function ProductDetailView({ product }: ProductDetailViewProps) {
-  const [currentProduct, setCurrentProduct] = useState<ProductData>(product);
+  const [baseProduct, setBaseProduct] = useState<ProductData>(product);
+  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
   const [openPurchaseSignal, setOpenPurchaseSignal] = useState(0);
 
   useEffect(() => {
     const loaded = getProductData(product.id);
     if (loaded) {
-      setCurrentProduct(loaded);
+      setBaseProduct(loaded);
     }
 
     const handleUpdate = (e: any) => {
       if (e.detail?.id === product.id || e.detail?.all) {
         const refreshed = getProductData(product.id);
-        if (refreshed) setCurrentProduct(refreshed);
+        if (refreshed) setBaseProduct(refreshed);
       }
     };
 
@@ -42,25 +59,33 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
     };
   }, [product.id]);
 
-  // Collect all versions belonging to the same product series
-  const seriesVersions = useMemo(() => {
-    const list = getAllProducts().filter((p) => p.series === currentProduct.series);
-    return list.length > 0 ? list : [currentProduct];
-  }, [currentProduct]);
+  // Strictly filter versions belonging to THIS robot model (never other robots in the series)
+  const modelVersions = useMemo(() => getPublishedVersions(baseProduct), [baseProduct]);
+
+  const activeVersion = useMemo(
+    () => resolveActiveVersion(baseProduct, selectedVersionId),
+    [baseProduct, selectedVersionId]
+  );
+
+  const currentProduct = useMemo(
+    () => applyVersionToProduct(baseProduct, activeVersion),
+    [baseProduct, activeVersion]
+  );
 
   // Collect related products (same series first, then other fleet models up to 3)
   const relatedList = useMemo(() => {
-    const all = getAllProducts().filter((p) => p.id !== currentProduct.id);
-    const sameSeries = all.filter((p) => p.series === currentProduct.series);
-    const others = all.filter((p) => p.series !== currentProduct.series);
+    const all = getAllProducts().filter((p) => p.id !== baseProduct.id);
+    const sameSeries = all.filter((p) => p.series === baseProduct.series);
+    const others = all.filter((p) => p.series !== baseProduct.series);
     return [...sameSeries, ...others].slice(0, 3);
-  }, [currentProduct]);
+  }, [baseProduct]);
 
-  const handleSelectVersion = (version: ProductData) => {
-    const latest = getProductData(version.id) || version;
-    setCurrentProduct(latest);
+  const handleSelectModelVersion = (version: RobotVersion) => {
+    setSelectedVersionId(version.id);
     if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', `/products/${latest.id}`);
+      const url = new URL(window.location.href);
+      url.searchParams.set('version', version.id);
+      window.history.replaceState(null, '', url.pathname + url.search);
     }
   };
 
@@ -73,11 +98,15 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
 
   return (
     <div className="bg-white text-[#333333] min-h-screen">
-      {/* SECTION 01: PRODUCT CONFIGURATOR HERO (Gallery, Versions, Contact Sales & Brochures) */}
+      <Suspense fallback={null}>
+        <VersionQuerySync onVersionParam={setSelectedVersionId} />
+      </Suspense>
+      {/* SECTION 01: PRODUCT CONFIGURATOR HERO (Gallery, Model Versions, Contact Sales & Brochures) */}
       <ProductCinematicHero
         product={currentProduct}
-        seriesVersions={seriesVersions}
-        onSelectVersion={handleSelectVersion}
+        modelVersions={modelVersions}
+        activeVersionId={activeVersion?.id || null}
+        onSelectModelVersion={handleSelectModelVersion}
         onContactSalesClick={() => setOpenPurchaseSignal((c) => c + 1)}
         onSpecsClick={() => scrollToSection('specifications-section')}
       />

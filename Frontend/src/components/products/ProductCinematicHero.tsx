@@ -16,20 +16,22 @@ import {
   Download,
   FileText,
 } from 'lucide-react';
-import { ProductData } from '../../types';
+import { ProductData, RobotVersion } from '../../types';
 
 interface ProductCinematicHeroProps {
   product: ProductData;
-  seriesVersions?: ProductData[];
-  onSelectVersion?: (version: ProductData) => void;
+  modelVersions?: RobotVersion[];
+  activeVersionId?: string | null;
+  onSelectModelVersion?: (version: RobotVersion) => void;
   onContactSalesClick?: () => void;
   onSpecsClick?: () => void;
 }
 
 export default function ProductCinematicHero({
   product,
-  seriesVersions,
-  onSelectVersion,
+  modelVersions,
+  activeVersionId,
+  onSelectModelVersion,
   onContactSalesClick,
   onSpecsClick,
 }: ProductCinematicHeroProps) {
@@ -108,12 +110,12 @@ export default function ProductCinematicHero({
     return items;
   }, [product]);
 
-  // Reset gallery indices when switching product versions
+  // Reset gallery indices when switching product or version
   useEffect(() => {
     setActiveImgIndex(0);
     setActiveVideoIndex(0);
     setMediaTab('image');
-  }, [product.id]);
+  }, [product.id, activeVersionId]);
 
   // ESC closes zoom lightbox
   useEffect(() => {
@@ -126,7 +128,7 @@ export default function ProductCinematicHero({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isZoomOpen]);
 
-  const versions = seriesVersions && seriesVersions.length > 0 ? seriesVersions : [product];
+  const versions = modelVersions && modelVersions.length > 1 ? modelVersions : [];
   const currentImage = galleryImages[activeImgIndex] || galleryImages[0] || '/images/hutark-mark.png';
   const currentVideo = videoItems[activeVideoIndex] || videoItems[0];
 
@@ -379,44 +381,46 @@ export default function ProductCinematicHero({
               {product.heroSubtitle || product.overview || product.tagline}
             </p>
 
-            {/* Version Selector */}
-            <div className="mt-7">
-              <div className="text-xs font-medium text-gray-700 mb-2.5">Version</div>
-              <div className="space-y-2.5">
-                {versions.map((ver) => {
-                  const isSelected = ver.id === product.id;
-                  const priceLabel = (ver as ProductData & { price?: string }).price || 'Price on request';
-                  return (
-                    <button
-                      key={ver.id}
-                      type="button"
-                      onClick={() => onSelectVersion?.(ver)}
-                      className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-left transition-all cursor-pointer ${
-                        isSelected
-                          ? 'border-2 border-gray-900 bg-[#f6f7f9]'
-                          : 'border border-gray-200 hover:border-gray-400 bg-white'
-                      }`}
-                    >
-                      <div className="relative w-11 h-11 flex-shrink-0 bg-white rounded-lg border border-gray-100 overflow-hidden">
-                        <Image
-                          src={ver.heroImg || ver.heroBannerBg || '/images/hutark-mark.png'}
-                          alt={ver.name}
-                          fill
-                          sizes="44px"
-                          className="object-contain p-1"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-gray-900 leading-snug truncate">
-                          {ver.name}
+            {/* Version Selector (Only shown when this robot model has 2+ published versions) */}
+            {versions.length > 1 && (
+              <div className="mt-7">
+                <div className="text-xs font-medium text-gray-700 mb-2.5">Version</div>
+                <div className="space-y-2.5">
+                  {versions.map((ver) => {
+                    const isSelected = ver.id === activeVersionId;
+                    const priceLabel = ver.price || product.price || 'Price on request';
+                    return (
+                      <button
+                        key={ver.id}
+                        type="button"
+                        onClick={() => onSelectModelVersion?.(ver)}
+                        className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? 'border-2 border-gray-900 bg-[#f6f7f9]'
+                            : 'border border-gray-200 hover:border-gray-400 bg-white'
+                        }`}
+                      >
+                        <div className="relative w-11 h-11 flex-shrink-0 bg-white rounded-lg border border-gray-100 overflow-hidden">
+                          <Image
+                            src={ver.heroImg || product.heroImg || '/images/hutark-mark.png'}
+                            alt={ver.name}
+                            fill
+                            sizes="44px"
+                            className="object-contain p-1"
+                          />
                         </div>
-                        <div className="text-xs text-gray-500 mt-0.5">{priceLabel}</div>
-                      </div>
-                    </button>
-                  );
-                })}
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold text-gray-900 leading-snug truncate">
+                            {ver.name}
+                          </div>
+                          <div className="text-xs text-gray-500 mt-0.5">{priceLabel}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Lead Guidance & Contact Sales CTA */}
             <p className="mt-6 text-xs text-gray-500">

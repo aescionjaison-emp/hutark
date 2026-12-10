@@ -108,7 +108,7 @@ export default function AdminDashboardPage() {
   const [selectedSeries, setSelectedSeries] = useState<string>('all');
   const [customizedList, setCustomizedList] = useState<Record<string, boolean>>({});
   const [editingProduct, setEditingProduct] = useState<ProductData | null>(null);
-  const [drawerInitialTab, setDrawerInitialTab] = useState<'styles' | 'images' | 'content' | 'hardware' | 'specs' | 'videos'>('styles');
+  const [drawerInitialTab, setDrawerInitialTab] = useState<'styles' | 'versions' | 'images' | 'content' | 'hardware' | 'specs' | 'videos'>('styles');
 
   // Product Looping Videos Manager State
   const [selectedVideoRobotId, setSelectedVideoRobotId] = useState<string>('G2');
@@ -844,6 +844,18 @@ export default function AdminDashboardPage() {
                         <Sparkles className="w-3.5 h-3.5 text-blue-400" />
                         <span>Visual</span>
                       </Link>
+
+                      <button
+                        onClick={() => {
+                          setDrawerInitialTab('versions');
+                          setEditingProduct(currentData);
+                        }}
+                        className="bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 px-2.5 py-2 rounded-xl text-xs font-bold flex items-center space-x-1 transition-colors cursor-pointer"
+                        title="Manage Robot Versions"
+                      >
+                        <Layers className="w-3.5 h-3.5" />
+                        <span>Versions</span>
+                      </button>
 
                       <button
                         onClick={() => {

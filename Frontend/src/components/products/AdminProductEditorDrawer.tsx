@@ -25,12 +25,14 @@ import {
   ZoomIn,
   Eye,
   EyeOff,
-  Sparkles
+  Sparkles,
+  Layers
 } from 'lucide-react';
 import { ProductData, SpecRowItem, HardwareModule, ApplicationScenario } from '../../types';
 import { saveProductData, resetProductData } from '../../services/productStore';
 import MediaUploadZone from '../admin/MediaUploadZone';
 import BuyNowAdminPanel from './BuyNowAdminPanel';
+import ManageVersionsPanel from './ManageVersionsPanel';
 
 interface AdminProductEditorDrawerProps {
   product: ProductData;
@@ -40,7 +42,7 @@ interface AdminProductEditorDrawerProps {
   initialTab?: TabKey;
 }
 
-type TabKey = 'styles' | 'buyme' | 'images' | 'videos' | 'content' | 'hardware' | 'specs';
+type TabKey = 'styles' | 'versions' | 'buyme' | 'images' | 'videos' | 'content' | 'hardware' | 'specs';
 
 export default function AdminProductEditorDrawer({
   product,
@@ -193,9 +195,10 @@ export default function AdminProductEditorDrawer({
         </div>
 
         {/* NAVIGATION TABS */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-1.5 px-6 py-3 bg-[#12151e] border-b border-white/10 text-xs font-semibold">
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-1.5 px-6 py-3 bg-[#12151e] border-b border-white/10 text-xs font-semibold">
           {[
             { id: 'styles', label: 'Font & Theme', icon: Palette },
+            { id: 'versions', label: 'Manage Versions', icon: Layers, isHighlight: true },
             { id: 'buyme', label: 'Buy Me Section', icon: ShoppingBag, isHighlight: true },
             { id: 'images', label: 'Backgrounds', icon: ImageIcon },
             { id: 'videos', label: 'Looping Videos', icon: Video, isSpecial: true },
@@ -375,6 +378,10 @@ export default function AdminProductEditorDrawer({
               </div>
 
             </div>
+          )}
+
+          {activeTab === 'versions' && (
+            <ManageVersionsPanel formData={formData} onChange={setFormData} />
           )}
 
           {/* =========================================================================

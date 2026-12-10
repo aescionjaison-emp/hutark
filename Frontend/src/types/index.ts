@@ -4,6 +4,27 @@ export interface PackingListItem {
   icon?: 'robot' | 'battery' | 'certificate' | 'warranty' | 'list' | 'toolkit' | 'controller' | 'charger';
 }
 
+export interface RobotVersion {
+  id: string;
+  name: string;
+  price?: string;
+  tagline?: string;
+  heroSubtitle?: string;
+  overview?: string;
+  heroImg?: string;
+  heroVideo?: string;
+  gallery?: string[];
+  specs?: ProductSpec[];
+  specRows?: SpecRowItem[];
+  features?: ProductFeature[];
+  packingList?: PackingListItem[];
+  buyButtonConfig?: BuyNowButtonConfig;
+  enquirySubject?: string;
+  published?: boolean;
+  isDefault?: boolean;
+  order?: number;
+}
+
 export interface ProductSpec {
   label: string;
   value: string;
@@ -149,6 +170,8 @@ export interface ProductData {
   applications: { title: string; desc: string; img?: string }[];
   gallery: string[];
   packingList?: PackingListItem[];
+  price?: string;
+  versions?: RobotVersion[];
 }
 
 export interface NewsArticle {

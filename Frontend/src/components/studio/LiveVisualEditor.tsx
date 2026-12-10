@@ -31,12 +31,14 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { PRODUCTS } from '@/data/products';
+import type { ProductData } from '@/types';
 import {
   getAllProducts,
   createProduct,
   deleteProduct,
   getAllSeries,
 } from '@/services/productStore';
+import AdminProductEditorDrawer from '@/components/products/AdminProductEditorDrawer';
 import {
   visualOverrideStore,
   type VisualOverrideState,
@@ -126,6 +128,18 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
   const [liveProducts, setLiveProducts] = useState(() =>
     Object.values(PRODUCTS)
   );
+  const [versionsDrawerProduct, setVersionsDrawerProduct] = useState<ProductData | null>(null);
+
+  const activeProductForRoute = liveProducts.find((prod) => {
+    const prodRoute = PRODUCTS[prod.id]
+      ? `/products/${prod.id}`
+      : `/products?model=${encodeURIComponent(prod.id)}`;
+    return (
+      activeRoute === prodRoute ||
+      activeRoute.startsWith(`${prodRoute}?`) ||
+      activeRoute.startsWith(`${prodRoute}&`)
+    );
+  }) || null;
 
   useEffect(() => {
     setLiveProducts(getAllProducts());
@@ -676,6 +690,14 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                             </button>
                             <button
                               type="button"
+                              title={`Manage Versions for ${prod.name}`}
+                              onClick={() => setVersionsDrawerProduct(prod)}
+                              className="ml-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300 hover:bg-amber-500/30"
+                            >
+                              Versions
+                            </button>
+                            <button
+                              type="button"
                               title={`Delete ${prod.name}`}
                               onClick={async () => {
                                 if (!window.confirm(`Delete "${prod.name}"?`)) return;
@@ -1024,6 +1046,25 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 text-xs">
+            {activeProductForRoute && (
+              <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-amber-300 truncate">
+                    {activeProductForRoute.name} Versions ({(activeProductForRoute.versions || []).length})
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    Add, edit, reorder, or publish model versions
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setVersionsDrawerProduct(activeProductForRoute)}
+                  className="shrink-0 rounded-lg bg-amber-500 hover:bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 cursor-pointer"
+                >
+                  Manage Versions
+                </button>
+              </div>
+            )}
             {!selectedEl ? (
               <div className="rounded-xl border border-slate-800 bg-slate-800/30 p-4 text-center text-slate-400">
                 Click any heading, paragraph, button, image, video, card, or
@@ -1533,6 +1574,19 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           {toast}
         </div>
+      )}
+      {versionsDrawerProduct && (
+        <AdminProductEditorDrawer
+          product={versionsDrawerProduct}
+          isOpen={!!versionsDrawerProduct}
+          initialTab="versions"
+          onClose={() => setVersionsDrawerProduct(null)}
+          onProductUpdated={(updated) => {
+            setVersionsDrawerProduct(null);
+            setIframeNonce(Date.now());
+            notify(`Updated versions for ${updated.name}`);
+          }}
+        />
       )}
     </div>
   );
