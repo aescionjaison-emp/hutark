@@ -530,35 +530,44 @@ export async function saveProductData(product: ProductData): Promise<boolean> {
     // 3. Dispatch custom browser event for live reactive rerendering without full reload
     window.dispatchEvent(new CustomEvent('hutark_product_updated', { detail: { id: product.id, product: stamped } }));
 
-    // 4. Sync to Firebase Firestore (await so public page sees it immediately; chunk >650KB Data URLs)
+    // 4. Sync to Firebase Firestore (bounded 2.5s timeout so 403/offline never blocks Preview)
     try {
       const db = getFirestore(app);
       const cleanPayload = JSON.parse(JSON.stringify(stamped)) as Record<string, unknown>;
       const bUrl = stamped.brochureUrl || '';
+      const withTimeout = <T,>(p: Promise<T>, ms = 2500) =>
+        Promise.race([
+          p,
+          new Promise<void>((resolve) => setTimeout(resolve, ms)),
+        ]);
       if (bUrl.startsWith('data:') && bUrl.length > 650000) {
         const chunkSize = 600000;
         const chunks: string[] = [];
         for (let i = 0; i < bUrl.length; i += chunkSize) {
           chunks.push(bUrl.slice(i, i + chunkSize));
         }
-        await Promise.all(
-          chunks.map((chunk, idx) =>
-            setDoc(doc(db, 'site_config', `brochure_${product.id}_${idx}`), { chunk })
-          )
-        );
-        await setDoc(doc(db, 'site_config', `brochure_${product.id}_meta`), {
-          chunkCount: chunks.length,
-          updatedAt: stamped.updatedAt,
-        });
-        await setDoc(
-          doc(db, 'site_config', `product_${product.id}`),
-          { ...cleanPayload, brochureUrl: '__CHUNKED__' },
-          { merge: true }
+        await withTimeout(
+          Promise.all([
+            ...chunks.map((chunk, idx) =>
+              setDoc(doc(db, 'site_config', `brochure_${product.id}_${idx}`), { chunk })
+            ),
+            setDoc(doc(db, 'site_config', `brochure_${product.id}_meta`), {
+              chunkCount: chunks.length,
+              updatedAt: stamped.updatedAt,
+            }),
+            setDoc(
+              doc(db, 'site_config', `product_${product.id}`),
+              { ...cleanPayload, brochureUrl: '__CHUNKED__' },
+              { merge: true }
+            ),
+          ])
         );
       } else {
-        await setDoc(doc(db, 'site_config', `product_${product.id}`), cleanPayload, {
-          merge: true,
-        });
+        await withTimeout(
+          setDoc(doc(db, 'site_config', `product_${product.id}`), cleanPayload, {
+            merge: true,
+          })
+        );
       }
     } catch (fsErr) {
       console.warn('[productStore] Firestore sync failed:', fsErr);
