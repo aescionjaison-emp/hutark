@@ -533,6 +533,7 @@ export async function saveProductData(product: ProductData): Promise<boolean> {
     // 4. Sync to Firebase Firestore (await so public page sees it immediately; chunk >650KB Data URLs)
     try {
       const db = getFirestore(app);
+      const cleanPayload = JSON.parse(JSON.stringify(stamped)) as Record<string, unknown>;
       const bUrl = stamped.brochureUrl || '';
       if (bUrl.startsWith('data:') && bUrl.length > 650000) {
         const chunkSize = 600000;
@@ -551,16 +552,16 @@ export async function saveProductData(product: ProductData): Promise<boolean> {
         });
         await setDoc(
           doc(db, 'site_config', `product_${product.id}`),
-          { ...stamped, brochureUrl: '__CHUNKED__' },
+          { ...cleanPayload, brochureUrl: '__CHUNKED__' },
           { merge: true }
         );
       } else {
-        await setDoc(doc(db, 'site_config', `product_${product.id}`), stamped, {
+        await setDoc(doc(db, 'site_config', `product_${product.id}`), cleanPayload, {
           merge: true,
         });
       }
-    } catch {
-      // Firestore sync optional
+    } catch (fsErr) {
+      console.warn('[productStore] Firestore sync failed:', fsErr);
     }
 
     // 5. Sync to Backend REST API asynchronously if accessible

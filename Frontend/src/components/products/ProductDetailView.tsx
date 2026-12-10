@@ -37,7 +37,7 @@ function VersionQuerySync({ onVersionParam }: { onVersionParam: (v: string | nul
 }
 
 export default function ProductDetailView({ product }: ProductDetailViewProps) {
-  const [baseProduct, setBaseProduct] = useState<ProductData>(() => getProductData(product.id));
+  const [baseProduct, setBaseProduct] = useState<ProductData>(product);
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
   const [openPurchaseSignal, setOpenPurchaseSignal] = useState(0);
 
