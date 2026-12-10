@@ -338,43 +338,53 @@ export default function ProductSpecsMatrix({
 
       {/* Apple-Inspired Side-by-Side Robot Version Comparison */}
       <div className="max-w-[1280px] w-[92%] mx-auto">
-        <div className="mb-10 text-center lg:text-left">
-          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111111]">
-            Technical Specifications
-          </h3>
-          <p className="mt-2 text-sm text-[#6e6e73]">
-            Compare {product.name.replace(/\s+(—\s+)?(Base Version|Pro Max|Pro)$/i, '')} configurations side by side.
-          </p>
+        {/* Mobile/Tablet Heading + Category Selector */}
+        <div className="lg:hidden mb-6 space-y-4 text-center">
+          <div>
+            <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111111]">
+              Technical Specifications
+            </h3>
+            <p className="mt-2 text-sm text-[#6e6e73]">
+              Compare {product.name.replace(/\s+(—\s+)?(Base Version|Pro Max|Pro)$/i, '')} configurations side by side.
+            </p>
+          </div>
+          {categories.length > 2 && (
+            <div>
+              <label htmlFor="spec-category-select" className="sr-only">
+                Filter specification category
+              </label>
+              <select
+                id="spec-category-select"
+                value={activeCategory}
+                onChange={(e) => setActiveCategory(e.target.value)}
+                className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-[#111111] focus:outline-none focus:border-[#111111]"
+              >
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
-        {/* Mobile Category Selector */}
-        {categories.length > 2 && (
-          <div className="lg:hidden mb-6">
-            <label htmlFor="spec-category-select" className="sr-only">
-              Filter specification category
-            </label>
-            <select
-              id="spec-category-select"
-              value={activeCategory}
-              onChange={(e) => setActiveCategory(e.target.value)}
-              className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-[#111111] focus:outline-none focus:border-[#111111]"
-            >
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
         <div className="lg:grid lg:grid-cols-12 lg:gap-10 items-start">
-          {/* Sticky Left Category Navigation (Desktop, Text-Only) */}
-          {categories.length > 2 && (
-            <aside
-              aria-label="Specification categories"
-              className="hidden lg:block lg:col-span-3 sticky top-28 self-start pr-4"
-            >
+          {/* Sticky Left Heading + Category Navigation (Desktop, Text-Only) */}
+          <aside
+            aria-label="Specification categories"
+            className="hidden lg:block lg:col-span-3 sticky top-28 self-start pr-4"
+          >
+            <div className="mb-8">
+              <h3 className="text-3xl font-bold tracking-tight text-[#111111] leading-tight">
+                Technical Specifications
+              </h3>
+              <p className="mt-2 text-sm text-[#6e6e73] leading-relaxed">
+                Compare {product.name.replace(/\s+(—\s+)?(Base Version|Pro Max|Pro)$/i, '')} configurations side by side.
+              </p>
+            </div>
+
+            {categories.length > 2 && (
               <nav className="flex flex-col space-y-1">
                 {categories.map((cat) => {
                   const isActive = activeCategory === cat;
@@ -394,12 +404,12 @@ export default function ProductSpecsMatrix({
                   );
                 })}
               </nav>
-            </aside>
-          )}
+            )}
+          </aside>
 
-          {/* Right Comparison Columns */}
-          <div className={categories.length > 2 ? 'lg:col-span-9' : 'lg:col-span-12'}>
-            <div className="overflow-x-auto">
+          {/* Right Comparison Columns (Starts level with Technical Specifications heading) */}
+          <div className="lg:col-span-9">
+            <div className="overflow-x-auto lg:overflow-visible">
               <div
                 style={{
                   minWidth:
@@ -412,7 +422,7 @@ export default function ProductSpecsMatrix({
               >
                 {/* Top Robot Images & Version Header (Clean White, No Decorative Cards) */}
                 <div
-                  className="grid items-end pb-6"
+                  className="grid items-center pb-6"
                   style={{
                     gridTemplateColumns: `minmax(160px, 1.15fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
                   }}
@@ -420,13 +430,13 @@ export default function ProductSpecsMatrix({
                   <div />
                   {comparisonColumns.map((col) => (
                     <div key={col.id} className="flex flex-col items-center text-center px-3">
-                      <div className="relative w-full h-44 sm:h-52 lg:h-56 bg-white">
+                      <div className="relative w-full h-40 sm:h-44 lg:h-48 bg-white">
                         <Image
                           src={col.img}
                           alt={col.name}
                           fill
                           sizes="(max-width: 768px) 45vw, 24vw"
-                          className="object-contain object-bottom"
+                          className="object-contain object-center"
                         />
                       </div>
                     </div>
@@ -434,9 +444,9 @@ export default function ProductSpecsMatrix({
                 </div>
 
                 {/* Compact Sticky Comparison Version Header + Neat Rows & Columns Box */}
-                <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+                <div className="rounded-xl border border-gray-200 bg-white overflow-x-clip">
                   <div
-                    className="sticky top-20 z-20 bg-[#f6f7f9] border-b border-gray-200 grid items-stretch"
+                    className="sticky top-20 z-20 bg-[#f6f7f9] border-b border-gray-200 rounded-t-xl grid items-stretch"
                     style={{
                       gridTemplateColumns: `minmax(160px, 1.15fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
                     }}
