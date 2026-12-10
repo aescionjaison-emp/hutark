@@ -80,7 +80,23 @@ function applyEditableText(el: HTMLElement, newText: string): void {
     if (el.dataset.hutarkOrigText === undefined) {
       el.dataset.hutarkOrigText = el.textContent || '';
     }
-    el.textContent = newText;
+    if (el.childNodes.length === 1 && el.childNodes[0].nodeType === Node.TEXT_NODE) {
+      el.childNodes[0].textContent = newText;
+    } else if (el.childNodes.length > 1) {
+      const textNodes = Array.from(el.childNodes).filter(
+        (n) => n.nodeType === Node.TEXT_NODE
+      ) as Text[];
+      if (textNodes.length > 0) {
+        textNodes[0].textContent = newText;
+        for (let i = 1; i < textNodes.length; i++) {
+          textNodes[i].textContent = '';
+        }
+      } else {
+        el.textContent = newText;
+      }
+    } else {
+      el.textContent = newText;
+    }
     return;
   }
   const hasBr = Array.from(el.children).some((c) => c.tagName.toLowerCase() === 'br');
