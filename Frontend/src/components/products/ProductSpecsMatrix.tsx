@@ -412,14 +412,14 @@ export default function ProductSpecsMatrix({
               >
                 {/* Top Robot Images & Version Header (Clean White, No Decorative Cards) */}
                 <div
-                  className="grid items-end gap-6 pb-8"
+                  className="grid items-end pb-6"
                   style={{
-                    gridTemplateColumns: `minmax(150px, 1.1fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
+                    gridTemplateColumns: `minmax(160px, 1.15fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
                   }}
                 >
                   <div />
                   {comparisonColumns.map((col) => (
-                    <div key={col.id} className="flex flex-col items-center text-center">
+                    <div key={col.id} className="flex flex-col items-center text-center px-3">
                       <div className="relative w-full h-44 sm:h-52 lg:h-56 bg-white">
                         <Image
                           src={col.img}
@@ -433,69 +433,78 @@ export default function ProductSpecsMatrix({
                   ))}
                 </div>
 
-                {/* Compact Sticky Comparison Version Header */}
-                <div
-                  className="sticky top-20 z-20 bg-white/95 backdrop-blur-sm border-y border-gray-200 py-3.5 grid items-center gap-6"
-                  style={{
-                    gridTemplateColumns: `minmax(150px, 1.1fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
-                  }}
-                >
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#6e6e73]">
-                    Parameter
-                  </div>
-                  {comparisonColumns.map((col) => {
-                    const isHeroActive = activeVersionId === col.id;
-                    return (
-                      <div key={col.id} className="text-center px-1">
+                {/* Compact Sticky Comparison Version Header + Neat Rows & Columns Box */}
+                <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+                  <div
+                    className="sticky top-20 z-20 bg-[#f6f7f9] border-b border-gray-200 grid items-stretch"
+                    style={{
+                      gridTemplateColumns: `minmax(160px, 1.15fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
+                    }}
+                  >
+                    <div className="px-4 py-3.5 flex items-center text-xs font-bold uppercase tracking-wider text-[#555555] border-r border-gray-200">
+                      Parameter
+                    </div>
+                    {comparisonColumns.map((col, cIdx) => {
+                      const isHeroActive = activeVersionId === col.id;
+                      return (
                         <div
-                          className={`text-sm sm:text-base font-bold tracking-tight ${
-                            isHeroActive ? 'text-[#111111]' : 'text-[#1d1d1f]'
+                          key={col.id}
+                          className={`px-4 py-3.5 text-center flex flex-col justify-center ${
+                            cIdx < comparisonColumns.length - 1 ? 'border-r border-gray-200' : ''
                           }`}
                         >
-                          {col.name}
-                        </div>
-                        {col.designation && (
-                          <div className="text-[11px] text-[#6e6e73] mt-0.5">
-                            {col.designation}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Strict Text-Only Technical Specifications Rows */}
-                <div className="divide-y divide-gray-200/80">
-                  {visibleGroups.map((group) => (
-                    <div key={group.category} className="py-6">
-                      <h4 className="text-base sm:text-lg font-bold text-[#111111] tracking-tight mb-4">
-                        {group.category}
-                      </h4>
-                      <div className="divide-y divide-gray-200/70 border-t border-gray-200/70">
-                        {group.rows.map((row, rIdx) => (
                           <div
-                            key={`${group.category}-${rIdx}`}
-                            className="grid items-baseline gap-6 py-3.5"
-                            style={{
-                              gridTemplateColumns: `minmax(150px, 1.1fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
-                            }}
+                            className={`text-sm sm:text-base font-bold tracking-tight ${
+                              isHeroActive ? 'text-[#111111]' : 'text-[#1d1d1f]'
+                            }`}
                           >
-                            <div className="text-xs sm:text-sm font-medium text-[#6e6e73] pr-2">
-                              {row.item}
-                            </div>
-                            {row.values.map((val, vIdx) => (
-                              <div
-                                key={vIdx}
-                                className="text-xs sm:text-sm font-normal text-[#111111] text-center leading-relaxed"
-                              >
-                                {val}
-                              </div>
-                            ))}
+                            {col.name}
                           </div>
-                        ))}
+                          {col.designation && (
+                            <div className="text-[11px] text-[#6e6e73] mt-0.5">
+                              {col.designation}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Strict Text-Only Technical Specifications Rows & Columns */}
+                  <div className="divide-y divide-gray-200">
+                    {visibleGroups.map((group) => (
+                      <div key={group.category}>
+                        <div className="bg-[#f1f3f6] border-b border-gray-200 px-4 py-2.5 text-xs sm:text-sm font-bold text-[#111111] tracking-tight">
+                          {group.category}
+                        </div>
+                        <div className="divide-y divide-gray-200">
+                          {group.rows.map((row, rIdx) => (
+                            <div
+                              key={`${group.category}-${rIdx}`}
+                              className="grid items-stretch odd:bg-white even:bg-[#fafbfc]"
+                              style={{
+                                gridTemplateColumns: `minmax(160px, 1.15fr) repeat(${comparisonColumns.length}, minmax(150px, 1fr))`,
+                              }}
+                            >
+                              <div className="px-4 py-3.5 text-xs sm:text-sm font-medium text-[#444444] border-r border-gray-200 flex items-center">
+                                {row.item}
+                              </div>
+                              {row.values.map((val, vIdx) => (
+                                <div
+                                  key={vIdx}
+                                  className={`px-4 py-3.5 text-xs sm:text-sm font-normal text-[#111111] text-center leading-relaxed flex items-center justify-center ${
+                                    vIdx < row.values.length - 1 ? 'border-r border-gray-200' : ''
+                                  }`}
+                                >
+                                  {val}
+                                </div>
+                              ))}
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
