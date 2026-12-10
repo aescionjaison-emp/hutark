@@ -350,6 +350,8 @@ export default function ProductCinematicHero({
                       <Image
                         src={imgSrc}
                         alt={`${product.name} thumbnail ${idx + 1}`}
+                        data-hutark-id={`product-hero-thumb-${idx}`}
+                        data-hutark-label={`${product.name} Thumbnail ${idx + 1}`}
                         fill
                         sizes="56px"
                         className="object-contain p-1"

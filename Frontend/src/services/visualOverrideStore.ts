@@ -300,16 +300,37 @@ export const visualOverrideStore = {
         ...(patch.responsive || {}),
       },
     };
+    const nextElements: Record<string, ElementOverride> = {
+      ...page.elements,
+      [elementId]: merged,
+    };
+
+    if (patch.mediaUrl !== undefined || patch.mediaType !== undefined) {
+      const thumbMatch = elementId.match(/^product-hero-thumb-(\d+)$/);
+      const heroMatch = elementId.match(/^product-hero-img-(\d+)$/);
+      const mirrorId = thumbMatch
+        ? `product-hero-img-${thumbMatch[1]}`
+        : heroMatch
+          ? `product-hero-thumb-${heroMatch[1]}`
+          : null;
+      if (mirrorId) {
+        const prevMirror = page.elements[mirrorId] || { id: mirrorId };
+        nextElements[mirrorId] = {
+          ...prevMirror,
+          id: mirrorId,
+          ...(patch.mediaUrl !== undefined ? { mediaUrl: patch.mediaUrl } : {}),
+          ...(patch.mediaType !== undefined ? { mediaType: patch.mediaType } : {}),
+        };
+      }
+    }
+
     const next: VisualOverrideState = {
       ...state,
       draft: {
         ...state.draft,
         [key]: {
           ...page,
-          elements: {
-            ...page.elements,
-            [elementId]: merged,
-          },
+          elements: nextElements,
         },
       },
     };
@@ -324,6 +345,16 @@ export const visualOverrideStore = {
     if (!page) return state;
     const nextElements = { ...page.elements };
     delete nextElements[elementId];
+    const thumbMatch = elementId.match(/^product-hero-thumb-(\d+)$/);
+    const heroMatch = elementId.match(/^product-hero-img-(\d+)$/);
+    const mirrorId = thumbMatch
+      ? `product-hero-img-${thumbMatch[1]}`
+      : heroMatch
+        ? `product-hero-thumb-${heroMatch[1]}`
+        : null;
+    if (mirrorId) {
+      delete nextElements[mirrorId];
+    }
     const next: VisualOverrideState = {
       ...state,
       draft: {
