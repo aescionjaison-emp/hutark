@@ -244,8 +244,13 @@ export const visualOverrideStore = {
   },
 
   syncFromMemory(next: VisualOverrideState): VisualOverrideState {
-    writeStore(next);
-    return next;
+    const existing = memoryCache || readStore();
+    const merged: VisualOverrideState = {
+      ...next,
+      savedDraft: next.savedDraft ?? existing.savedDraft,
+    };
+    writeStore(merged);
+    return merged;
   },
 
   async publishToFirestore(state: VisualOverrideState): Promise<boolean> {

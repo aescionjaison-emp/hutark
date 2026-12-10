@@ -553,6 +553,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
             onClick={() => {
               const saved = visualOverrideStore.saveDraft(visualOverrideStore.getState());
               setOverrideState(saved);
+              refreshIframeOverrides(saved);
               notify('Draft saved');
             }}
             className="hidden items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 sm:flex"
