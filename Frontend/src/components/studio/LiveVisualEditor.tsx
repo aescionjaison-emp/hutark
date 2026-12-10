@@ -148,9 +148,15 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
 
   useEffect(() => {
     setLiveProducts(getAllProducts());
-    const onProductUpdated = () => {
+    const onProductUpdated = (e: Event) => {
       setLiveProducts(getAllProducts());
-      setIframeNonce(Date.now());
+      const detail = (e as CustomEvent)?.detail;
+      if (detail?.product) {
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: 'HUTARK_PRODUCT_SYNC', product: detail.product },
+          window.location.origin
+        );
+      }
     };
     window.addEventListener('hutark_product_updated', onProductUpdated);
     visualOverrideStore.hydrate().then((hydrated) => setOverrideState(hydrated));
@@ -509,6 +515,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
             type="button"
             title="Reload Latest Live Page"
             onClick={() => {
+              setIframeTargetRoute(activeRoute);
               setIframeNonce(Date.now());
               notify('Reloaded latest public page');
             }}
@@ -527,6 +534,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
           <button
             type="button"
             onClick={() => {
+              setIframeTargetRoute(activeRoute);
               setIsPreviewMode((prev) => !prev);
               setSelectedEl(null);
               setIframeNonce(Date.now());
@@ -1026,6 +1034,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
               <button
                 type="button"
                 onClick={() => {
+                  setIframeTargetRoute(activeRoute);
                   setIsPreviewMode(false);
                   setIframeNonce(Date.now());
                 }}
@@ -1154,7 +1163,6 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                               { type: 'HUTARK_PRODUCT_SYNC', product: updated },
                               window.location.origin
                             );
-                            setIframeNonce(Date.now());
                             notify(`Uploaded brochure for ${activeProductForRoute.name}`);
                           };
 
@@ -1218,7 +1226,6 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                             { type: 'HUTARK_PRODUCT_SYNC', product: updated },
                             window.location.origin
                           );
-                          setIframeNonce(Date.now());
                           notify('Cleared custom brochure');
                         }}
                         className="text-slate-400 hover:text-rose-400 p-1"
