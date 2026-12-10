@@ -1136,7 +1136,15 @@ export function VisualEditorBridge() {
           }}
           className="fixed border border-dashed border-blue-500 bg-blue-500/5"
         >
-          <span className="absolute -top-5 left-0 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+          <span
+            className={`absolute rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white whitespace-nowrap ${
+              hoverBox.rect.top < 24 ? 'top-full mt-0.5' : '-top-5'
+            } ${
+              typeof window !== 'undefined' && hoverBox.rect.left > window.innerWidth - 180
+                ? 'right-0'
+                : 'left-0'
+            }`}
+          >
             {hoverBox.label}
           </span>
         </div>
@@ -1152,7 +1160,20 @@ export function VisualEditorBridge() {
           }}
           className="fixed border-2 border-blue-600 shadow-[0_0_0_1px_rgba(255,255,255,0.8)]"
         >
-          <div className="pointer-events-auto absolute -top-8 left-0 flex items-center gap-1 whitespace-nowrap rounded bg-blue-600 px-2 py-1 text-[11px] font-semibold text-white shadow-lg">
+          <div
+            className={`pointer-events-auto absolute flex flex-wrap items-center gap-1 whitespace-nowrap rounded bg-blue-600 px-2 py-1 text-[11px] font-semibold text-white shadow-lg max-w-[calc(100vw-16px)] ${
+              selectedBox.rect.top >= 40
+                ? 'bottom-full mb-1'
+                : typeof window !== 'undefined' &&
+                    selectedBox.rect.top + selectedBox.rect.height + 44 <= window.innerHeight
+                  ? 'top-full mt-1'
+                  : 'top-2'
+            } ${
+              typeof window !== 'undefined' && selectedBox.rect.left > window.innerWidth - 320
+                ? 'right-0'
+                : 'left-0'
+            }`}
+          >
             <span>{selectedBox.label}</span>
             {selectedBox.isMedia && (
               <label
