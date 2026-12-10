@@ -69,6 +69,7 @@ export interface VisualVersionSnapshot {
 
 export interface VisualOverrideState {
   draft: Record<string, PageOverrides>;
+  savedDraft?: Record<string, PageOverrides>;
   published: Record<string, PageOverrides>;
   versions: VisualVersionSnapshot[];
   updatedAt?: string;
@@ -231,8 +232,12 @@ export const visualOverrideStore = {
   },
 
   saveDraft(next: VisualOverrideState): VisualOverrideState {
-    writeStore(next);
-    return next;
+    const withCheckpoint: VisualOverrideState = {
+      ...next,
+      savedDraft: JSON.parse(JSON.stringify(next.draft || {})),
+    };
+    writeStore(withCheckpoint);
+    return withCheckpoint;
   },
 
   syncFromMemory(next: VisualOverrideState): VisualOverrideState {
@@ -329,13 +334,15 @@ export const visualOverrideStore = {
     const key = normalizeRoute(route);
     const state = readStore();
     const nextDraft = { ...state.draft };
-    const nextPublished = { ...state.published };
-    delete nextDraft[key];
-    delete nextPublished[key];
+    const savedForPage = state.savedDraft?.[key] || state.published?.[key];
+    if (savedForPage) {
+      nextDraft[key] = JSON.parse(JSON.stringify(savedForPage));
+    } else {
+      delete nextDraft[key];
+    }
     const next: VisualOverrideState = {
       ...state,
       draft: nextDraft,
-      published: nextPublished,
     };
     writeStore(next);
     return next;
@@ -398,6 +405,7 @@ export const visualOverrideStore = {
     };
     const next: VisualOverrideState = {
       ...state,
+      savedDraft: JSON.parse(JSON.stringify(publishedClone)),
       published: publishedClone,
       versions: [snapshot, ...state.versions].slice(0, 30),
       updatedAt: snapshot.createdAt,

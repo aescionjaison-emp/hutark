@@ -551,7 +551,8 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
           <button
             type="button"
             onClick={() => {
-              visualOverrideStore.saveDraft(overrideState);
+              const saved = visualOverrideStore.saveDraft(overrideState);
+              setOverrideState(saved);
               notify('Draft saved');
             }}
             className="hidden items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 sm:flex"
@@ -1689,12 +1690,14 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
                 onClick={() => {
                   if (
                     confirm(
-                      `Reset all visual edits on ${activeRoute} back to original?`
+                      `Reset unsaved edits on ${activeRoute} and keep everything saved before?`
                     )
                   ) {
-                    visualOverrideStore.resetPage(activeRoute);
-                    refreshIframeOverrides();
-                    notify('Reset page to original');
+                    const next = visualOverrideStore.resetPage(activeRoute);
+                    setOverrideState(next);
+                    setSelectedEl(null);
+                    refreshIframeOverrides(next);
+                    notify('Reset unsaved changes (saved edits retained)');
                   }
                 }}
                 className="w-full rounded-lg border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
