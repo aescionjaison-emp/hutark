@@ -177,18 +177,26 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
         setActiveRoute(data.route);
         setSelectedEl(null);
       } else if (data.type === 'HUTARK_DRAFT_UPDATED') {
-        visualOverrideStore.hydrate().then((hydrated) => {
-          setOverrideState(hydrated);
-        });
+        if (data.state) {
+          visualOverrideStore.syncFromMemory(data.state);
+          setOverrideState(data.state);
+        } else {
+          visualOverrideStore.hydrate().then((hydrated) => {
+            setOverrideState(hydrated);
+          });
+        }
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  const refreshIframeOverrides = useCallback(() => {
+  const refreshIframeOverrides = useCallback((explicitState?: VisualOverrideState) => {
     iframeRef.current?.contentWindow?.postMessage(
-      { type: 'HUTARK_REFRESH_OVERRIDES' },
+      {
+        type: 'HUTARK_REFRESH_OVERRIDES',
+        state: explicitState || visualOverrideStore.getState(),
+      },
       window.location.origin
     );
   }, []);
@@ -544,14 +552,19 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
             type="button"
             onClick={async () => {
               try {
-                const latest = await visualOverrideStore.hydrate();
+                const current = visualOverrideStore.getState();
                 const next = visualOverrideStore.publishAll(
                   `Published updates on ${activeRoute}`,
-                  latest
+                  current
                 );
                 setOverrideState(next);
-                refreshIframeOverrides();
-                notify('Published live to HUTARK website!');
+                refreshIframeOverrides(next);
+                const synced = await visualOverrideStore.publishToFirestore(next);
+                notify(
+                  synced
+                    ? 'Published live to HUTARK website!'
+                    : 'Published locally (Firestore sync skipped/offline).'
+                );
               } catch {
                 notify('Saved to local browser storage (IndexedDB)');
               }
@@ -1024,6 +1037,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
               ref={iframeRef}
               key={iframeSrc}
               src={iframeSrc}
+              onLoad={() => refreshIframeOverrides(overrideState)}
               title="HUTARK Live Visual Canvas"
               className="h-full w-full border-0"
             />

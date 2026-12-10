@@ -164,7 +164,11 @@ function getFriendlyLabel(el: HTMLElement): string {
 function assignStableIds(): HTMLElement[] {
   const nodes = Array.from(
     document.querySelectorAll<HTMLElement>(EDITABLE_SELECTOR)
-  ).filter((el) => !el.closest('[data-hutark-editor-ui="true"]'));
+  ).filter(
+    (el) =>
+      !el.closest('[data-hutark-editor-ui="true"]') &&
+      !el.closest('[data-hutark-inserted-wrapper]')
+  );
 
   const counters: Record<string, number> = {};
   nodes.forEach((el) => {
@@ -594,7 +598,7 @@ export function VisualEditorBridge() {
       applyAllOverrides();
       if (isEditMode && window.parent !== window) {
         window.parent.postMessage(
-          { type: 'HUTARK_DRAFT_UPDATED' },
+          { type: 'HUTARK_DRAFT_UPDATED', state: visualOverrideStore.getState() },
           window.location.origin
         );
       }
@@ -691,14 +695,14 @@ export function VisualEditorBridge() {
     [pathname]
   );
 
-  // Listen to commands from parent LiveVisualEditor
+  // Listen to commands from parent LiveVisualEditor (active in both Edit & Preview modes)
   useEffect(() => {
-    if (!isEditMode) return;
+    if (!isEditMode && !isPreviewDraft) return;
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
       const data = e.data;
       if (!data || typeof data !== 'object') return;
-      if (data.type === 'HUTARK_SELECT_NODE' && data.id) {
+      if (data.type === 'HUTARK_SELECT_NODE' && data.id && isEditMode) {
         const el = document.querySelector<HTMLElement>(
           `[data-hutark-node="${data.id}"]`
         );
@@ -707,11 +711,14 @@ export function VisualEditorBridge() {
           setTimeout(() => selectDomElement(el), 220);
         }
       } else if (data.type === 'HUTARK_REFRESH_OVERRIDES') {
+        if (data.state) {
+          visualOverrideStore.syncFromMemory(data.state);
+        }
         applyAllOverrides();
-        if (selectedElRef.current) {
+        if (isEditMode && selectedElRef.current) {
           selectDomElement(selectedElRef.current);
         }
-      } else if (data.type === 'HUTARK_SET_INTERACT_MODE') {
+      } else if (data.type === 'HUTARK_SET_INTERACT_MODE' && isEditMode) {
         setIsInteractMode(Boolean(data.interact));
         if (data.interact) {
           setHoverBox(null);
@@ -720,7 +727,7 @@ export function VisualEditorBridge() {
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [isEditMode, applyAllOverrides, selectDomElement]);
+  }, [isEditMode, isPreviewDraft, applyAllOverrides, selectDomElement]);
 
   // Disable native video controls & iframe pointer capture during Select mode
   useEffect(() => {

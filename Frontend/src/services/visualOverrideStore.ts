@@ -71,6 +71,7 @@ export interface VisualOverrideState {
   draft: Record<string, PageOverrides>;
   published: Record<string, PageOverrides>;
   versions: VisualVersionSnapshot[];
+  updatedAt?: string;
 }
 
 const STORAGE_KEY = 'hutark_visual_overrides_v1';
@@ -203,14 +204,19 @@ export const visualOverrideStore = {
         if (snap.exists()) {
           const data = snap.data() as {
             published?: Record<string, PageOverrides>;
+            updatedAt?: string;
           };
           if (data?.published && Object.keys(data.published).length > 0) {
+            const remoteTime = data.updatedAt ? Date.parse(data.updatedAt) : 0;
+            const localTime = next.updatedAt ? Date.parse(next.updatedAt) : 0;
+            const useRemote =
+              Object.keys(next.published).length === 0 || remoteTime >= localTime;
             next = {
               ...next,
-              published: {
-                ...data.published,
-                ...next.published,
-              },
+              published: useRemote
+                ? { ...next.published, ...data.published }
+                : { ...data.published, ...next.published },
+              updatedAt: useRemote ? data.updatedAt || next.updatedAt : next.updatedAt,
             };
           }
         }
@@ -227,6 +233,29 @@ export const visualOverrideStore = {
   saveDraft(next: VisualOverrideState): VisualOverrideState {
     writeStore(next);
     return next;
+  },
+
+  syncFromMemory(next: VisualOverrideState): VisualOverrideState {
+    writeStore(next);
+    return next;
+  },
+
+  async publishToFirestore(state: VisualOverrideState): Promise<boolean> {
+    try {
+      if (typeof window === 'undefined') return false;
+      const db = getFirestore(app);
+      await setDoc(
+        doc(db, 'site_config', 'visual_overrides'),
+        {
+          published: state.published,
+          updatedAt: state.updatedAt || new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      return true;
+    } catch {
+      return false;
+    }
   },
 
   getPageOverrides(route: string, useDraft: boolean): PageOverrides {
@@ -371,6 +400,7 @@ export const visualOverrideStore = {
       ...state,
       published: publishedClone,
       versions: [snapshot, ...state.versions].slice(0, 30),
+      updatedAt: snapshot.createdAt,
     };
     writeStore(next);
     try {
