@@ -149,6 +149,7 @@ function readStore(): VisualOverrideState {
     const parsed = JSON.parse(raw) as Partial<VisualOverrideState>;
     const normalized: VisualOverrideState = {
       draft: parsed.draft || {},
+      savedDraft: parsed.savedDraft,
       published: parsed.published || {},
       versions: Array.isArray(parsed.versions) ? parsed.versions : [],
     };
@@ -170,6 +171,7 @@ function writeStore(next: VisualOverrideState) {
     try {
       const compact: VisualOverrideState = {
         draft: next.draft,
+        savedDraft: next.savedDraft,
         published: next.published,
         versions: [],
       };
@@ -193,6 +195,7 @@ export const visualOverrideStore = {
     let next: VisualOverrideState = idb
       ? {
           draft: idb.draft || {},
+          savedDraft: idb.savedDraft,
           published: idb.published || {},
           versions: Array.isArray(idb.versions) ? idb.versions : [],
         }

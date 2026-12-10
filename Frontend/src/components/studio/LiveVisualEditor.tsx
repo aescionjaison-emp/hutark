@@ -551,7 +551,7 @@ export function LiveVisualEditor({ initialRoute = '/' }: LiveVisualEditorProps) 
           <button
             type="button"
             onClick={() => {
-              const saved = visualOverrideStore.saveDraft(overrideState);
+              const saved = visualOverrideStore.saveDraft(visualOverrideStore.getState());
               setOverrideState(saved);
               notify('Draft saved');
             }}
