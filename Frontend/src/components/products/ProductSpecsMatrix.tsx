@@ -547,9 +547,26 @@ export default function ProductSpecsMatrix({
 
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               const existingUrl = product.brochureUrl;
               if (existingUrl) {
+                if (existingUrl.startsWith('data:')) {
+                  try {
+                    const res = await fetch(existingUrl);
+                    const blob = await res.blob();
+                    const blobUrl = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = blobUrl;
+                    link.download = `${product.id}-Brochure.pdf`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                    return;
+                  } catch {
+                    // fallback below
+                  }
+                }
                 if (existingUrl.startsWith('data:') || existingUrl.startsWith('blob:') || existingUrl.startsWith('/')) {
                   const link = document.createElement('a');
                   link.href = existingUrl;
